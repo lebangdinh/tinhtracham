@@ -178,3 +178,4 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
   commit file lớn bị từ chối thì tải lại clone sạch (chỉ github-repo/);
   xóa clone cũ có xử lý file .git chỉ đọc trên Windows (WinError 5),
   không xóa được thì đổi tên github-repo-cu-<thời gian> rồi clone sạch.
+> Cập nhật 31/12/2026 tối: sửa lỗi trang GitHub Pages kẹt "Đang tải dữ liệu…" (script dừng trước khi tải dữ liệu thật). Chép đè gói mới, chạy day-len-github.bat đẩy lại, mở trang bấm Ctrl+F5 một lần.

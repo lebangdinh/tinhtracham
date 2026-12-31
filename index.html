@@ -305,7 +305,7 @@ function renderMonths(){let all=[...new Set([...Object.values(cur.terms||{}).fla
 document.getElementById('monthsBox').innerHTML=all.map(m=>`<button type="button" class="month-btn${m==selMonth?' active':''}" onclick="selMonth=${m};renderMonths();renderPkgs()">${m} tháng</button>`).join('')}
 function renderPkgs(){const down=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0,m=selMonth,fee=document.getElementById('fee').checked?12000:0,loan=Math.max(cur.price-down,0),per=Math.ceil(loan/m/500)*500+fee;
 const cls={'Home Credit':'home','FE Credit':'fe','Mcredit':'mc','MCredit':'mc','Shinhan Finance':'shinhan','Shinhan':'shinhan'};document.getElementById('pkgs').innerHTML=((cur.partners&&cur.partners.length)?cur.partners:['Trả chậm qua công ty tài chính']).filter(p=>!(cur.terms&&cur.terms[p])||cur.terms[p].includes(m)).map(p=>`<div class="pkg"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">Trả chậm 0%</span></div><div class="body"><div class="per-label">Mỗi tháng trả</div><div class="per">${per.toLocaleString('vi-VN')}đ <small>/tháng</small></div><div class="chips"><div class="chip">Kỳ hạn<br><b>${m} tháng</b></div><div class="chip green">Lãi suất<br><b>0%</b></div></div><div class="rows"><div class="row-line"><span>Giá trả chậm</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Trả trước</span><b>${down.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${loan.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${fee?fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${(fee*m).toLocaleString('vi-VN')}đ</b></div></div></div></div>`).join('');renderCompare();renderQuote()}
-detail();renderMonths();syncPct(20);
+// Render lần đầu để ở cuối script, sau khi mọi hàm/biến đã định nghĩa.
 function fmtSyncTime(v){const s=String(v||'');const m=s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5];const t=new Date(s);if(!isNaN(t)){const p=n=>String(n).padStart(2,'0');return p(t.getDate())+'/'+p(t.getMonth()+1)+'/'+t.getFullYear()+' '+p(t.getHours())+':'+p(t.getMinutes())}return s||'chưa rõ'}
 const ALIASES={'iphone':'ip','pro max':'pm','samsung':'ss','galaxy':'glx','macbook':'mac','apple watch':'aw','xiaomi':'xm'};
 function aliasOf(name){let a=String(name||'').toLowerCase();for(const[k,v]of Object.entries(ALIASES))a=a.split(k).join(k+' '+v);return norm(a).replace(/\s+/g,' ').trim()}
@@ -363,7 +363,10 @@ async function applyData(d0){
  detail();renderMonths();syncPct(20);renderStale(d.updatedAt);renderChanges(d.changes);renderQuick();return true;
 }
 async function fetchJsonProgress(url){
- const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+ const ctl=('AbortController' in window)?new AbortController():null;
+ const timer=ctl?setTimeout(()=>ctl.abort(),30000):null;
+ let r;try{r=await fetch(url,ctl?{signal:ctl.signal}:undefined)}finally{if(timer)clearTimeout(timer)}
+ if(!r.ok)throw new Error(url+' '+r.status);
  const total=+r.headers.get('content-length')||0;
  if(!r.body||!r.body.getReader)return r.json();
  const reader=r.body.getReader(),chunks=[];let got=0;
@@ -395,10 +398,9 @@ async function loadInitialData(){
   }
   if(!await applyData(d))throw new Error('dữ liệu trống');
  }catch(e){
-  document.getElementById('dataInfo').innerHTML='<b>Chưa có dữ liệu đồng bộ</b> — đang dùng dữ liệu mẫu (demo).<br>Anh chạy chay-dong-bo.bat trong cùng thư mục rồi mở lại index.html nhé.';
+  document.getElementById('dataInfo').innerHTML='<b>Chưa tải được dữ liệu đồng bộ</b> ('+esc(e&&e.message||e)+') — đang dùng dữ liệu mẫu (demo).<br>Anh tải lại trang (Ctrl+F5); nếu vẫn lỗi, chụp màn hình này gửi em nhé.';
  }
 }
-loadInitialData();
 // --- Nút Đồng bộ dữ liệu ---
 // Trình duyệt chỉ gọi được sync.py khi tool mở qua máy chủ cục bộ
 // (chay-may-chu.bat -> http://127.0.0.1:8765). Mở trực tiếp file:// hay
@@ -567,5 +569,7 @@ function renderChanges(ch){const card=document.getElementById('changesCard');if(
  +'<p class="muted">Chi tiết đầy đủ trong file thay-doi-gan-nhat.md cạnh tool (trên máy shop).</p>'}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-if(IS_LOCAL_SERVER)pollSync();else setSyncStatus(syncGuideHtml());renderQuick();renderCompare();renderQuote();
+try{detail();renderMonths();syncPct(20);renderQuick()}catch(e){console.error(e)}
+loadInitialData();
+if(IS_LOCAL_SERVER)pollSync();else setSyncStatus(syncGuideHtml());
 </script></body></html>

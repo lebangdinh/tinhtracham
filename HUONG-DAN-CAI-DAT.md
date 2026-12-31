@@ -139,3 +139,4 @@ Lần đẩy đầu GitHub từ chối vì `data.json` và `data.js` mỗi file 
 - Từ đó mỗi lần đồng bộ 07:30/15:00, `sync.py` ghi `data.json` đầy đủ + bản rút gọn, rồi tự đẩy bản rút gọn lên GitHub. Đẩy xong anh bật Pages 1 lần: repo → Settings → Pages → Branch `main`, thư mục `/ (root)` → Save; link nhân viên `https://lebangdinh.github.io/tinhtracham/`.
 
 **Cập nhật kiểu chép đè:** zip có thêm `webdata.py`, không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`**.
+> Cập nhật 31/12/2026 tối: sửa lỗi trang GitHub Pages kẹt "Đang tải dữ liệu…" (script dừng trước khi tải dữ liệu thật). Chép đè gói mới, chạy day-len-github.bat đẩy lại, mở trang bấm Ctrl+F5 một lần.
