@@ -1,0 +1,1025 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Đồng bộ giá/khuyến mại, tồn kho Đà Nẵng và data trả góp toàn quốc (toàn bộ sản phẩm chính trên web) từ API công khai của
+topzone.vn, thegioididong.com, dienmayxanh.com cho tool tính trả góp.
+
+Tham khảo cấu trúc endpoint từ repo công khai dohung712/giaweb
+(scrape.py) của bạn anh Lê Bàng Dinh; code này viết riêng cho tool trả góp.
+Chỉ dùng thư viện chuẩn Python, không cần cài thêm gì.
+Chạy trên máy ở Việt Nam (máy chủ nước ngoài/GitHub thường bị web chặn).
+
+Cách dùng:
+  python sync.py                 # quét cả 3 web, ghi data.json đầy đủ + bản web rút gọn
+  python sync.py --limit 2       # thử nhanh: 2 danh mục đầu mỗi web
+  python sync.py --only tz       # chỉ TopZone (tz|tgdd|dmx)
+"""
+import argparse, concurrent.futures, http.cookiejar, json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, urllib.error, uuid
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VN = timezone(timedelta(hours=7))
+PROVINCE = int(os.environ.get("PROVINCE_ID", "1020"))  # 1020 = Đà Nẵng
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+# Chỉ quét SẢN PHẨM CHÍNH cho nhanh (anh yêu cầu 31/12/2026):
+# GIỮ: TopZone iPhone/iPad/Mac/iMac/Apple Watch; TGDD điện thoại, laptop,
+#   máy tính bảng, đồng hồ thông minh; DMX tivi, tủ lạnh, máy giặt,
+#   máy lạnh, máy sấy, máy lọc nước, máy nước nóng, tủ đông, robot hút bụi.
+# BỎ theo anh chốt 31/12/2026: PC máy in, màn hình máy tính, máy lọc
+#   không khí, nồi cơm điện, bếp điện. Ngoài ra vẫn bỏ phụ kiện, ốp lưng,
+#   sạc/cáp, tai nghe, loa, âm thanh, AirTag, đồng hồ thường,
+#   chuột/bàn phím/thẻ nhớ/USB, camera, quạt, gia dụng nhỏ và các danh mục
+#   trùng (điện thoại/laptop/đồng hồ trên DMX).
+# Data trả góp vẫn lấy cho toàn bộ sản phẩm chính trên web (toàn quốc),
+# không chỉ tồn kho Đà Nẵng.
+# Apple ưu tiên TopZone nên quét tz trước, trùng mã thì giữ bản TopZone.
+SITES = {
+    "tz":   {"api": "https://api.topzone.vn/gw/bus-topzone-tmdt/api",
+             "web": "https://www.topzone.vn", "source": "topzone.vn",
+             "cart": "https://api.topzone.vn/gw/bus-cart-topzone/api", "siteId": "16", "os": "WebTZ",
+             "cats": ["iphone", "ipad", "mac", "mac-apple", "imac", "apple-watch" ]},
+    "tgdd": {"api": "https://api.thegioididong.com/gw/bus-tgdd-tmdt/api",
+             "web": "https://www.thegioididong.com", "source": "thegioididong.com",
+             "cart": "https://api.thegioididong.com/gw/bus-cart-tgdd/api", "siteId": "1", "os": "WebTGDD",
+             "cats": ["dtdd", "laptop", "may-tinh-bang", "dong-ho-thong-minh" ]},
+    "dmx":  {"api": "https://api.dienmayxanh.com/gw/bus-dmx-tmdt/api",
+             "web": "https://www.dienmayxanh.com", "source": "dienmayxanh.com",
+             "cart": "https://api.dienmayxanh.com/gw/bus-cart-dmx/api", "siteId": "2", "os": "WebDMX",
+             "cats": ["tivi", "tu-lanh", "may-giat", "may-lanh", "may-say-quan-ao",
+                      "may-loc-nuoc", "may-nuoc-nong", "tu-dong", "robot-hut-bui" ]},
+}
+SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
+ALIASES = {"iphone": "ip", "pro max": "pm", "samsung": "ss", "galaxy": "glx",
+           "macbook": "mac", "apple watch": "aw", "xiaomi": "xm"}
+
+def http_json(url, body, site, tries=3, timeout=40):
+    hdr = {"User-Agent": UA, "Origin": SITES[site]["web"],
+           "siteid": SITES[site]["siteId"], "os": SITES[site]["os"], "deviceid": device_id(),
+           "Referer": SITES[site]["web"] + "/",
+           "Accept": "application/json, text/plain, */*",
+           "Content-Type": "application/json; charset=utf-8"}
+    data = json.dumps(body).encode("utf-8")
+    last = None
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, data=data, headers=hdr)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            last = e
+            time.sleep(1.5 * (k + 1))
+    raise RuntimeError(str(last))
+
+def http_get_json_plain(url, site, tries=3, timeout=40):
+    """GET JSON thường (API danh mục/chi tiết), trả dict. KHÔNG trùng tên
+    với http_get_json của giỏ trả góp ở dưới (trả tuple status, payload)
+    — trùng tên từng gây lỗi 'tuple' object has no attribute 'get'
+    ở GetPopup khi anh chạy --test-variants 31/12/2026."""
+    hdr = {"User-Agent": UA, "Origin": SITES[site]["web"],
+           "siteid": SITES[site]["siteId"], "os": SITES[site]["os"], "deviceid": device_id(),
+           "Referer": SITES[site]["web"] + "/",
+           "Accept": "application/json, text/plain, */*"}
+    last = None
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=hdr)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            last = e; time.sleep(1.5 * (k + 1))
+    raise RuntimeError(str(last))
+
+def alias_of(name):
+    a = name.lower()
+    for k, v in ALIASES.items():
+        a = a.replace(k, f"{k} {v}")
+    a = unicodedata.normalize("NFD", a).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", a)).strip()
+
+def current_price(prices):
+    """Mức giá web đang hiển thị: chương trình đang chạy, không thì giá thường."""
+    now = datetime.now(VN).strftime("%Y-%m-%dT%H:%M:%S")
+    for x in prices[1:]:
+        if x.get("isCanBuy") and (x.get("startDate") or "") <= now <= (x.get("endDate") or "9"):
+            return x
+    return prices[0]
+
+PARTNER_NAMES = {"home": "Home Credit", "homecredit": "Home Credit", "fe": "FE Credit",
+                 "fecredit": "FE Credit", "mcredit": "Mcredit", "mc": "Mcredit",
+                 "shinhan": "Shinhan Finance", "kredivo": "Kredivo",
+                 "homepaylater": "Home Paylater", "mwgpaylater": "MWG Paylater"}
+
+def parse_installment(pp):
+    """Lấy data trả góp API trả kèm sản phẩm (trường installment + specialLabel).
+    Đã xác nhận từ code công khai dohung712/giaweb: installment có các khóa
+    *ZeroPercent; nhãn 'Trả chậm 0%'. Chỉ ghi đúng trường API trả, thiếu để trống.
+    Không suy đoán đối tác/kỳ hạn nếu API không nêu tên."""
+    inst = pp.get("installment") or {}
+    labels = [str(b.get("labelName") or "") for b in pp.get("specialLabel") or []]
+    zero = any(k.endswith("ZeroPercent") and v for k, v in inst.items()) or \
+        any("0%" in t and "chậm" in t.lower() for t in labels)
+    partners, terms, down_pct, interest, fee = [], {}, None, None, None
+    def walk(x, path=""):
+        nonlocal down_pct, interest, fee
+        if isinstance(x, dict):
+            for k, v in x.items():
+                kl = re.sub(r"[^a-z0-9]", "", str(k).lower())
+                for key, name in PARTNER_NAMES.items():
+                    if key in kl and v and name not in partners:
+                        partners.append(name)
+                if isinstance(v, (int, float)):
+                    if "down" in kl and "percent" in kl: down_pct = v
+                    if "interest" in kl or "rate" in kl: interest = v
+                    if "fee" in kl: fee = v
+                    if kl in ("term", "terms", "month", "months", "kyhan") and 1 <= v <= 60:
+                        terms.setdefault("all", [])
+                        if int(v) not in terms["all"]: terms["all"].append(int(v))
+                walk(v, path + "/" + str(k))
+        elif isinstance(x, list):
+            for v in x: walk(v, path)
+    walk(inst)
+    terms_all = sorted(terms.pop("all", []))
+    return {"zeroPercent": bool(zero), "raw": inst, "labels": labels,
+            "partners": partners, "terms": terms, "termsAll": terms_all,
+            "downPaymentPercent": down_pct, "interest": interest, "fee": fee}
+
+def to_product(p, site):
+    prices = [x for x in (p.get("productPrices") or []) if x.get("price")]
+    if not prices or p.get("hiddenPrice"):
+        return None
+    pp = current_price(prices)
+    name = p.get("name") or p.get("modelName") or ""
+    if not name:
+        return None
+    promo = []
+    pr = pp.get("promotions") or {}
+    if pr.get("boxTitle"):
+        promo.append(str(pr["boxTitle"]).strip())
+    for g in pr.get("giftPromotions") or []:
+        for it in g.get("lstGift") or []:
+            t = (it.get("displayName") or it.get("name") or "").strip()
+            if t and t not in promo:
+                promo.append(t)
+    url = p.get("url") or ""
+    if url and not url.startswith("http"):
+        url = SITES[site]["web"] + "/" + url.lstrip("/")
+    return {
+        "name": name,
+        "alias": alias_of(name),
+        "price": int(pp.get("price") or 0),
+        "listPrice": int(pp.get("sysPrice") or pp.get("price") or 0),
+        "discountPercent": int(pp.get("discountPercent") or 0),
+        "source": SITES[site]["source"],
+        "url": url,
+        "brand": (p.get("brand") or {}).get("brandName") or "",
+        "category": p.get("cateName") or "",
+        "code": str(p.get("productPEId") or ""), "modelCode": p.get("id"), "cateCode": p.get("cateId") or p.get("cateCode"),
+        "saleProgramId": pp.get("saleProgramId"), "inventoryStatusId": pp.get("inventoryStatusId") or 1,
+        "stock": pp.get("stock"),
+        "canBuy": bool(pp.get("isCanBuy")),
+        "promo": promo[:12],
+        "promoEnd": (pp.get("endDate") or "")[:10],
+        # Data trả góp toàn quốc từ trường installment API trả kèm sản phẩm;
+        # đối tác/kỳ hạn/% trả trước/lãi/phí chỉ ghi khi API nêu rõ, thiếu để trống.
+        "installment": parse_installment(pp),
+        "partners": parse_installment(pp)["partners"],
+        "terms": parse_installment(pp)["terms"],
+        "termsAll": parse_installment(pp)["termsAll"],
+        "downPaymentPercent": parse_installment(pp)["downPaymentPercent"],
+        "interest": parse_installment(pp)["interest"],
+        "fee": parse_installment(pp)["fee"],
+        "onlineOnly": bool(p.get("isOnlineOnlyLabel")) or None,
+    }
+
+def variant_codes(detail):
+    """Mã mọi biến thể từ filter/lstFilter/lstUrlMapProductCode/boxBuys."""
+    codes = []
+    def add(c):
+        c = str(c or "").strip()
+        if c and c not in codes: codes.append(c)
+    add(detail.get("productCode"))
+    for key in ("filter", "lstFilter"):
+        for f in detail.get(key) or []:
+            for v in (f.get("values") or []) if isinstance(f, dict) else []:
+                for c in (v.get("productCodes") or []) if isinstance(v, dict) else []:
+                    add(c)
+    for m in detail.get("lstUrlMapProductCode") or []:
+        if isinstance(m, dict): add(m.get("productCode"))
+    for b in detail.get("boxBuys") or []:
+        if isinstance(b, dict): add(b.get("productCode"))
+    return codes
+
+def variant_labels(detail, code):
+    """Nhãn dung lượng/màu của 1 mã biến thể từ filter/lstFilter (JS trang
+    chi tiết ghép tên biến thể đúng cách này)."""
+    labels = []
+    for key in ("filter", "lstFilter"):
+        for f in sorted(detail.get(key) or [], key=lambda x: x.get("lvl") or 0):
+            for v in (f.get("values") or []) if isinstance(f, dict) else []:
+                if isinstance(v, dict) and str(code) in [str(c) for c in v.get("productCodes") or []]:
+                    n = (v.get("name") or "").strip()
+                    if n and n not in labels: labels.append(n)
+    return labels
+
+def box_to_product(box, detail, base, site):
+    """Chuyển 1 biến thể trong boxBuys (GetPopup) thành dòng sản phẩm.
+    JS: GET /Product/GetPopup?modelCode=&provinceId=&sellerId= trả
+    data{filter[], boxBuys[{productCode, productPrices, variantName...}]}
+    — đây là nguồn đủ biến thể dung lượng/màu, 1 lượt gọi mỗi mẫu.
+    GetProductDetail cũ không trả giá/biến thể như dự đoán (test 31/12)."""
+    prices = [x for x in (box.get("productPrices") or []) if isinstance(x, dict) and x.get("price")]
+    if not prices:
+        return None
+    pp = current_price(prices)
+    code = str(box.get("productCode") or "")
+    labels = variant_labels(detail, code)
+    vn = (box.get("variantName") or "").strip()
+    if vn and vn not in labels: labels.append(vn)
+    name = (box.get("name") or box.get("productNameSKU") or box.get("productName") or "").strip()
+    if not name:
+        core = re.sub(r"\s*\d+\s*GB\s*/\s*\d+\s*(GB|TB)\b", "", base.get("name") or "").strip()
+        name = (core + " " + " ".join(labels)).strip() if labels else (base.get("name") or "")
+    if not name or not code:
+        return None
+    row = dict(base)
+    promo = []
+    pr = pp.get("promotions") or {}
+    if pr.get("boxTitle"): promo.append(str(pr["boxTitle"]).strip())
+    for g in pr.get("giftPromotions") or []:
+        for it in g.get("lstGift") or []:
+            t = (it.get("displayName") or it.get("name") or "").strip()
+            if t and t not in promo: promo.append(t)
+    url = box.get("url") or ""
+    if url and not url.startswith("http"):
+        url = SITES[site]["web"] + "/" + url.lstrip("/")
+    inst = parse_installment(pp)
+    row.update({
+        "name": name, "alias": alias_of(name),
+        "price": int(pp.get("price") or 0),
+        "listPrice": int(pp.get("sysPrice") or pp.get("price") or 0),
+        "discountPercent": int(pp.get("discountPercent") or 0),
+        "url": url or base.get("url") or "", "code": code,
+        "modelCode": box.get("modelCode") or box.get("id") or base.get("modelCode"),
+        "saleProgramId": pp.get("saleProgramId"),
+        "inventoryStatusId": pp.get("inventoryStatusId") or 1,
+        "stock": pp.get("stock"), "canBuy": bool(pp.get("isCanBuy")),
+        "promo": promo[:12] or base.get("promo") or [],
+        "promoEnd": (pp.get("endDate") or "")[:10],
+        "installment": inst, "partners": inst["partners"], "terms": inst["terms"],
+        "termsAll": inst["termsAll"], "downPaymentPercent": inst["downPaymentPercent"],
+        "interest": inst["interest"], "fee": inst["fee"],
+    })
+    row.pop("packages", None)
+    return row if row["price"] else None
+
+def fetch_popup(site, model):
+    """GET /Product/GetPopup theo modelCode (JS trang chi tiết/giỏ hàng).
+    Trả (data, raw) để test ghi chẩn đoán khi rỗng."""
+    raw = None
+    for extra in ({}, {"sellerId": 0}):
+        q = {"modelCode": model, "provinceId": PROVINCE, **extra}
+        url = SITES[site]["api"] + "/Product/GetPopup?" + urllib.parse.urlencode(q)
+        raw = http_get_json_plain(url, site)
+        if isinstance(raw, tuple):  # phòng thủ: lỡ nhận (status, payload)
+            raw = raw[1] if len(raw) > 1 else {}
+        data = (raw or {}).get("data") or {} if isinstance(raw, dict) else {}
+        if data.get("boxBuys") or data.get("filter") or data.get("lstFilter"):
+            return data, raw
+    return ((raw or {}).get("data") or {} if isinstance(raw, dict) else {}), raw
+
+def expand_variants(products, errors, workers=16):
+    """Mở rộng đủ biến thể dung lượng/màu như web cho từng mẫu qua
+    GetPopup (1 lượt/mẫu). Lỗi/rỗng thì giữ biến thể đại diện từ danh
+    mục, ghi errors, không mất sản phẩm."""
+    reps, seen_model = [], set()
+    for p in products:
+        site = SITE_BY_SOURCE.get(p["source"], "tgdd")
+        k = (site, str(p.get("modelCode") or p["code"]))
+        if k not in seen_model:
+            seen_model.add(k); reps.append(p)
+    def job(base):
+        site = SITE_BY_SOURCE.get(base["source"], "tgdd")
+        try:
+            detail, _raw = fetch_popup(site, base.get("modelCode"))
+            codes = variant_codes(detail)
+            rows = []
+            for b in detail.get("boxBuys") or []:
+                if not isinstance(b, dict): continue
+                r = box_to_product(b, detail, base, site)
+                if r:
+                    r["variantCodes"] = codes; rows.append(r)
+            if rows:
+                return rows
+            if len(errors) < 200:
+                errors.append({"site": base["source"], "code": base["code"],
+                               "stage": "variant-popup-empty",
+                               "error": f"boxBuys={len(detail.get('boxBuys') or [])} codes={codes[:5]} keys={list(detail)[:10]}"})
+            return [base]
+        except Exception as e:
+            if len(errors) < 200:
+                errors.append({"site": base["source"], "code": base["code"],
+                               "stage": "variant-popup", "error": str(e)[:300]})
+            return [base]
+    out, done = [], 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        for rows in ex.map(job, reps):
+            out.extend(rows); done += 1
+            if done % 500 == 0:
+                print(f"  biến thể: {done}/{len(reps)} mẫu, {len(out)} biến thể", flush=True)
+    uniq = {}
+    for r in out:
+        uniq.setdefault((r["source"], r["code"]), r)
+    print(f"Biến thể dung lượng/màu: {len(reps)} mẫu -> {len(uniq)} biến thể.")
+    return list(uniq.values())
+
+def scan_site(site, limit_cats=0, errors=None):
+    api = SITES[site]["api"] + "/Cate/GetproductCateV2"
+    cats = SITES[site]["cats"][:limit_cats] if limit_cats else SITES[site]["cats"]
+    out = {}
+    for cate in cats:
+        seen, empty_pages = set(), 0
+        for page in range(0, 40):
+            body = {"pageIndex": page, "pageSize": 100, "provinceId": PROVINCE,
+                    "urlCate": cate, "cateId": "",
+                    "filters": [{"filterId": 1, "filterTypeId": 6,
+                                 "sortName": "FEATURED_PRODUCTS", "url": ""}]}
+            try:
+                j = http_json(api, body, site)
+            except Exception as e:
+                errors.append({"site": site, "cate": cate, "page": page, "error": str(e)})
+                print(f"  [{site}] {cate} trang {page}: lỗi {str(e)[:100]}", file=sys.stderr)
+                break
+            prods = ((j or {}).get("data") or {}).get("products") or []
+            fresh = 0
+            for p in prods:
+                key = f"{p.get('id')}-{p.get('productPEId') or ''}"
+                if key in seen:
+                    continue
+                seen.add(key); fresh += 1
+                row = to_product(p, site)
+                if row and row["price"]:
+                    out[key] = row
+            if not fresh:
+                break
+            empty_pages = empty_pages + 1 if not any(
+                (to_product(p, site) or {}).get("canBuy") for p in prods) else 0
+            if empty_pages >= 2:
+                break
+            time.sleep(0.15)
+        print(f"[{site}] {cate}: tổng {len(out)} sản phẩm", flush=True)
+    return list(out.values())
+
+# --- Gói trả góp chi tiết (đối tác/kỳ hạn/% trả trước/lãi suất) ---
+# Chốt từ probe 31/12/2026 + JS công khai trên CDN của TopZone/TGDD:
+#  * Endpoint /installment/* đi qua cart gateway (JS: /^\/?installment\// -> cart),
+#    TopZone xác nhận: https://api.topzone.vn/gw/bus-cart-topzone/api
+#    TGDD/DMX suy theo cùng mẫu bus-cart-tgdd/bus-cart-dmx (CHƯA kiểm chứng live,
+#    DMX probe không trích được path).
+#  * Header bắt buộc theo JS: installmentType=1 (INSTALLMENTFINANCE; Credit=2, BNPL=3),
+#    productCode=<mã sản phẩm>. Không cần đăng nhập/giỏ hàng cho các GET dưới đây
+#    theo code JS; nếu server đòi session, lỗi sẽ ghi rõ trong errors/test output.
+#  * GET /installment/Financial/getlistcompanyresult?Month=0&Percent=0&PackageId=-1
+#        &ProductCode=<code>&InventoryStatusId=1   -> kết quả theo từng công ty tài chính
+#  * GET /installment/Financial/financial-partners/get  -> danh sách đối tác
+#  * GET /installment/Financial/list-prepaid/get        -> mức % trả trước
+#  * GET /installment/Financial/list-month-by-price/get?InventoryStatusId=1&IsSpecialBrief=-1&CateCode=-1
+#  * GET /installment/Financial/getinstallmentfeaturebycompany -> gói nổi bật theo công ty
+#  * POST {bus api}/Product/SelectBestInstallmentPlan {modelCode,cateCode,price,inventoryStatusId}
+# Môi trường ngoài VN bị chặn (HTTP 000) nên chưa kiểm chứng live; anh chạy
+# `python sync.py --test-installment` trên máy VN để xác nhận trước khi quét full.
+FIN_ENDPOINTS = {
+    "companyResult": "/installment/Financial/getlistcompanyresult",
+    "partners": "/installment/Financial/financial-partners/get",
+    "prepaid": "/installment/Financial/list-prepaid/get",
+    "months": "/installment/Financial/list-month-by-price/get",
+    "feature": "/installment/Financial/getinstallmentfeaturebycompany",
+}
+
+_DEVICE_ID=None
+def device_id():
+    """DeviceId như web: JS đọc cookie tz_deviceId/tgdd_deviceId/dmx_deviceId,
+    chưa có thì sinh uuid mới và lưu cookie 1 năm; header deviceid.
+    Script lưu uuid ổn định vào device-id.txt cạnh sync.py (theo máy)."""
+    global _DEVICE_ID
+    if _DEVICE_ID: return _DEVICE_ID
+    f=Path(__file__).with_name('device-id.txt')
+    try:
+        v=f.read_text().strip(); uuid.UUID(v); _DEVICE_ID=v
+    except Exception:
+        _DEVICE_ID=str(uuid.uuid4())
+        try: f.write_text(_DEVICE_ID)
+        except Exception: pass
+    return _DEVICE_ID
+
+class CartSession:
+    """Phiên giỏ trả góp riêng cho 1 sản phẩm: giữ cookie server trả về.
+    Luồng JS trang /tra-cham-tai-chinh (xác nhận 31/12/2026):
+    POST /installment/Financial/get {IsNeedCheckout:false, cartType:1,
+      products:[{modelCode,sellerId:0,productCode,inventoryStatusId,
+                 quantity:1,saleProgramId,productType:1,promotionOptions:[]}]}
+    với header installmentType=1, productCode=<code>, provinceid.
+    Sau đó mới GET prepaid/months/feature/getlistcompanyresult
+    (CompanyIdList nối bằng dấu phẩy) trong CÙNG session/cookie.
+    Không đăng nhập, không điền thông tin khách, không đặt hàng.
+    Test 31/12/2026 bỏ qua bước POST này nên server trả errorCode 8036."""
+    def __init__(self, site, product_code):
+        self.site, self.code = site, str(product_code or "")
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(self.jar))
+    def headers(self, json_body=False):
+        h = {"User-Agent": UA, "Origin": SITES[self.site]["web"],
+             "Referer": SITES[self.site]["web"] + "/tra-cham-tai-chinh",
+             "Accept": "application/json, text/plain, */*",
+             "installmentType": "1", "productCode": self.code,
+             "provinceid": str(PROVINCE), "customerid": "", "isverify": "0",
+             "platform": "1",
+             # SiteId đúng từng web, xác nhận từ JS công khai trên CDN
+             # 31/12/2026: TopZone siteId "16"/os WebTZ, TGDD siteid "1"/
+             # os WebTGDD, DMX siteid "2"/os WebDMX. Thiếu header này
+             # server trả errorCode 1008 "SiteId không hợp lệ".
+             "siteid": SITES[self.site]["siteId"],
+             "x-site-id": SITES[self.site]["siteId"],
+             "os": SITES[self.site]["os"], "deviceid": device_id(), "devicetoken": "", "accesstoken": ""}
+        if json_body: h["Content-Type"] = "application/json; charset=utf-8"
+        return h
+    def request(self, url, body=None, timeout=30):
+        data = json.dumps(body).encode() if body is not None else None
+        last = None
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, data=data,
+                        headers=self.headers(body is not None))
+                try:
+                    with self.opener.open(req, timeout=timeout) as r:
+                        txt = r.read().decode("utf-8", "ignore")
+                        return r.status, json.loads(txt) if txt.strip() else None
+                except urllib.error.HTTPError as e:
+                    return e.code, e.read().decode("utf-8", "ignore")[:3000]
+            except Exception as e:
+                last = e; time.sleep(1.5 * (attempt + 1))
+        raise last
+    def init_cart(self, model_code, sale_program_id, inventory_status_id=1):
+        # Đúng JS trang /tra-cham-tai-chinh: modelCode là CHUỖI (lấy từ
+        # searchParams), saleProgramId là SỐ (Number(...)), kèm
+        # customerProfile/addressReceiver/profileReceiver rỗng khi chưa
+        # đăng nhập (gender UNKNOWN=2, entityTypeId=-1).
+        # Test 31/12/2026 14:29 server trả 400 cả 3 web:
+        #   "request: The request field is required" +
+        #   "$.products[0].modelCode could not be converted to System.String"
+        # -> modelCode gửi str(), và gửi thêm bản sao body trong trường
+        # "request" (server bind cả request lẫn products ở cấp trên;
+        # trường thừa ở cấp trên được bỏ qua nếu không dùng).
+        inner = {
+            "customerProfile": {"customerId": 0, "fullName": "", "gender": 2,
+                                "phoneNumber": "", "versionCode": ""},
+            "addressReceiver": {"shipAddressId": 0, "entityTypeId": -1,
+                                "versionCode": "", "provinceId": PROVINCE,
+                                "districtId": 0, "wardId": 0, "address": "",
+                                "lat": 0, "lng": 0},
+            "profileReceiver": {"receiverId": 0, "entityTypeId": -1,
+                                "versionCode": "", "phoneNumber": "",
+                                "gender": 2, "fullName": ""},
+            "IsNeedCheckout": False, "cartType": 1, "products": [{
+                "modelCode": str(model_code or ""), "sellerId": 0,
+                "productCode": self.code,
+                "inventoryStatusId": int(inventory_status_id or 1),
+                "quantity": 1,
+                "saleProgramId": int(sale_program_id or 0), "productType": 1,
+                "promotionOptions": []}]}
+        body = dict(inner); body["request"] = inner
+        return self.request(SITES[self.site]["cart"] + "/installment/Financial/get", body)
+
+def http_get_json(url, site, product_code="", timeout=30, session=None):
+    sess = session or CartSession(site, product_code)
+    return sess.request(url, timeout=timeout)
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+def parse_packages(payload):
+    """Trích gói theo đúng tên trường thật web trả (test 31/12/2026 14:47:
+    feature trả packageId/packageName/companyId/companyName/paymentMonth/
+    percentInstallment/prepaidPercent/prepaymentAmount/payPerMonth/
+    flatRate/totalInstallment/totalPay/diffAmount/installmentPrice).
+    Dùng chung cho feature và getlistcompanyresult."""
+    pkgs, seen = [], set()
+    def walk(x):
+        if isinstance(x, dict):
+            partner = x.get("companyName") or x.get("partnerName")
+            month = _num(x.get("paymentMonth") or x.get("month"))
+            if partner and month and 1 <= month <= 60:
+                down = _num(x.get("prepaidPercent"))
+                if down is None and _num(x.get("percentInstallment")):
+                    down = _num(x.get("percentInstallment"))
+                pkg = {"partner": str(partner).strip(),
+                       "companyId": x.get("companyId"),
+                       "months": int(month), "downPercent": down,
+                       "interest": _num(x.get("flatRate")),
+                       "monthly": _num(x.get("payPerMonth")),
+                       "downAmount": _num(x.get("prepaymentAmount") or x.get("prepaidAmount")),
+                       "packageId": x.get("packageId"),
+                       "packageName": x.get("packageName"),
+                       "installmentPrice": _num(x.get("installmentPrice")),
+                       "totalInstallment": _num(x.get("totalInstallment")),
+                       "totalPay": _num(x.get("totalPay")),
+                       "diffAmount": _num(x.get("diffAmount")),
+                       "featureType": x.get("featureType")}
+                key = (pkg["partner"], pkg["months"], pkg["downPercent"],
+                       pkg["monthly"], pkg["packageId"])
+                if key not in seen:
+                    seen.add(key); pkgs.append(pkg)
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+    walk(payload)
+    return pkgs
+
+def _options(payload, keys, lo, hi):
+    """Lấy danh sách lựa chọn từ prepaid/months: data là list {percent,money}
+    (prepaid, theo JS) hoặc list kỳ hạn; chỉ nhận số trong khoảng hợp lệ."""
+    out = set()
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if str(k).lower() in keys and _num(v) is not None and lo <= v <= hi:
+                    out.add(int(v))
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                if _num(v) is not None and lo <= v <= hi: out.add(int(v))
+                walk(v)
+    walk((payload or {}).get("data") if isinstance(payload, dict) else payload)
+    return sorted(out)
+
+_COMPANY_CACHE = {}
+def company_ids(site, product_code="", session=None):
+    """Lấy CompanyId từ financial-partners/get (server đòi CompanyIdList)."""
+    if site in _COMPANY_CACHE: return _COMPANY_CACHE[site]
+    ids = []
+    try:
+        st, payload = http_get_json(SITES[site]["cart"] + FIN_ENDPOINTS["partners"], site, product_code, session=session)
+        def walk(x):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    lk = re.sub(r"[^a-z0-9]", "", str(k).lower())
+                    if lk in ("companyid", "financialcompanyid", "partnerid") and _num(v):
+                        ids.append(int(v))
+                    elif lk == "id" and _num(v) and any("name" in str(kk).lower() for kk in x):
+                        ids.append(int(v))
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x: walk(v)
+        if st == 200: walk(payload)
+    except Exception:
+        pass
+    ids = sorted({i for i in ids if i > 0})
+    _COMPANY_CACHE[site] = ids
+    return ids
+
+_GRID_CACHE = {}
+def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
+                   inventory_status_id=1, session=None, steps=None):
+    """Luồng đúng JS trang trả chậm (chốt 31/12/2026):
+    initCart -> feature (gói nổi bật thật, nguồn chính) + prepaid + months,
+    rồi getlistcompanyresult theo TỪNG kỳ hạn/% trả trước cụ thể:
+    JS gọi {Month: term, Percent: percent, PackageId: -1,
+    CompanyIdList: [partnerId]} (partnerId -1 = tất cả).
+    Bản cũ gọi Month=0/Percent=0 nên trả 0 gói."""
+    sess = session or CartSession(site, product_code)
+    st, payload = sess.init_cart(model_code, sale_program_id, inventory_status_id)
+    if steps is not None:
+        steps["initCart"] = {"status": st, "body": str(payload)[:3000],
+                             "cookies": [c.name for c in sess.jar]}
+    cart = SITES[site]["cart"]
+    def get(name, params=None):
+        url = cart + FIN_ENDPOINTS[name]
+        if params: url += "?" + urllib.parse.urlencode(params)
+        return sess.request(url)
+    fst, feature = get("feature")
+    pkgs = parse_packages(feature) if fst == 200 else []
+    pst, prepaid = get("prepaid")
+    mst, months_payload = get("months", {"InventoryStatusId": 1,
+                                         "IsSpecialBrief": -1, "CateCode": -1})
+    percents = _options(prepaid, {"percent", "prepaidpercent"}, 0, 90)
+    months = _options(months_payload, {"month", "months", "paymentmonth", "value"}, 3, 36)
+    if not percents:
+        percents = sorted({int(x["downPercent"]) for x in pkgs if x["downPercent"]}) or [20]
+    if not months:
+        months = sorted({x["months"] for x in pkgs}) or [12]
+    if steps is not None:
+        steps["feature"] = {"status": fst, "count": len(pkgs),
+                            "packages": pkgs[:8], "rawHead": str(feature)[:3000]}
+        steps["prepaid"] = {"status": pst, "percents": percents,
+                            "rawHead": str(prepaid)[:1500]}
+        steps["months"] = {"status": mst, "months": months,
+                           "rawHead": str(months_payload)[:1500]}
+    # Lưới kỳ hạn x % trả trước. Cache CHỈ trong cùng một lần đồng bộ và
+    # chỉ dùng sau khi đã gọi tươi feature + prepaid + months cho mẫu này:
+    # khóa gồm bộ packageId feature hiện tại + giá trả góp + danh sách
+    # % trả trước + danh sách kỳ hạn hiện tại. Gói/%/tháng bị off qua
+    # ngày/tháng sẽ làm khóa đổi -> lấy lưới mới, không giữ gói đã off.
+    price_key = pkgs[0]["installmentPrice"] if pkgs else None
+    cache_key = (site, tuple(sorted(str(x["packageId"]) for x in pkgs)),
+                 price_key, tuple(percents), tuple(months))
+    if cache_key in _GRID_CACHE and pkgs:
+        grid, mode, calls = _GRID_CACHE[cache_key], "cache", 0
+    else:
+        ids = company_ids(site, product_code, session=sess)
+        def company_result(month, percent, company_list):
+            params = {"Month": month, "Percent": percent, "PackageId": -1,
+                      "ProductCode": product_code,
+                      "InventoryStatusId": inventory_status_id or 1,
+                      "CompanyIdList": company_list}
+            url = cart + FIN_ENDPOINTS["companyResult"] + "?" + urllib.parse.urlencode(params)
+            status, pl = sess.request(url)
+            return parse_packages(pl) if status == 200 else []
+        combos = [(m, pc) for m in months for pc in percents]
+        grid, mode, calls = [], None, 0
+        # Thử combo đầu với -1 (tất cả, mặc định JS), rồi tất cả ID, rồi từng đối tác
+        for cand in (["-1"], [",".join(str(i) for i in ids)] if ids else [],
+                     [[str(i)] for i in ids]):
+            cand = cand[0] if cand and isinstance(cand[0], list) else cand
+            for company_list in (cand if isinstance(cand, list) else [cand]):
+                if not company_list: continue
+                calls += 1
+                got = company_result(combos[0][0], combos[0][1], company_list)
+                if got:
+                    mode = company_list; grid += got; break
+            if mode: break
+        if mode:
+            rest = combos[1:]
+            if mode not in ("-1",) and "," not in mode:
+                # Chỉ 1 đối tác trả gói: phải gọi từng đối tác, giới hạn tổng lượt
+                todo = [(m, pc, str(i)) for (m, pc) in combos for i in ids]
+                todo = [t for t in todo if not (t[0] == combos[0][0] and t[1] == combos[0][1] and t[2] == mode)][:160]
+                for m, pc, cl in todo:
+                    calls += 1; grid += company_result(m, pc, cl)
+            else:
+                for m, pc in rest:
+                    calls += 1; grid += company_result(m, pc, mode)
+        if pkgs: _GRID_CACHE[cache_key] = grid
+    seen = {(x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"]) for x in pkgs}
+    for x in grid:
+        k = (x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"])
+        if k not in seen: seen.add(k); pkgs.append(x)
+    pkgs.sort(key=lambda x: (x["partner"], x["months"], x["downPercent"] or 0))
+    if steps is not None:
+        steps["companyResult"] = {"count": len(grid), "mode": mode, "calls": calls,
+                                  "combos": len(months) * len(percents)}
+        steps["packages"] = pkgs[:8]
+    return pkgs, feature
+
+SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
+
+def _apply_packages(p, pkgs):
+    if not pkgs:
+        return
+    p["packages"] = [dict(x) for x in pkgs]
+    p["partners"] = sorted({x["partner"] for x in pkgs})
+    terms = {}
+    for x in pkgs:
+        terms.setdefault(x["partner"], [])
+        if x["months"] not in terms[x["partner"]]:
+            terms[x["partner"]].append(x["months"])
+    p["terms"] = {k: sorted(v) for k, v in terms.items()}
+    p["termsAll"] = sorted({x["months"] for x in pkgs})
+    downs = [x["downPercent"] for x in pkgs if x.get("downPercent") is not None]
+    if downs: p["downPaymentPercent"] = min(downs)
+    rates = [x["interest"] for x in pkgs if x.get("interest") is not None]
+    if rates: p["interest"] = rates[0]
+
+def enrich_installment(products, errors, workers=8):
+    """Lấy gói chi tiết ĐANG CHẠY cho toàn bộ sản phẩm chính có mã.
+
+    Cơ chế chốt 31/12/2026 18:31 theo anh dặn: mỗi lần đồng bộ
+    (07:30, 15:00, bấm tay) đều lấy gói tươi từ web, KHÔNG dùng lại
+    gói cũ trong data.json. Lý do: qua ngày/tháng gói có thể bị off
+    1-2 mức trả trước hoặc số tháng dù giá/khuyến mại không đổi, nên
+    chữ ký giá/chương trình không đủ để kết luận gói còn chạy.
+    Sản phẩm được dựng mới mỗi lần quét và chỉ nhận gói lấy tươi;
+    lấy lỗi/rỗng thì sản phẩm không có gói trong lần này (ghi lỗi),
+    tuyệt đối không đắp gói cũ đã có thể bị off.
+
+    Tối ưu còn giữ, chỉ trong cùng một lần đồng bộ:
+    - Biến thể cùng mẫu (cùng modelCode, giá, chương trình) dùng chung
+      một lần lấy gói tươi, không gọi web cho từng màu/dung lượng.
+    - Cache lưới kỳ hạn x % trong fetch_packages chỉ dùng sau khi đã
+      gọi tươi feature/prepaid/months của mẫu và khóa cache gồm đúng
+      bộ packageId + % trả trước + kỳ hạn hiện tại."""
+    todo = [p for p in products if p.get("code")]
+    for p in todo:
+        # Xóa mọi gói/đối tác/kỳ hạn cũ dính trên sản phẩm trước khi lấy
+        # tươi: web trả rỗng/lỗi thì sản phẩm để trống gói, không giữ
+        # gói đã off của lần quét trước.
+        for k in ("packages", "partners", "terms", "termsAll",
+                  "downPaymentPercent", "interest"):
+            p.pop(k, None)
+    groups = {}
+    for p in todo:
+        site = SITE_BY_SOURCE.get(p["source"], "tgdd")
+        key = (site, str(p.get("modelCode") or p["code"]),
+               p.get("price"), p.get("saleProgramId"))
+        groups.setdefault(key, []).append(p)
+    group_list = list(groups.values())
+    shared = sum(len(g) - 1 for g in group_list)
+    print(f"  gói trả góp: lấy tươi toàn bộ {len(todo)} sản phẩm "
+          f"({len(group_list)} mẫu, {shared} biến thể dùng chung gói tươi; "
+          f"không dùng lại gói cũ)", flush=True)
+    done = [0]
+    def job(group):
+        p = group[0]
+        site = SITE_BY_SOURCE.get(p["source"], "tgdd")
+        try:
+            pkgs, _ = fetch_packages(site, p["code"], p.get("modelCode"),
+                                     p.get("saleProgramId"),
+                                     p.get("inventoryStatusId") or 1)
+            return group, pkgs, None
+        except Exception as e:
+            return group, [], str(e)[:300]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        for group, pkgs, err in ex.map(job, group_list):
+            done[0] += len(group)
+            if err or not pkgs:
+                for p in group:
+                    if len(errors) < 200:
+                        errors.append({"site": p["source"], "code": p["code"],
+                                       "stage": "installment",
+                                       "error": err or "web không trả gói đang chạy"})
+            else:
+                for p in group:
+                    _apply_packages(p, pkgs)
+            if done[0] % 500 < len(group):
+                print(f"  trả góp chi tiết: {done[0]}/{len(todo)} sản phẩm", flush=True)
+    got = sum(1 for p in todo if p.get("packages"))
+    print(f"Gói trả góp chi tiết: {got}/{len(todo)} sản phẩm có gói đang chạy "
+          f"từ API (lấy tươi theo {len(group_list)} mẫu, "
+          f"{len(todo) - got} sản phẩm web không trả gói/lỗi).")
+    return got
+
+def test_installment():
+    """Thử 1 sản phẩm mẫu mỗi web: initCart -> feature/prepaid/months ->
+    lưới getlistcompanyresult theo kỳ hạn/% trả trước. In số gói + gói mẫu.
+    Chạy trên máy VN: python sync.py --test-installment"""
+    samples = {"tz": ("0131491005411", 370982, 524),
+               "tgdd": ("0131491005412", 232466, 302),
+               "dmx": ("3051097002033", 164652, 348)}
+    out = {"testedAt": datetime.now(VN).isoformat(timespec="seconds"), "sites": {}}
+    for site, (code, model, sale) in samples.items():
+        sess = CartSession(site, code)
+        entry = {"productCode": code, "modelCode": model, "saleProgramId": sale,
+                 "cartBase": SITES[site]["cart"]}
+        steps = {}
+        try:
+            pkgs, _ = fetch_packages(site, code, model, sale, 1, session=sess, steps=steps)
+            entry.update(steps); entry["totalPackages"] = len(pkgs)
+            print(f"[{site}] initCart: {steps['initCart']['status']} siteid={SITES[site]['siteId']}")
+            print(f"[{site}] feature: {steps['feature']['count']} gói | prepaid %: {steps['prepaid']['percents']} | kỳ hạn: {steps['months']['months']}")
+            cr = steps["companyResult"]
+            print(f"[{site}] getlistcompanyresult: {cr['count']} gói (mode={cr['mode']}, {cr['calls']} lượt gọi/{cr['combos']} tổ hợp)")
+            print(f"[{site}] TỔNG: {len(pkgs)} gói, đối tác: {sorted({x['partner'] for x in pkgs})}")
+            for x in pkgs[:5]:
+                print(f"    {x['partner']} | {x['months']} tháng | trả trước {x['downPercent']}%"
+                      f" | lãi {x['interest']}% | {x['monthly']}đ/tháng")
+        except Exception as e:
+            entry.update(steps); entry["error"] = str(e)[:500]
+            print(f"[{site}] LỖI: {e}")
+        out["sites"][site] = entry
+    f = HERE / "test-tra-gop.json"
+    f.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Đã ghi {f}. Nếu lỗi, gửi file này cho em để sửa tiếp.")
+    print("Test hiện gói > 0 cả 3 web thì bấm đúp chay-dong-bo.bat quét full nhé anh.")
+    return 0
+
+
+def test_variants():
+    """Thử mở rộng biến thể S26 Ultra (TGDD) qua GetPopup; ghi raw rút gọn
+    vào test-bien-the.json để chẩn đoán nếu vẫn chỉ 1 biến thể."""
+    base = {"name": "Samsung Galaxy S26 Ultra 5G 12GB/256GB", "source": "thegioididong.com",
+            "code": "0131491005068", "modelCode": 201332, "url": "", "promo": [], "price": 0}
+    errors, raw_head, detail = [], "", {}
+    try:
+        detail, raw = fetch_popup("tgdd", base["modelCode"])
+        raw_head = json.dumps(raw, ensure_ascii=False)[:8000]
+        print(f"GetPopup: keys={list(detail)[:12]} boxBuys={len(detail.get('boxBuys') or [])} "
+              f"filter={len(detail.get('filter') or detail.get('lstFilter') or [])}")
+    except Exception as e:
+        errors.append({"stage": "popup", "error": str(e)[:500]})
+        print(f"GetPopup LỖI: {e}")
+    rows = expand_variants([base], errors, workers=8)
+    for r in rows:
+        print(f"{r.get('name','')} | {r.get('price',0)}đ | mã {r.get('code','')}")
+    out = {"testedAt": datetime.now(VN).isoformat(timespec="seconds"),
+           "variants": [{"name": r.get("name"), "price": r.get("price"), "code": r.get("code")} for r in rows],
+           "popupKeys": list(detail)[:20],
+           "boxBuysCount": len(detail.get("boxBuys") or []),
+           "filter": (detail.get("filter") or detail.get("lstFilter") or [])[:4],
+           "boxBuysHead": (detail.get("boxBuys") or [])[:3],
+           "rawHead": raw_head, "errors": errors}
+    f = HERE / "test-bien-the.json"
+    f.write_text(json.dumps(out, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    print(f"Đã ghi {f}. Tổng {len(rows)} biến thể.")
+    if len(rows) <= 1:
+        print("Vẫn 1 biến thể thì gửi file test-bien-the.json cho em nhé anh.")
+    return 0
+
+def probe_installment():
+    """Dò endpoint gói trả góp chi tiết (đối tác/kỳ hạn) từ trang trả chậm công khai.
+    Chạy trên máy Việt Nam: tải HTML trang /tra-cham-tai-chinh mẫu của 3 web,
+    trích mọi chuỗi chứa 'api'/'Installment'/'tra-cham' trong HTML và file JS
+    cùng tên miền, ghi probe-tra-cham.json để xác định endpoint thật.
+    Không đăng nhập, không điền form, không mua hàng."""
+    samples = {
+        "tz": "/tra-cham-tai-chinh?modelCode=370982&productCode=0131491005411&saleProgramId=524",
+        "tgdd": "/tra-cham-tai-chinh?modelCode=232466&productCode=0131491005412&saleProgramId=302&packageSelection=1",
+        "dmx": "/tra-cham-tai-chinh?modelCode=164652&productCode=3051097002033&saleProgramId=348&packageSelection=1",
+    }
+    report = {"probedAt": datetime.now(VN).isoformat(timespec="seconds"), "sites": {}}
+    for site, path in samples.items():
+        url = SITES[site]["web"] + path
+        entry = {"url": url, "apiStrings": [], "jsFiles": [], "error": None}
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            html = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore")
+            entry["htmlBytes"] = len(html)
+            entry["apiStrings"] = sorted(set(re.findall(
+                r"[A-Za-z0-9_./:-]*(?:api|Installment|installment|TraCham|tra-cham)[A-Za-z0-9_./:-]*", html)))[:200]
+            js = sorted(set(re.findall(r'(?:src|href)="([^"]+\.js[^"]*)"', html)))
+            entry["jsFiles"] = js[:50]
+            for j in js[:20]:
+                ju = j if j.startswith("http") else SITES[site]["web"] + "/" + j.lstrip("/")
+                try:
+                    req = urllib.request.Request(ju, headers={"User-Agent": UA, "Referer": url})
+                    txt = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore")
+                    hits = sorted(set(re.findall(
+                        r"/[A-Za-z][A-Za-z0-9_]*(?:/[A-Za-z][A-Za-z0-9_]*)+", txt)))
+                    entry.setdefault("jsApiPaths", {})[ju] = [
+                        h for h in hits if re.search(r"install|tracham|finance|credit|package", h, re.I)][:100]
+                except Exception as e:
+                    entry.setdefault("jsErrors", {})[ju] = str(e)[:200]
+        except Exception as e:
+            entry["error"] = str(e)
+        report["sites"][site] = entry
+        print(f"[{site}] probe: {entry.get('htmlBytes', 0)} bytes, lỗi={entry['error']}")
+    out = HERE / "probe-tra-cham.json"
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Đã ghi {out}. Gửi file này cho em để chốt endpoint gói trả góp chi tiết.")
+    return 0
+
+
+def _pkg_set(p):
+    return {(x.get("partner"), x.get("months"), x.get("downPercent"),
+             x.get("interest")) for x in p.get("packages") or []}
+
+
+def compute_changes(old_products, new_products):
+    """Báo cáo thay đổi giá/gói so với lần đồng bộ trước (cho quản lý)."""
+    def key(p):
+        return p.get("code") or (p.get("source", "") + "|" + (p.get("name") or "").lower())
+    old = {key(p): p for p in old_products or []}
+    new = {key(p): p for p in new_products or []}
+    price_ex, pkg_ex = [], []
+    price_n = pkg_n = 0
+    for k in old.keys() & new.keys():
+        o, n = old[k], new[k]
+        if o.get("price") != n.get("price"):
+            price_n += 1
+            if len(price_ex) < 50:
+                price_ex.append(f"{n.get('name')}: {o.get('price'):,}đ -> "
+                                f"{n.get('price'):,}đ".replace(",", "."))
+        added, removed = _pkg_set(n) - _pkg_set(o), _pkg_set(o) - _pkg_set(n)
+        if added or removed:
+            pkg_n += 1
+            if len(pkg_ex) < 50:
+                fmt = lambda t: f"{t[0]} {t[1]} tháng trả trước {t[2]}% lãi {t[3]}%"
+                parts = []
+                if added:
+                    parts.append("mới mở: " + "; ".join(fmt(t) for t in sorted(added, key=str)[:3]))
+                if removed:
+                    parts.append("bị tắt: " + "; ".join(fmt(t) for t in sorted(removed, key=str)[:3]))
+                pkg_ex.append(f"{n.get('name')}: " + " | ".join(parts))
+    return {"priceChanges": price_n, "packageChanges": pkg_n,
+            "newProducts": len(new.keys() - old.keys()),
+            "removedProducts": len(old.keys() - new.keys()),
+            "priceExamples": price_ex, "packageExamples": pkg_ex,
+            "comparedWithPrevious": bool(old_products)}
+
+
+def write_change_report(changes, updated_at):
+    lines = [f"# Thay đổi ở lần đồng bộ {updated_at}", "",
+             f"- Đổi giá: {changes['priceChanges']} sản phẩm",
+             f"- Đổi gói trả góp: {changes['packageChanges']} sản phẩm",
+             f"- Sản phẩm mới: {changes['newProducts']}",
+             f"- Sản phẩm ngừng/hết: {changes['removedProducts']}", "",
+             "## Ví dụ đổi giá"] + [f"- {x}" for x in changes["priceExamples"]] + \
+            ["", "## Ví dụ đổi gói (mới mở/bị tắt)"] + \
+            [f"- {x}" for x in changes["packageExamples"]]
+    (HERE / "thay-doi-gan-nhat.md").write_text("\n".join(lines) + "\n",
+                                               encoding="utf-8")
+
+
+def write_data(data, out):
+    """Ghi data.json đầy đủ trên máy shop + bản web rút gọn cạnh nhau.
+
+    data.json giữ nguyên mọi trường API trả (có thể ~445 MB). Bản rút
+    gọn data-web.json/data.js (webdata.py: bỏ trường thừa, gộp bộ
+    gói/khuyến mại trùng) để đẩy GitHub dưới giới hạn 100 MB/file và
+    nhân viên tải nhanh; data.js nhúng window.TOOL_DATA để mở trực
+    tiếp file:// trên Windows vẫn đọc được dữ liệu thật."""
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    out.write_text(text, encoding="utf-8")
+    from webdata import write_web_files
+    web_path, js_out, size = write_web_files(data, out.parent)
+    print(f"Bản web rút gọn {web_path.name}/{js_out.name}: "
+          f"{size / 1048576:.1f} MB (đẩy GitHub/tải nhanh; "
+          f"data.json đầy đủ giữ trên máy shop).")
+    return js_out
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=0, help="số danh mục đầu mỗi web (thử nhanh)")
+    ap.add_argument("--only", choices=list(SITES), help="chỉ quét 1 web: tz|tgdd|dmx")
+    ap.add_argument("--out", default=str(HERE / "data.json"))
+    ap.add_argument("--test-installment", action="store_true", help="thử gói trả góp chi tiết với 1 sản phẩm mẫu mỗi web, ghi test-tra-gop.json")
+    ap.add_argument("--no-installment", action="store_true", help="bỏ qua lấy gói trả góp chi tiết (quét nhanh)")
+    ap.add_argument("--no-variants", action="store_true", help="không mở rộng biến thể dung lượng/màu (quét nhanh, mỗi mẫu 1 bản)")
+    ap.add_argument("--test-variants", action="store_true", help="thử mở rộng biến thể S26 Ultra, ghi test-bien-the.json")
+    ap.add_argument("--probe-installment", action="store_true",
+                    help="dò endpoint trả chậm: tải trang /tra-cham-tai-chinh mẫu + JS, trích chuỗi API, ghi probe-tra-cham.json")
+    a = ap.parse_args()
+
+    if a.probe_installment:
+        return probe_installment()
+    if a.test_installment:
+        return test_installment()
+    if a.test_variants:
+        return test_variants()
+    errors, merged = [], {}
+    for site in ([a.only] if a.only else list(SITES)):
+        try:
+            rows = scan_site(site, a.limit, errors)
+        except Exception as e:
+            errors.append({"site": site, "error": str(e)})
+            print(f"[{site}] lỗi: {e}", file=sys.stderr)
+            continue
+        for r in rows:
+            key = r["code"] or (r["source"] + "|" + r["name"].lower())
+            # tz quét trước nên Apple giữ bản TopZone khi trùng mã
+            merged.setdefault(key, r)
+    products = sorted(merged.values(), key=lambda r: (r["source"] != "topzone.vn", r["name"]))
+    if products and not a.no_variants:
+        products = expand_variants(products, errors)
+        products.sort(key=lambda r: (r["source"] != "topzone.vn", r["name"]))
+    if products and not a.no_installment:
+        # Mỗi lần đồng bộ lấy gói tươi đang chạy, không dùng lại gói cũ
+        # trong data.json (gói có thể bị off qua ngày/tháng dù giá không đổi).
+        enrich_installment(products, errors)
+    data = {"updatedAt": datetime.now(VN).isoformat(timespec="seconds"),
+            "provinceId": PROVINCE,
+            "sources": ["topzone.vn", "thegioididong.com", "dienmayxanh.com"],
+            "note": "Giá/khuyến mại/data trả góp lấy từ API công khai của 3 web cho toàn bộ sản phẩm chính; "
+                    "tồn kho theo tỉnh Đà Nẵng (1020). Trường trống = API không trả, không suy đoán.",
+            "products": products, "errors": errors}
+    out = Path(a.out)
+    if not products and out.exists():
+        try:
+            old = json.loads(out.read_text(encoding="utf-8"))
+            if old.get("products"):
+                write_data(old, out)  # tạo lại data.js từ data cũ cho file://
+                print("Lần chạy này 0 sản phẩm — giữ dữ liệu cũ, không ghi đè.", file=sys.stderr)
+                print("Kiểm tra mạng/máy ở Việt Nam rồi chạy lại nhé.", file=sys.stderr)
+                return 1
+        except Exception:
+            pass
+    old_products = []
+    if out.exists():
+        try:
+            old_products = json.loads(out.read_text(encoding="utf-8")).get("products") or []
+        except Exception:
+            pass
+    data["changes"] = compute_changes(old_products, products)
+    write_change_report(data["changes"], data["updatedAt"])
+    js_out = write_data(data, out)
+    ch = data["changes"]
+    print(f"Thay đổi so với lần trước: đổi giá {ch['priceChanges']}, "
+          f"đổi gói {ch['packageChanges']}, mới {ch['newProducts']}, "
+          f"ngừng/hết {ch['removedProducts']} (chi tiết: thay-doi-gan-nhat.md).")
+    print(f"Đã ghi {out} và {js_out}: {len(products)} sản phẩm, {len(errors)} lỗi.")
+    # Tự đẩy lên GitHub cho nhân viên dùng chung (nếu anh đã bật 1 lần
+    # bằng day-len-github.bat). Lỗi đẩy không làm hỏng dữ liệu trên máy.
+    if (HERE / "github-config.json").exists():
+        try:
+            import subprocess
+            subprocess.run([sys.executable, str(HERE / "day-len-github.py"),
+                            "--auto"], cwd=str(HERE), timeout=600)
+        except Exception as e:
+            print(f"Chưa đẩy được lên GitHub ({e}); dữ liệu trên máy vẫn mới.",
+                  file=sys.stderr)
+    print("Mở index.html trong cùng thư mục là dùng được ngay (kể cả mở trực tiếp từ ổ đĩa).")
+    return 0 if products else 1
+
+if __name__ == "__main__":
+    sys.exit(main())

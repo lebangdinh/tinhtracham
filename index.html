@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><title>Tool tính trả góp 351 Nguyễn Hữu Thọ</title>
+<style>
+*{box-sizing:border-box}
+button,input,select,textarea{font-family:inherit}
+:root{--ink:#14213d;--muted:#3d4e66;--line:#dbe7f3;--blue:#0066ff;--teal:#00a99d;--green:#00a651;--sun:#ffb800;--red:#e4002b;--card:#ffffff;--shadow:0 10px 30px rgba(20,60,120,.10),0 2px 8px rgba(20,60,120,.06)}
+html{scroll-behavior:smooth;font-size:18px}
+body{font-family:"Be Vietnam Pro","Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;font-size:18px;line-height:1.6;letter-spacing:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;margin:0;color:var(--ink);background:linear-gradient(160deg,#e8f4ff 0%,#eafff3 48%,#fff6df 100%);background-attachment:fixed;min-height:100vh}
+header{color:#fff;background:linear-gradient(120deg,#082f6b 0%,#0066ff 45%,#00a99d 78%,#00b36b 100%);padding:26px 18px 24px;box-shadow:0 8px 24px rgba(0,70,160,.25)}
+header .wrap{max-width:1120px;margin:auto}
+header h1{margin:0 0 8px;font-size:40px;line-height:1.2;letter-spacing:0;font-weight:800}
+header h1 .sun{color:#ffd60a}
+.shop{font-size:20px;line-height:1.55;font-weight:600}
+.shop .phone{display:inline-block;background:#ffd60a;color:#3a2b00;font-weight:850;padding:2px 12px;border-radius:999px;white-space:nowrap;margin-left:4px}
+.sep{opacity:.65;margin:0 6px}
+.dataInfo{margin-top:14px;padding:12px 16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:16px;font-size:18px;line-height:1.7;color:#ffffff;backdrop-filter:blur(4px)}
+.dataInfo .label{color:#cfe6ff}
+.dataInfo b{color:#fff}
+.dataInfo .time{color:#ffe45c;font-size:21px}
+main{max-width:1120px;margin:auto;padding:20px 16px 36px}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:22px;padding:22px;margin:16px 0}
+.card a{color:var(--blue);font-weight:650}
+h2{font-size:28px;line-height:1.35;margin:2px 0 8px;letter-spacing:0}
+h3{font-size:23px;line-height:1.4;margin:2px 0 6px}
+h4{font-size:19px;line-height:1.45;margin:20px 0 8px;color:#0b3b7a}
+label{display:block;margin:14px 0 7px;font-weight:700;font-size:17px;line-height:1.5}
+.muted{color:var(--muted)}
+.search-label{font-size:20px;margin-top:2px}
+.search-box{display:flex;align-items:center;gap:10px;background:#f4f9ff;border:2px solid #bcd8ff;border-radius:999px;padding:6px 8px 6px 18px;transition:.15s}
+.search-box:focus-within{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,102,255,.15)}
+.search-box .icon{font-size:21px}
+#q{flex:1;border:0;background:transparent;font-family:inherit;font-size:20px;line-height:1.5;padding:12px 4px;outline:none;color:var(--ink);min-width:0}
+#q::placeholder{color:#5a6d84}
+.hint{margin:10px 4px 0;color:var(--muted);font-size:16px;line-height:1.55}
+.sugg{margin-top:10px}
+.sugg .row{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;cursor:pointer;background:#fbfdff;transition:.12s}
+.sugg .row:hover{background:#eef7ff;border-color:#9cc8ff;transform:translateY(-1px)}
+.sugg .name{font-weight:700;font-size:18px;line-height:1.5}
+.sugg .meta{color:var(--muted);font-size:15.5px;margin-top:3px;line-height:1.5}
+.sugg .amount{color:var(--red);font-weight:800;font-size:18px;white-space:nowrap}
+.sugg .empty,.sugg .more{padding:13px 14px;color:var(--muted)}
+.price{font-size:36px;color:var(--red);font-weight:800;letter-spacing:0;line-height:1.25}
+#detail ul{margin:8px 0;padding-left:22px;line-height:1.7;font-size:17px}
+#detail li{margin:5px 0}
+#detail li::marker{color:var(--green);font-weight:900}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.field{min-width:0}
+input[type=text],input[type=number],select{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:14px;font-family:inherit;font-size:19px;line-height:1.5;font-weight:600;background:#fbfdff;color:var(--ink);outline:none;transition:.15s}
+input[type=text]:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,102,255,.14)}
+.range-row{display:flex;align-items:center;gap:14px;padding:8px 0 2px}
+input[type=range]{flex:1;accent-color:var(--green);height:32px;cursor:pointer}
+#pctv{background:linear-gradient(120deg,#00a651,#00a99d);color:#fff;font-size:18px;font-weight:850;padding:7px 16px;border-radius:999px;min-width:76px;text-align:center}
+#downPct{display:block;margin-top:6px;font-weight:650}
+.fee-box{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1.5px solid #ffe082;border-radius:14px;padding:14px 16px;margin-top:18px;font-weight:700;cursor:pointer}
+.fee-box input{width:22px;height:22px;accent-color:var(--green);cursor:pointer}
+.months{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+.month-btn{border:2px solid var(--line);background:#f4f9ff;color:var(--ink);padding:11px 20px;border-radius:999px;font-family:inherit;font-size:17.5px;line-height:1.4;font-weight:700;cursor:pointer;transition:.12s}
+.month-btn:hover{border-color:#9cc8ff;background:#eaf4ff}
+.month-btn.active{background:linear-gradient(120deg,#0066ff,#00a99d);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(0,102,255,.30)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:16px;margin-top:18px}
+.pkg{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 22px rgba(20,60,120,.10);transition:.15s}
+.pkg:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(20,60,120,.16)}
+.pkg .head{color:#fff;padding:15px 16px;font-weight:850;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pkg .partner{font-size:18px;letter-spacing:0}
+.pkg .badge{background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.55);padding:4px 10px;border-radius:999px;font-size:14.5px;line-height:1.4;white-space:nowrap}
+.home{background:linear-gradient(120deg,#e4002b,#ff5a3c)}
+.fe{background:linear-gradient(120deg,#008a43,#37c978)}
+.mc{background:linear-gradient(120deg,#0066ff,#00a6ff)}
+.shinhan{background:linear-gradient(120deg,#003f8f,#0072c6)}
+.other{background:linear-gradient(120deg,#6a4cff,#00a99d)}
+.pkg .body{padding:18px}
+.pkg .per{font-size:33px;color:var(--red);font-weight:800;letter-spacing:0;line-height:1.2}
+.pkg .per small{font-size:17px;color:var(--muted);font-weight:700}
+.pkg .per-label{color:var(--muted);font-size:15.5px;line-height:1.5;margin-bottom:3px}
+.chips{display:flex;gap:9px;margin:14px 0}
+.chip{flex:1;background:#eef6ff;border-radius:13px;padding:10px 6px;text-align:center;color:var(--muted);font-size:15.5px;line-height:1.55}
+.chip b{color:var(--ink);font-size:17.5px}
+.chip.green{background:#e7f9ee}
+.chip.green b{color:#008a43}
+.rows{border-top:1px dashed var(--line)}
+.row-line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed #d7e4f2;font-size:17px;line-height:1.55}
+.row-line span{color:var(--muted)}
+.row-line b{text-align:right;white-space:nowrap}
+.row-line .diff{color:var(--red)}
+.note{margin-top:18px;background:#f4f9ff;border-radius:13px;padding:12px 15px;color:var(--muted);font-size:16px;line-height:1.65}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--blue);font-weight:750;padding:8px 0}
+.sync-box{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#syncBtn{border:0;border-radius:999px;padding:13px 24px;font-family:inherit;font-size:18px;font-weight:850;cursor:pointer;color:#3a2b00;background:linear-gradient(120deg,#ffd60a,#ffb800);box-shadow:0 8px 20px rgba(0,0,0,.22);transition:.15s}
+#syncBtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 24px rgba(0,0,0,.26)}
+#syncBtn:disabled{opacity:.65;cursor:wait}
+#syncStatus{flex:1;min-width:240px;font-size:16.5px;line-height:1.6;color:#eaf4ff}
+#syncStatus b{color:#ffe45c}
+#syncLogBox{width:100%;margin-top:2px}
+#syncLogBox summary{color:#ffe45c;font-size:16px}
+#syncLog{margin:8px 0 0;max-height:220px;overflow:auto;background:rgba(0,20,50,.45);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.55;color:#eaf4ff;white-space:pre-wrap;word-break:break-word}
+
+.btn{border:0;border-radius:999px;padding:13px 20px;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;background:linear-gradient(120deg,#0066ff,#00a99d);color:#fff;margin:6px 6px 6px 0}
+.btn.sun{background:linear-gradient(120deg,#ffd60a,#ffb800);color:#3a2b00}.btn.ghost{background:#eef6ff;color:#0b3b7a;border:2px solid #bcd8ff}
+.chipbtn{border:2px solid var(--line);background:#f4f9ff;border-radius:999px;padding:8px 14px;margin:4px 4px 4px 0;cursor:pointer;font-family:inherit;font-size:15.5px;font-weight:700}
+#staleBox{display:none;margin-top:12px;background:#fff3cd;color:#664d03;border:2px solid #ffda6a;border-radius:16px;padding:12px 16px;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,table.cmp td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}table.cmp th:first-child,table.cmp td:first-child{text-align:left}table.cmp tr.best{background:#e7f9ee;font-weight:800}
+.quote-preview{background:linear-gradient(160deg,#082f6b,#0066ff 55%,#00a99d);color:#fff;border-radius:20px;padding:22px;white-space:pre-wrap;line-height:1.65;font-size:17px}
+@media print{body{background:#fff}header,.card{display:none!important}#quoteCard{display:block!important;box-shadow:none;border:0}#quoteCard .btn{display:none}}
+@media(max-width:760px){
+ header{padding:20px 16px}
+ header h1{font-size:32px}
+ .shop{font-size:17.5px}
+ .shop .phone{margin:6px 0 0}
+ .dataInfo{font-size:16.5px;line-height:1.65;padding:11px 13px}
+ .dataInfo .time{font-size:18px}
+ main{padding:12px 10px 28px}
+ .card{padding:17px 15px;border-radius:19px;margin:12px 0}
+ h2{font-size:24px}
+ .price{font-size:32px}
+ .controls{grid-template-columns:1fr}
+ #q{font-size:18.5px}
+ .sugg .row{align-items:flex-start}
+ .sugg .amount{font-size:16.5px}
+ .grid{grid-template-columns:1fr}
+ .month-btn{padding:10px 16px}
+}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>🧮 Tool tính <span class="sun">trả góp</span></h1>
+<div class="shop">Thế Giới Di Động Topzone 351 Nguyễn Hữu Thọ<span class="sep">•</span><span class="phone">0909936989</span></div>
+<div class="dataInfo" id="dataInfo">Đang tải dữ liệu…</div><div id="staleBox"></div>
+<div class="sync-box">
+<button type="button" id="syncBtn" onclick="startSync()">🔄 Đồng bộ dữ liệu</button>
+<div id="syncStatus">Đang kiểm tra cách đồng bộ…</div>
+<details id="syncLogBox" hidden><summary>Xem tiến độ đồng bộ chi tiết</summary><pre id="syncLog"></pre></details>
+</div>
+</div></header>
+<main>
+<div class="card">
+<label class="search-label" for="q">Tìm sản phẩm</label>
+<div class="search-box"><span class="icon">🔎</span><input id="q" placeholder="Nhập tên sản phẩm, gõ tắt cũng được..." oninput="search(this.value)"></div>
+<p class="hint">Ví dụ: ip18pm, iphone 18 pro max, ss s26, s25 ultra...</p>
+<div id="quickBox"></div><div id="sugg" class="sugg"></div>
+</div>
+<div class="card" id="changesCard" hidden></div><div class="card" id="detail"></div>
+<div class="card">
+<h3>Tùy chọn trả góp</h3>
+<div class="controls">
+<div class="field"><label for="pct">Trả trước (%)</label><div class="range-row"><input type="range" id="pct" min="0" max="90" step="5" value="20" oninput="syncPct(this.value)"><b id="pctv">20%</b></div></div>
+<div class="field"><label for="down">Số tiền trả trước (đ)</label><input id="down" type="text" inputmode="numeric" oninput="downInput(this)"><span id="downPct" class="muted"></span></div>
+<div class="field"><label for="priceEdit">Giá sản phẩm (đ) — sửa được theo giá tại cửa hàng</label><input id="priceEdit" type="text" inputmode="numeric" oninput="editPrice(this)"></div>
+<div class="field"><label class="fee-box"><input type="checkbox" id="fee" checked onchange="renderPkgs()"> Có phí thu hộ 12.000đ/tháng</label></div>
+</div>
+<label>Kỳ hạn (theo gói sản phẩm hỗ trợ)</label>
+<div id="monthsBox" class="months"></div>
+<div id="pkgs" class="grid"></div>
+<p class="note">* Giá, khuyến mại và gói trả góp lấy từ web khi đồng bộ. Anh/chị xác nhận lại giá và tồn kho tại cửa hàng trước khi chốt với khách nhé.</p>
+<h4>So sánh gói tốt nhất (cùng kỳ hạn, trả trước gần nhất)</h4><div id="compareBox"></div>
+</div>
+<div class="card" id="quoteCard">
+<h3>Báo giá gửi khách / room</h3>
+<div class="quote-preview" id="quotePreview"></div>
+<button type="button" class="btn" onclick="copyQuote()">📋 Sao chép báo giá (Zalo)</button>
+<button type="button" class="btn sun" onclick="exportQuoteImage(false)">🖼️ Xuất hình ảnh báo giá</button>
+<button type="button" class="btn ghost" onclick="exportQuoteImage(true)">📋 Sao chép hình ảnh</button>
+<button type="button" class="btn ghost" onclick="window.print()">🖨️ In thẻ báo giá</button>
+<div id="quoteStatus" class="muted"></div>
+</div>
+</main>
+<script src="data.js"></script>
+<script>
+const DEMO=[
+{name:"iPhone 18 Pro Max 256GB Đỏ Burgundy",alias:"ip18pm iphone18promax ip 18 pm",price:40490000,source:"topzone.vn",url:"https://topzone.vn/iphone/iphone-18-pro-max?code=0131491005411",promo:["PMH iPad 1.500.000đ","PMH Apple Watch S11/S10/Ultra 3 1.500.000đ","PMH MacBook Air/Pro/iMac 1.500.000đ","PMH Apple Watch SE 800.000đ","PMH MacBook Neo 1.000.000đ","PMH sim data 500.000đ","PMH AirPods 500.000đ","Giảm thêm 100.000đ khi mua trả chậm","Thu cũ đổi mới giảm đến 2.000.000đ"],partners:["Home Credit","FE Credit","Mcredit","Shinhan Finance"],terms:{"Home Credit":[6,8,9,10,12],"FE Credit":[6,9,12,15,18],"Mcredit":[6,9,12],"Shinhan Finance":[6,9,12]}},
+{name:"ASUS Vivobook Go 15 X1504MA Core 3 304 8GB/512GB",alias:"asus vivobook go 15 x1504",price:16190000,source:"thegioididong.com",promo:["Ưu đãi đến 31/12/2026"],partners:["Home Credit","FE Credit","Mcredit"],terms:{"Home Credit":[6,9,12],"FE Credit":[6,9,12,18],"Mcredit":[6,12]}},
+{name:"HONOR X9e Pro",alias:"honor x9e pro",price:12990000,source:"thegioididong.com",promo:["Giảm 3,5 triệu đến 31/12/2026"],partners:["Home Credit","FE Credit"],terms:{"Home Credit":[6,9,12],"FE Credit":[6,9,12]}}
+];
+const norm=s=>String(s||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uniq=a=>[...new Set(a.filter(x=>x!==''&&x!=null))];
+// Màu sắc (đã bỏ dấu) chỉ dùng để nhận diện cùng một cấu hình khi gộp hiển thị.
+// Dữ liệu gốc vẫn giữ nguyên từng màu; màu khác giá vẫn tách dòng riêng theo giá.
+const COLOR_PHRASES=['natural titanium','desert titanium','black titanium','white titanium','blue titanium','phantom black','phantom white','phantom silver','phantom gray','phantom grey','sierra blue','alpine green','deep purple','space black','space gray','space grey','product red','xanh duong','xanh la','xanh navy','xanh den','xanh mint','xanh reu','xanh olive','do burgundy','vang dong','vang chanh','hong phan','tim khoi','xam khoi','den titan','trang titan','xam titan','xanh titan','titan tu nhien','burgundy','lavender','graphite','charcoal','champagne','starlight','midnight','phantom','titanium','titan','silver','black','white','cream','beige','coral','navy','teal','bronze','copper','violet','indigo','turquoise','emerald','sapphire','khaki','olive','maroon','ivory','pearl','rose','mint','gold','blue','pink','purple','gray','grey','green','orange','yellow','brown','aqua','cyan','lime','ruby','amber','sand','stone','clay','mocha','den','trang','xanh','do','vang','hong','tim','xam','bac','nau','kem','cam','be','mau'].sort((a,b)=>b.length-a.length);
+function configKey(p){
+ let x=' '+norm(p.name).replace(/\s+/g,' ').trim()+' ';
+ for(let pass=0;pass<2;pass++)for(const c of COLOR_PHRASES)x=x.split(' '+c+' ').join(' ');
+ x=x.trim().replace(/^(dien thoai|may tinh bang|dong ho thong minh|tivi|tu lanh|may giat|may lanh|may say quan ao|may loc nuoc|may nuoc nong|tu dong|robot hut bui)\s+/,'');
+ return x.replace(/\s+/g,' ').trim();
+}
+function displayNameFor(rows){
+ const names=uniq(rows.map(p=>p.name));
+ if(names.length===1)return names[0];
+ const split=names.map(n=>n.split(/\s+/));let i=0;
+ while(i<split[0].length&&split.every(a=>norm(a[i]||'')===norm(split[0][i])))i++;
+ let prefix=split[0].slice(0,i).join(' ').replace(/[-–—,/]+$/,'').trim();
+ if(prefix.split(/\s+/).length<2)return names[0];
+ if(!/\d+\s*(GB|TB)\b/i.test(prefix)){
+  const spec=names[0].match(/\d+\s*GB\s*\/\s*\d+\s*(?:GB|TB)|\d+\s*(?:GB|TB)\b/i);
+  if(spec)prefix+=' '+spec[0];
+ }
+ return prefix;
+}
+function groupProducts(list){
+ const map=new Map();
+ for(const p of list){
+  const ck=configKey(p),key=[p.source||'',ck,p.price||0].join('|');
+  if(!map.has(key))map.set(key,{ck,rows:[]});
+  map.get(key).rows.push(p);
+ }
+ const groups=[...map.values()].map(({ck,rows})=>{
+  const rep=[...rows].sort((a,b)=>((b.packages||[]).length-(a.packages||[]).length)||((b.promo||[]).length-(a.promo||[]).length)||((b.canBuy?1:0)-(a.canBuy?1:0)))[0];
+  const g={...rep};
+  g.name=displayNameFor(rows);g._configKey=ck;g._variantCount=rows.length;
+  g._variantCodes=uniq(rows.map(p=>p.code));g._variantNames=uniq(rows.map(p=>p.name));
+  g.alias=uniq(rows.flatMap(p=>[p.alias||'',p.name||''])).join(' ');
+  g.promo=uniq(rows.flatMap(p=>p.promo||[]));
+  const pkgMap=new Map();
+  for(const p of rows)for(const x of p.packages||[]){
+   const k=[x.partner,x.months,x.downPercent,x.interest,x.monthly,x.downAmount,x.packageId,x.totalPay,x.diffAmount].join('|');
+   if(!pkgMap.has(k))pkgMap.set(k,x);
+  }
+  g.packages=[...pkgMap.values()].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0));
+  g.partners=uniq([...rows.flatMap(p=>p.partners||[]),...g.packages.map(x=>x.partner)]);
+  g.terms={};
+  for(const p of rows)for(const [partner,months] of Object.entries(p.terms||{}))g.terms[partner]=uniq([...(g.terms[partner]||[]),...(months||[]).map(Number)]).sort((a,b)=>a-b);
+  for(const x of g.packages)if(x.partner&&x.months)g.terms[x.partner]=uniq([...(g.terms[x.partner]||[]),Number(x.months)]).sort((a,b)=>a-b);
+  g.termsAll=uniq([...rows.flatMap(p=>(p.termsAll||[]).map(Number)),...g.packages.map(x=>Number(x.months))]).filter(Boolean).sort((a,b)=>a-b);
+  const downs=uniq([...rows.map(p=>p.downPaymentPercent),...g.packages.map(x=>x.downPercent)]).map(Number).filter(Number.isFinite);
+  if(downs.length)g.downPaymentPercent=Math.min(...downs);
+  const fees=rows.map(p=>p.fee).filter(x=>x!=null);if(fees.length)g.fee=fees[0];
+  g.installment={...(rep.installment||{}),zeroPercent:rows.some(p=>p.installment&&p.installment.zeroPercent),labels:uniq(rows.flatMap(p=>(p.installment&&p.installment.labels)||[]))};
+  g.canBuy=rows.some(p=>p.canBuy);
+  const stocks=rows.map(p=>Number(p.stock)).filter(Number.isFinite);if(stocks.length)g.stock=stocks.reduce((a,b)=>a+b,0);
+  if(!g.url)g.url=(rows.find(p=>p.url)||{}).url||'';
+  g._searchText=norm(g.name+' '+g.alias+' '+g._variantNames.join(' ')).replace(/\s+/g,' ');
+  return g;
+ });
+ const pricesByConfig=new Map();
+ for(const g of groups){
+  const k=(g.source||'')+'|'+g._configKey;
+  if(!pricesByConfig.has(k))pricesByConfig.set(k,new Set());
+  pricesByConfig.get(k).add(g.price||0);
+ }
+ for(const g of groups)g._otherPrices=[...(pricesByConfig.get((g.source||'')+'|'+g._configKey)||[])].filter(x=>x!==(g.price||0)).sort((a,b)=>a-b);
+ return groups;
+}
+let DATA=groupProducts(DEMO),cur=DATA[0];
+function search(v){const q=norm(v).replace(/\s+/g,' ').trim();const box=document.getElementById('sugg');if(!q){box.innerHTML='';return}
+ const words=q.split(' ');
+ const rows=DATA.map((p,idx)=>({p,idx})).filter(({p})=>p._searchText.includes(q)||words.every(w=>p._searchText.includes(w)))
+  .sort((a,b)=>((a.p._searchText.includes(q)?0:1)-(b.p._searchText.includes(q)?0:1))||a.p.name.length-b.p.name.length||a.p.price-b.p.price||a.p.name.localeCompare(b.p.name));
+ box.innerHTML=rows.slice(0,100).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${p.price.toLocaleString('vi-VN')}đ</div></div>`).join('')
+  +(rows.length>100?`<div class="more">Còn ${(rows.length-100).toLocaleString('vi-VN')} phiên bản nữa, anh gõ thêm tên/cấu hình để lọc nhé.</div>`:'')
+  ||'<div class="empty">Không thấy sản phẩm, thử gõ ngắn hơn ạ</div>'}
+function pick(idx){cur=DATA[idx]||DATA[0];document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();syncPct(document.getElementById('pct').value);renderQuick()}
+function fmtEl(el){const n=+(el.value.replace(/[^0-9]/g,''))||0;el.value=n?n.toLocaleString('vi-VN'):'';return n}
+function editPrice(el){cur.price=fmtEl(el);syncPct(document.getElementById('pct').value);detail()}
+function packageExtra(x,price){
+ if(Number.isFinite(Number(x.diffAmount))&&x.diffAmount!=null)return Number(x.diffAmount);
+ if(x.totalPay!=null&&(x.installmentPrice!=null||price))return Number(x.totalPay)-Number(x.installmentPrice||price);
+ return Infinity;
+}
+function packageScore(x,price){
+ return [x.interest==null?Infinity:Number(x.interest),packageExtra(x,price),x.monthly==null?Infinity:Number(x.monthly),-(Number(x.months)||0),x.downPercent==null?Infinity:Number(x.downPercent),x.downAmount==null?Infinity:Number(x.downAmount)];
+}
+function bestPackages(pkgs,price){
+ const byPartner=new Map();
+ for(const x of pkgs||[]){
+  if(!x.partner)continue;
+  const old=byPartner.get(x.partner);
+  if(!old){byPartner.set(x.partner,x);continue}
+  const a=packageScore(x,price),b=packageScore(old,price);
+  for(let i=0;i<a.length;i++){if(a[i]<b[i]){byPartner.set(x.partner,x);break}if(a[i]>b[i])break}
+ }
+ return [...byPartner.values()].sort((a,b)=>String(a.partner).localeCompare(String(b.partner)));
+}
+function packageLine(x){
+ return `<li><b>${esc(x.partner)}</b> — ${esc(x.months)} tháng${x.downPercent!=null?', trả trước '+esc(x.downPercent)+'%':''}${x.downAmount?', '+Number(x.downAmount).toLocaleString('vi-VN')+'đ':''}${x.interest!=null?', lãi '+esc(x.interest)+'%':''}${x.monthly?', '+Number(x.monthly).toLocaleString('vi-VN')+'đ/tháng':''}</li>`;
+}
+function detail(){
+ document.getElementById('priceEdit').value=cur.price.toLocaleString('vi-VN');
+ const best=bestPackages(cur.packages,cur.price);
+ const codes=(cur._variantCodes||[]).slice(0,8).join(', ')+((cur._variantCodes||[]).length>8?', …':'');
+ document.getElementById('detail').innerHTML=`<h2>${esc(cur.name)}</h2><div class="price">${cur.price.toLocaleString('vi-VN')}đ</div><div class="muted">Nguồn: ${esc(cur.source)}</div>`
+ +`${cur._variantCount>1?`<p class="muted">Đã gộp ${cur._variantCount} màu/biến thể cùng cấu hình và giá thành 1 dòng đại diện${codes?' (mã biến thể: '+esc(codes)+')':''}.</p>`:''}`
+ +`${cur._otherPrices&&cur._otherPrices.length?`<p>Cấu hình này còn mức giá ${cur._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} ở màu/biến thể khác; tool giữ dòng riêng theo từng giá.</p>`:''}`
+ +`<h4>Khuyến mại</h4>${cur.promo&&cur.promo.length?'<ul>'+cur.promo.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class=muted>Chưa có dữ liệu khuyến mại từ web.</p>'}`
+ +`${cur.installment&&cur.installment.zeroPercent?'<p>✅ Web ghi: <b>Trả chậm 0%</b></p>':''}`
+ +`${cur.partners&&cur.partners.length?'<p>Đối tác trả góp: <b>'+cur.partners.map(esc).join(', ')+'</b></p>':'<p class=muted>Chưa có gói chi tiết cho sản phẩm này — chạy chay-dong-bo.bat bản mới trên máy Việt Nam.</p>'}`
+ +`${best.length?'<h4>Gói đại diện tốt nhất theo đối tác ('+best.length+' gói)</h4><p class="muted">Tiêu chí chọn: ưu tiên lãi thấp nhất (0% trước), chênh lệch/tổng trả thấp, tiền mỗi tháng thấp, kỳ hạn dài và trả trước thấp.</p><ul>'+best.map(packageLine).join('')+'</ul><details><summary>Xem tất cả '+(cur.packages||[]).length+' gói trả góp trên web</summary><ul>'+[...(cur.packages||[])].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0)).map(packageLine).join('')+'</ul></details>':''}`
+ +`${cur.downPaymentPercent!=null?'<p>Trả trước tối thiểu: <b>'+esc(cur.downPaymentPercent)+'%</b></p>':''}`
+ +stockHtml()+storeNoteHtml()
+ +`${cur.url?'<p><a href="'+esc(cur.url)+'" target="_blank" rel="noopener">Xem nguồn trên web</a></p>':''}`;
+}
+function syncPct(v){document.getElementById('pctv').textContent=v+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');renderPkgs()}
+function downInput(el){const d=fmtEl(el);const pct=cur.price?Math.round(d/cur.price*100):0;document.getElementById('pct').value=Math.min(pct,90);document.getElementById('pctv').textContent=pct+'%';document.getElementById('downPct').textContent='≈ '+pct+'% giá máy';renderPkgs()} function roundDown(step){const el=document.getElementById('down');el.value=Math.round((+el.value||0)/step)*step;downInput(el.value)} let selMonth=12;
+function renderMonths(){let all=[...new Set([...Object.values(cur.terms||{}).flat(),...(cur.termsAll||[])])].sort((a,b)=>a-b);if(!all.length)all=[6,9,12,18];if(!all.includes(selMonth))selMonth=all.includes(12)?12:all[0];
+document.getElementById('monthsBox').innerHTML=all.map(m=>`<button type="button" class="month-btn${m==selMonth?' active':''}" onclick="selMonth=${m};renderMonths();renderPkgs()">${m} tháng</button>`).join('')}
+function renderPkgs(){const down=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0,m=selMonth,fee=document.getElementById('fee').checked?12000:0,loan=Math.max(cur.price-down,0),per=Math.ceil(loan/m/500)*500+fee;
+const cls={'Home Credit':'home','FE Credit':'fe','Mcredit':'mc','MCredit':'mc','Shinhan Finance':'shinhan','Shinhan':'shinhan'};document.getElementById('pkgs').innerHTML=((cur.partners&&cur.partners.length)?cur.partners:['Trả chậm qua công ty tài chính']).filter(p=>!(cur.terms&&cur.terms[p])||cur.terms[p].includes(m)).map(p=>`<div class="pkg"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">Trả chậm 0%</span></div><div class="body"><div class="per-label">Mỗi tháng trả</div><div class="per">${per.toLocaleString('vi-VN')}đ <small>/tháng</small></div><div class="chips"><div class="chip">Kỳ hạn<br><b>${m} tháng</b></div><div class="chip green">Lãi suất<br><b>0%</b></div></div><div class="rows"><div class="row-line"><span>Giá trả chậm</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Trả trước</span><b>${down.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${loan.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${fee?fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${(fee*m).toLocaleString('vi-VN')}đ</b></div></div></div></div>`).join('');renderCompare();renderQuote()}
+detail();renderMonths();syncPct(20);
+function fmtSyncTime(v){const s=String(v||'');const m=s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5];const t=new Date(s);if(!isNaN(t)){const p=n=>String(n).padStart(2,'0');return p(t.getDate())+'/'+p(t.getMonth()+1)+'/'+t.getFullYear()+' '+p(t.getHours())+':'+p(t.getMinutes())}return s||'chưa rõ'}
+const ALIASES={'iphone':'ip','pro max':'pm','samsung':'ss','galaxy':'glx','macbook':'mac','apple watch':'aw','xiaomi':'xm'};
+function aliasOf(name){let a=String(name||'').toLowerCase();for(const[k,v]of Object.entries(ALIASES))a=a.split(k).join(k+' '+v);return norm(a).replace(/\s+/g,' ').trim()}
+// Mở rộng bản dữ liệu web rút gọn (v=2, webdata.py): bộ gói/khuyến mại
+// trùng đã gộp dùng chung để file dưới giới hạn GitHub và tải nhanh.
+// Bản đầy đủ cũ (products là object) vẫn đọc nguyên như trước.
+function expandData(d){
+ if(!d||d.v!==2||!Array.isArray(d.products))return d;
+ const pkgSets=(d.pkgSets||[]).map(set=>(set||[]).map(x=>({partner:(d.partners||[])[x[0]]||'',months:x[1],downPercent:x[2],interest:x[3],monthly:x[4],downAmount:x[5],diffAmount:x[6]})));
+ const products=d.products.map(r=>{
+  const source=(d.sources||[])[r[2]]||'',packages=pkgSets[r[6]]||[];
+  const partners=[...new Set(packages.map(x=>x.partner).filter(Boolean))].sort();
+  const terms={};for(const x of packages){if(x.partner&&x.months){terms[x.partner]=terms[x.partner]||[];if(!terms[x.partner].includes(x.months))terms[x.partner].push(x.months)}}
+  for(const k in terms)terms[k].sort((a,b)=>a-b);
+  const ex=r[12]||{};
+  return{name:r[0],alias:aliasOf(r[0]),price:r[1],source,code:r[3],
+   url:r[4]?(r[4].startsWith('/')?'https://www.'+source+r[4]:r[4]):'',
+   promo:(d.promoSets||[])[r[5]]||[],packages,
+   partners:ex.partners||partners,terms:ex.terms||terms,
+   termsAll:ex.termsAll||[...new Set(packages.map(x=>x.months).filter(Boolean))].sort((a,b)=>a-b),
+   installment:{zeroPercent:!!r[7],labels:[]},stock:r[8],canBuy:!!r[9],
+   downPaymentPercent:r[10],fee:r[11]};
+ });
+ return{...d,products};
+}
+function applyData(d0){const d=expandData(d0);if(!d||!d.products||!d.products.length)return false;
+ const raw=d.products.map(p=>({promo:[],partners:[],terms:{},...p}));DATA=groupProducts(raw);cur=DATA[0];
+ document.getElementById('dataInfo').innerHTML='<span class="label">Cập nhật lúc:</span> <b class="time">'+esc(fmtSyncTime(d.updatedAt))+'</b><br><b>'+DATA.length.toLocaleString('vi-VN')+'</b> <span class="label">phiên bản hiển thị</span><span class="sep">•</span><b>'+raw.length.toLocaleString('vi-VN')+'</b> <span class="label">biến thể gốc</span>'+((d.sources||[]).length?'<br><span class="label">Nguồn:</span> '+esc(d.sources.join(' • ')):'');
+ detail();renderMonths();syncPct(20);renderStale(d.updatedAt);renderChanges(d.changes);renderQuick();return true}
+// Ưu tiên data.js (window.TOOL_DATA, bản rút gọn) để mở trực tiếp file://
+// trên Windows vẫn đọc được data thật; qua web/GitHub Pages dự phòng
+// fetch data-web.json (bản rút gọn), cuối cùng mới data.json đầy đủ.
+if(!applyData(window.TOOL_DATA)){
+ fetch('data-web.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(!applyData(d))throw 0})
+ .catch(()=>fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(!applyData(d))throw 0}))
+ .catch(()=>{document.getElementById('dataInfo').innerHTML='<b>Chưa có dữ liệu đồng bộ</b> — đang dùng dữ liệu mẫu (demo).<br>Anh chạy chay-dong-bo.bat trong cùng thư mục rồi mở lại index.html nhé.'});
+}
+// --- Nút Đồng bộ dữ liệu ---
+// Trình duyệt chỉ gọi được sync.py khi tool mở qua máy chủ cục bộ
+// (chay-may-chu.bat -> http://127.0.0.1:8765). Mở trực tiếp file:// hay
+// GitHub Pages thì trình duyệt bị chặn không cho chạy chương trình trên
+// máy shop, nút sẽ hiện hướng dẫn thay vì giả vờ đồng bộ.
+const IS_LOCAL_SERVER=/^https?:$/.test(location.protocol)&&['127.0.0.1','localhost'].includes(location.hostname);
+let syncPolling=false;
+function setSyncStatus(html){document.getElementById('syncStatus').innerHTML=html}
+function syncGuideHtml(){
+ if(location.protocol==='file:')return 'Đang mở trực tiếp từ file nên trình duyệt <b>không tự chạy đồng bộ được</b>. Muốn bấm nút này để đồng bộ: đóng trang này, vào thư mục tool bấm đúp <b>chay-may-chu.bat</b> — tool tự mở ở 127.0.0.1:8765 rồi bấm <b>Đồng bộ dữ liệu</b>. Cách cũ vẫn được: bấm đúp <b>chay-dong-bo.bat</b>, chờ xong rồi tải lại trang này.';
+ return 'Trang này đang mở trên web nên <b>không tự chạy đồng bộ trên máy shop được</b>. Anh đồng bộ trên máy shop bằng <b>chay-may-chu.bat</b> (rồi bấm nút Đồng bộ dữ liệu) hoặc <b>chay-dong-bo.bat</b>, sau đó đưa dữ liệu mới lên đây; nhân viên tải lại trang là thấy bản mới.';
+}
+function showSyncLog(log){
+ const box=document.getElementById('syncLogBox'),pre=document.getElementById('syncLog');
+ if(!log||!log.length){box.hidden=true;return}
+ box.hidden=false;pre.textContent=log.slice(-80).join('\n');pre.scrollTop=pre.scrollHeight;
+}
+function fmtElapsed(sec){sec=Math.max(0,Math.round(sec));const m=Math.floor(sec/60),s=sec%60;return m?m+' phút '+s+' giây':s+' giây'}
+async function refreshDataAfterSync(){
+ const keepName=cur&&cur.name,keepKey=cur&&cur._configKey,keepQ=document.getElementById('q').value;
+ let r=await fetch('data-web.json?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw new Error('chưa đọc được dữ liệu mới');
+ const d=await r.json();if(!applyData(d))throw new Error('dữ liệu mới chưa có sản phẩm');
+ const idx=DATA.findIndex(p=>p.name===keepName||(keepKey&&p._configKey===keepKey));
+ if(idx>=0){cur=DATA[idx];detail();renderMonths();syncPct(document.getElementById('pct').value)}
+ if(keepQ)search(keepQ);
+}
+async function pollSync(){
+ if(syncPolling)return;syncPolling=true;
+ const btn=document.getElementById('syncBtn');
+ try{
+  while(true){
+   const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw new Error('máy chủ cục bộ không trả lời');
+   const st=await r.json();showSyncLog(st.log);
+   if(st.running){
+    btn.disabled=true;btn.textContent='⏳ Đang đồng bộ…';
+    const last=(st.log||[]).filter(Boolean).slice(-1)[0]||'Đang quét dữ liệu…';
+    setSyncStatus('<b>Đang đồng bộ</b> ('+fmtElapsed(Date.now()/1000-(st.startedAt||Date.now()/1000))+'): '+esc(last)+' Anh cứ để trang mở, dữ liệu cũ vẫn dùng được trong lúc chờ.');
+    await new Promise(res=>setTimeout(res,2000));continue;
+   }
+   btn.disabled=false;btn.textContent='🔄 Đồng bộ dữ liệu';
+   if(st.finishedAt&&st.exitCode===0){
+    try{await refreshDataAfterSync();setSyncStatus('<b>Đồng bộ xong</b> lúc '+esc(fmtSyncTime(new Date(st.finishedAt*1000).toISOString()))+' — dữ liệu trên trang đã là bản mới nhất ạ.')}
+    catch(e){setSyncStatus('<b>Đồng bộ xong</b> nhưng trang chưa tải được dữ liệu mới ('+esc(e.message)+'). Anh tải lại trang giúp em nhé.')}
+   }else if(st.finishedAt){
+    document.getElementById('syncLogBox').open=true;
+    setSyncStatus('<b>Đồng bộ chưa thành công</b> — dữ liệu cũ vẫn giữ nguyên. Anh xem tiến độ chi tiết bên dưới, hoặc chụp màn hình gửi em nhé.');
+   }else{
+    setSyncStatus('Máy chủ cục bộ đang chạy — bấm <b>Đồng bộ dữ liệu</b> là quét giá, khuyến mại và gói trả góp mới ngay trên máy này ạ.');
+   }
+   break;
+  }
+ }catch(e){
+  btn.disabled=false;btn.textContent='🔄 Đồng bộ dữ liệu';
+  setSyncStatus('Chưa nối được máy chủ cục bộ ('+esc(e.message)+'). Anh kiểm tra cửa sổ <b>chay-may-chu.bat</b> còn mở không, rồi tải lại trang nhé.');
+ }finally{syncPolling=false}
+}
+async function startSync(){
+ if(!IS_LOCAL_SERVER){setSyncStatus(syncGuideHtml());return}
+ const btn=document.getElementById('syncBtn');btn.disabled=true;btn.textContent='⏳ Đang đồng bộ…';
+ setSyncStatus('<b>Đang bắt đầu đồng bộ…</b>');
+ try{
+  const r=await fetch('/api/sync',{method:'POST',headers:{'X-Tool-Sync':'1'}});
+  const st=await r.json().catch(()=>({}));
+  if(r.status===409){setSyncStatus('<b>Đang có lần đồng bộ chạy rồi</b> — em hiện tiến độ lần đó cho anh nhé.')}
+  else if(!r.ok)throw new Error(st.error||('máy chủ trả mã '+r.status));
+  showSyncLog(st.log);
+ }catch(e){
+  btn.disabled=false;btn.textContent='🔄 Đồng bộ dữ liệu';
+  setSyncStatus('Chưa bắt đầu được đồng bộ ('+esc(e.message)+'). Anh kiểm tra cửa sổ <b>chay-may-chu.bat</b> còn mở không nhé.');
+  return;
+ }
+ pollSync();
+}
+
+// ===== Bổ sung 31/12/2026: báo giá, so sánh, vừa xem, giá shop, dữ liệu cũ =====
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function prodKey(p){return (p.code||'')+'|'+(p._configKey||p.name)}
+function recordView(p){let r=store.get('tool_recent',[]).filter(x=>x.key!==prodKey(p));r.unshift({key:prodKey(p),name:p.name,price:p.price});store.set('tool_recent',r.slice(0,8));
+ let c=store.get('tool_counts',{});c[prodKey(p)]={name:p.name,price:p.price,n:(c[prodKey(p)]?.n||0)+1};store.set('tool_counts',c)}
+function pickByKey(key){const i=DATA.findIndex(p=>prodKey(p)===key);if(i>=0)pick(i)}
+function renderQuick(){const box=document.getElementById('quickBox');if(!box)return;const r=store.get('tool_recent',[]);
+ const pop=Object.entries(store.get('tool_counts',{})).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
+ const chip=x=>`<button type="button" class="chipbtn" onclick="pickByKey('${esc(x.key).replace(/'/g,"\\'")}')">${esc(x.name)} — ${Number(x.price).toLocaleString('vi-VN')}đ</button>`;
+ box.innerHTML=(r.length?'<p class="muted" style="margin:12px 0 2px"><b>Vừa xem:</b></p>'+r.slice(0,5).map(chip).join(''):'')
+  +(pop.length?'<p class="muted" style="margin:10px 0 2px"><b>Hay tra cứu trên máy này:</b></p>'+pop.map(([key,v])=>chip({key,...v})).join(''):'')}
+function stockHtml(){const st=Number(cur.stock);
+ if(Number.isFinite(st)&&st>0)return `<p>📦 Tồn kho API trả (Đà Nẵng): <b>${st.toLocaleString('vi-VN')}</b>${cur.canBuy?' • Web ghi: <b>có thể mua</b>':''}</p>`;
+ if(cur.canBuy)return '<p>📦 Web ghi: <b>có thể mua</b>. API không trả số tồn chi tiết theo từng shop/gần shop — anh kiểm tra tồn tại shop trên hệ thống trước khi chốt nhé.</p>';
+ return '<p class="muted">📦 API không trả tồn kho chi tiết theo shop/shop gần cho sản phẩm này — anh kiểm tra tồn trên hệ thống shop nhé (tool không tự bịa tồn).</p>'}
+function getStoreNote(p){return store.get('tool_store_notes',{})[prodKey(p)]}
+function storeNoteHtml(){const sn=getStoreNote(cur)||{};
+ return `<h4>Giá / ghi chú tại cửa hàng</h4>${sn.price?`<p>🏪 Giá tại shop đã lưu: <b>${Number(sn.price).toLocaleString('vi-VN')}đ</b>${sn.note?' — '+esc(sn.note):''} (tự áp khi chọn lại sản phẩm)</p>`:''}
+ <div class="controls"><div class="field"><label>Giá tại shop (đ)</label><input id="storePrice" type="text" inputmode="numeric" value="${sn.price?Number(sn.price).toLocaleString('vi-VN'):''}" oninput="fmtEl(this)"></div>
+ <div class="field"><label>Ghi chú</label><input id="storeNote" type="text" value="${esc(sn.note||'')}" placeholder="VD: còn 2 máy, giá áp đến hết tuần"></div></div>
+ <button type="button" class="btn ghost" onclick="saveStoreNote()">💾 Lưu giá/ghi chú shop</button><button type="button" class="btn ghost" onclick="clearStoreNote()">Xóa ghi chú</button>`}
+function saveStoreNote(){const price=+(document.getElementById('storePrice').value.replace(/[^0-9]/g,''))||0;
+ const all=store.get('tool_store_notes',{});all[prodKey(cur)]={price,note:document.getElementById('storeNote').value.trim()};store.set('tool_store_notes',all);
+ if(price){cur.price=price;detail();syncPct(document.getElementById('pct').value)}}
+function clearStoreNote(){const all=store.get('tool_store_notes',{});delete all[prodKey(cur)];store.set('tool_store_notes',all);detail()}
+function compareRows(){const pct=+document.getElementById('pct').value,down=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0,fee=document.getElementById('fee').checked?12000:0;
+ const partners=(cur.partners&&cur.partners.length)?cur.partners:['Trả chậm qua công ty tài chính'];
+ return partners.map(partner=>{const cands=(cur.packages||[]).filter(x=>x.partner===partner&&Number(x.months)===selMonth)
+   .sort((a,b)=>Math.abs((a.downPercent??pct)-pct)-Math.abs((b.downPercent??pct)-pct)||(a.interest??99)-(b.interest??99)||(a.monthly??1e18)-(b.monthly??1e18));
+  if(cands.length){const x=cands[0];return{partner,months:selMonth,downPercent:x.downPercent,downAmount:x.downAmount??Math.round(cur.price*(x.downPercent??pct)/100),interest:x.interest,monthly:(x.monthly||0)+fee,real:true}}
+  const loan=Math.max(cur.price-down,0);return{partner,months:selMonth,downPercent:pct,downAmount:down,interest:0,monthly:Math.ceil(loan/selMonth/500)*500+fee,real:false}})
+ .sort((a,b)=>a.monthly-b.monthly).slice(0,3)}
+function renderCompare(){const box=document.getElementById('compareBox');if(!box)return;const rows=compareRows();
+ box.innerHTML='<table class="cmp"><tr><th>Đối tác</th><th>Trả trước</th><th>Lãi</th><th>Mỗi tháng</th></tr>'
+ +rows.map((r,i)=>`<tr class="${i===0?'best':''}"><td>${i===0?'⭐ ':''}${esc(r.partner)}${r.real?'':' (ước tính)'}<br><span class="muted">${r.months} tháng</span></td><td>${Number(r.downAmount).toLocaleString('vi-VN')}đ${r.downPercent!=null?' ('+r.downPercent+'%)':''}</td><td>${r.interest!=null?r.interest+'%':'—'}</td><td>${Number(r.monthly).toLocaleString('vi-VN')}đ</td></tr>`).join('')+'</table>'}
+function quoteText(){const rows=compareRows(),best=rows[0],fee=document.getElementById('fee').checked;
+ const sn=getStoreNote(cur);
+ return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
+ +(cur.promo&&cur.promo.length?'🎁 Khuyến mại: '+cur.promo.slice(0,3).join('; ')+'\n':'')
+ +`💳 Gói tốt nhất: ${best.partner} — ${best.months} tháng, lãi ${best.interest??0}%\n`
+ +`• Trả trước: ${Number(best.downAmount).toLocaleString('vi-VN')}đ${best.downPercent!=null?' ('+best.downPercent+'%)':''}\n`
+ +`• Mỗi tháng: ${Number(best.monthly).toLocaleString('vi-VN')}đ${fee?' (đã gồm phí thu hộ 12.000đ/tháng)':''}\n`
+ +(rows.length>1?'• So sánh: '+rows.map(r=>r.partner+' '+Number(r.monthly).toLocaleString('vi-VN')+'đ/tháng').join(' | ')+'\n':'')
+ +`🏪 Thế Giới Di Động Topzone 351 Nguyễn Hữu Thọ\n📞 0909936989\n* Giá/gói theo dữ liệu đồng bộ, anh/chị xác nhận lại tại cửa hàng nhé.`}
+function renderQuote(){const el=document.getElementById('quotePreview');if(el)el.textContent=quoteText()}
+async function copyQuote(){const st=document.getElementById('quoteStatus');
+ try{await navigator.clipboard.writeText(quoteText());st.textContent='✅ Đã sao chép báo giá — dán vào Zalo/room là gửi được ạ.'}
+ catch(e){const ta=document.createElement('textarea');ta.value=quoteText();document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();st.textContent='✅ Đã sao chép báo giá ạ.'}}
+function wrapText(ctx,text,x,y,maxW,lh){let lines=[];for(const para of String(text).split('\n')){let line='';
+ for(const w of para.split(' ')){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}lines.push(line)}
+ lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return y+lines.length*lh}
+async function exportQuoteImage(copyOnly){const st=document.getElementById('quoteStatus');
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#082f6b');g.addColorStop(.55,'#0066ff');g.addColorStop(1,'#00a99d');
+ x.fillStyle=g;x.fillRect(0,0,1080,1350);x.fillStyle='rgba(255,255,255,.96)';
+ x.beginPath();x.roundRect(48,48,984,1254,36);x.fill();x.fillStyle='#14213d';
+ x.font='800 54px "Segoe UI",Arial,sans-serif';x.fillText('🧮 BÁO GIÁ TRẢ GÓP',84,140);
+ x.font='700 40px "Segoe UI",Arial,sans-serif';let y=wrapText(x,cur.name,84,215,912,52);
+ x.fillStyle='#e4002b';x.font='800 64px "Segoe UI",Arial,sans-serif';x.fillText(cur.price.toLocaleString('vi-VN')+'đ',84,y+70);y+=130;
+ x.fillStyle='#14213d';x.font='400 36px "Segoe UI",Arial,sans-serif';
+ const rows=compareRows(),best=rows[0];
+ y=wrapText(x,`Gói tốt nhất: ${best.partner} — ${best.months} tháng, lãi ${best.interest??0}%`,84,y,912,50);
+ y=wrapText(x,`Trả trước: ${Number(best.downAmount).toLocaleString('vi-VN')}đ${best.downPercent!=null?' ('+best.downPercent+'%)':''}`,84,y+10,912,50);
+ x.fillStyle='#008a43';x.font='800 52px "Segoe UI",Arial,sans-serif';
+ y=wrapText(x,`Mỗi tháng: ${Number(best.monthly).toLocaleString('vi-VN')}đ`,84,y+25,912,64);
+ x.fillStyle='#3d4e66';x.font='400 32px "Segoe UI",Arial,sans-serif';
+ if(rows.length>1)y=wrapText(x,'So sánh: '+rows.map(r=>r.partner+' '+Number(r.monthly).toLocaleString('vi-VN')+'đ/tháng').join(' | '),84,y+20,912,46);
+ if(cur.promo&&cur.promo.length)y=wrapText(x,'🎁 '+cur.promo.slice(0,2).join('; '),84,y+20,912,46);
+ x.fillStyle='#082f6b';x.font='800 38px "Segoe UI",Arial,sans-serif';
+ wrapText(x,'Thế Giới Di Động Topzone\n351 Nguyễn Hữu Thọ • 0909936989',84,1180,912,52);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+ if(copyOnly&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);st.textContent='✅ Đã sao chép hình báo giá — dán vào Zalo/room là gửi được ạ.';return}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bao-gia-tra-gop.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ st.textContent='✅ Đã xuất hình báo giá (bao-gia-tra-gop.png) — gửi lên room/gửi khách được ạ.'}
+function renderStale(updatedAt){const box=document.getElementById('staleBox');if(!box)return;const t=new Date(updatedAt);
+ if(isNaN(t)){box.style.display='none';return}
+ const now=new Date(),slots=[];for(let d=-1;d<=0;d++){const base=new Date(now);base.setDate(base.getDate()+d);
+  for(const [h,m] of [[7,30],[15,0]]){const s=new Date(base);s.setHours(h,m,0,0);slots.push(s)}}
+ const last=slots.filter(s=>s<=now).sort((a,b)=>b-a)[0];
+ const stale=last&&now-last>60*60*1000&&t<new Date(last.getTime()-30*60*1000);
+ if(stale){box.style.display='block';box.innerHTML='⚠️ Dữ liệu có thể đã cũ: lần đồng bộ gần nhất '+esc(fmtSyncTime(updatedAt))+', đã qua mốc đồng bộ '+String(last.getHours()).padStart(2,'0')+':'+String(last.getMinutes()).padStart(2,'0')+'. Anh kiểm tra máy shop đã mở/đồng bộ chưa và xác nhận lại giá, gói trước khi chốt nhé.'}
+ else box.style.display='none'}
+function renderChanges(ch){const card=document.getElementById('changesCard');if(!card)return;
+ if(!ch||(!ch.priceChanges&&!ch.packageChanges&&!ch.newProducts&&!ch.removedProducts)){card.hidden=true;return}
+ card.hidden=false;
+ const li=a=>(a||[]).slice(0,10).map(x=>'<li>'+esc(x)+'</li>').join('');
+ card.innerHTML=`<h3>🔔 Thay đổi ở lần đồng bộ gần nhất</h3><p>Đổi giá: <b>${(ch.priceChanges||0).toLocaleString('vi-VN')}</b> • Đổi gói trả góp: <b>${(ch.packageChanges||0).toLocaleString('vi-VN')}</b> sản phẩm • Mới: <b>${(ch.newProducts||0).toLocaleString('vi-VN')}</b> • Ngừng/hết: <b>${(ch.removedProducts||0).toLocaleString('vi-VN')}</b></p>`
+ +((ch.priceExamples||[]).length?'<details><summary>Ví dụ đổi giá</summary><ul>'+li(ch.priceExamples)+'</ul></details>':'')
+ +((ch.packageExamples||[]).length?'<details><summary>Ví dụ đổi gói (gói mới mở/bị tắt)</summary><ul>'+li(ch.packageExamples)+'</ul></details>':'')
+ +'<p class="muted">Chi tiết đầy đủ trong file thay-doi-gan-nhat.md cạnh tool (trên máy shop).</p>'}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+if(IS_LOCAL_SERVER)pollSync();else setSyncStatus(syncGuideHtml());renderQuick();renderCompare();renderQuote();
+</script></body></html>

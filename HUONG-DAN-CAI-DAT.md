@@ -1,0 +1,141 @@
+# Hướng dẫn cài đặt tool tính trả góp trên máy Windows
+
+Anh chỉ cần cài **một thứ duy nhất: Python** (miễn phí). Không cần cài thêm thư viện nào.
+
+## Bước 1 — Cài Python (làm 1 lần)
+1. Vào https://www.python.org/downloads/ bằng Chrome/Edge.
+2. Bấm nút tải Python bản mới nhất cho Windows, mở file vừa tải.
+3. Ở màn hình đầu tiên, **tick ô “Add python.exe to PATH”** (rất quan trọng).
+4. Bấm **Install Now**, chờ cài xong rồi đóng cửa sổ.
+
+> Máy đã có Python rồi thì bỏ qua bước này. Bấm đúp file ở bước 3, nếu máy báo chưa có Python thì quay lại bước 1.
+
+## Bước 2 — Giải nén thư mục tool
+1. Bấm chuột phải file `tool-tra-gop.zip` → **Extract All…** → **Extract**.
+2. Để thư mục ở chỗ dễ tìm, ví dụ `Desktop\tool-tra-gop`.
+
+## Bước 3 — Chạy đồng bộ lần đầu
+1. Mở thư mục `tool-tra-gop`, **bấm đúp `chay-dong-bo.bat`**.
+2. Cửa sổ đen hiện lên, máy tự quét **chỉ sản phẩm chính** trên TopZone (iPhone/iPad/Mac/Apple Watch), Thế Giới Di Động (điện thoại, laptop, máy tính bảng, đồng hồ thông minh), Điện Máy Xanh (tivi, tủ lạnh, máy giặt, máy lạnh, máy sấy, máy lọc nước, máy nước nóng, tủ đông, robot hút bụi); đã bỏ PC máy in, màn hình, máy lọc không khí, nồi cơm điện, bếp điện theo anh chốt 31/12/2026 — không quét phụ kiện/ốp lưng/sạc/tai nghe/loa/đồng hồ thường cho nhanh: giá, khuyến mại và **data trả góp toàn quốc** (không chỉ Đà Nẵng; tồn kho theo Đà Nẵng). Chờ vài phút đến khi hiện dòng `Đã ghi ... sản phẩm`.
+3. Thấy 2 file `data.json` và `data.js` trong thư mục là thành công. Nếu báo lỗi, chụp màn hình gửi em xem.
+
+> Muốn thử nhanh trước: mở Command Prompt trong thư mục tool và gõ `python sync.py --limit 1` (chỉ quét 1 danh mục đầu mỗi web).
+
+## Bước 4 — Mở tool tính trả góp
+- Bấm đúp `index.html` để mở trực tiếp bằng trình duyệt (mở từ ổ đĩa cũng được, tool đọc data thật từ `data.js` cùng thư mục). **Quan trọng:** `index.html`, `data.js`, `data.json` phải nằm cùng một thư mục; đừng tách riêng file `index.html` ra chỗ khác. Gõ tên sản phẩm (gõ tắt như `ip18pm` cũng được), sửa giá theo cửa hàng, nhập số tiền trả trước, bật/tắt phí thu hộ 12.000đ/tháng.
+- Dòng trên cùng của tool hiện thời gian đồng bộ. Nếu hiện “dữ liệu mẫu (demo)” nghĩa là chưa chạy bước 3 thành công, hoặc `index.html` đang không nằm cùng thư mục với `data.js` — anh chạy lại `chay-dong-bo.bat` rồi mở lại `index.html` trong đúng thư mục đó.
+
+## Bước 5 — Hẹn giờ tự chạy 07:30 và 15:00 mỗi ngày
+Bấm đúp **`cai-lich-dong-bo.bat`** trong thư mục tool là xong (chi tiết ở mục cập nhật 31/12/2026 18:29 cuối file này). Máy tắt đúng giờ thì mở máy và đăng nhập Windows xong sẽ tự chạy bù.
+
+## Bước 6 — Đưa lên GitHub (không bắt buộc)
+Chỉ làm khi anh muốn nhân viên mở tool bằng link web:
+1. Tạo tài khoản/repo trống trên https://github.com bằng trình duyệt.
+2. Tải các file `index.html`, `data.js`, `data.json`, `sync.py`, `chay-dong-bo.bat`, `HUONG-DAN-CAI-DAT.md` lên repo.
+3. Vào **Settings → Pages**, chọn nhánh `main`, thư mục `/ (root)`, Save. GitHub cho anh link dạng `https://<tên>.github.io/<repo>/`.
+4. Lưu ý: máy chủ GitHub không gọi được 3 web bán hàng, nên vẫn chạy `chay-dong-bo.bat` trên máy ở Việt Nam rồi tải `data.js` + `data.json` mới lên repo mỗi ngày.
+
+## Gặp lỗi thường gặp
+- **“python is not recognized”**: chưa tick “Add python.exe to PATH” khi cài. Cài lại Python và tick ô đó.
+- **Quét ra 0 sản phẩm/lỗi kết nối**: kiểm tra mạng, tắt VPN/proxy nước ngoài nếu có, chạy lại. Tool giữ `data.json`/`data.js` cũ, không ghi đè dữ liệu tốt.
+- **Mở tool vẫn hiện demo/tìm không thấy sản phẩm**: kiểm tra `data.js` có nằm cùng thư mục với `index.html` không; chạy lại `chay-dong-bo.bat` trong thư mục đó rồi mở lại `index.html` (bấm Ctrl+F5 nếu trình duyệt còn giữ bản cũ).
+- **Giá trên tool khác giá cửa hàng**: sửa trực tiếp ô “Giá sản phẩm” trên tool khi tư vấn khách.
+
+
+## Data trả góp chi tiết theo đối tác/kỳ hạn
+- Lần đồng bộ thường đã lấy trường trả góp API trả kèm từng sản phẩm (trả chậm 0%, đối tác/kỳ hạn/% trả trước/lãi/phí nếu API nêu rõ).
+- Để chốt gói chi tiết như trang trả chậm trên web, anh chạy thêm 1 lần lệnh dò endpoint trong thư mục tool:
+  `python sync.py --probe-installment`
+  Lệnh này tạo file `probe-tra-cham.json`; anh gửi file đó cho em, em chốt endpoint thật rồi cập nhật script. Không cần đăng nhập hay mua hàng.
+
+
+## Gói trả góp chi tiết (đối tác/kỳ hạn)
+
+Bản mới tự lấy gói chi tiết theo từng đối tác/kỳ hạn/% trả trước/lãi suất cho toàn bộ sản phẩm chính khi chạy `chay-dong-bo.bat` (endpoint `/installment/Financial/getlistcompanyresult` qua cart gateway của từng web). Trước khi quét full, anh chạy thử 1 sản phẩm mẫu mỗi web:
+
+```
+python sync.py --test-installment
+```
+
+Xem màn hình hiện số gói lấy được; nếu lỗi, gửi lại file `test-tra-gop.json` trong thư mục tool. Quét nhanh không lấy gói chi tiết: `python sync.py --no-installment`.
+
+## Cập nhật 31/12/2026 — luồng giỏ trả góp
+Bản mới tự khởi tạo giỏ trả góp cho từng sản phẩm (POST Financial/get với modelCode/productCode/saleProgramId, giữ cookie session) rồi mới lấy gói theo đối tác/kỳ hạn. Không đăng nhập, không điền thông tin khách, không đặt hàng.
+Anh chạy thử: mở cmd trong thư mục tool, gõ `python sync.py --test-installment`. Xem dòng initCart và số gói mỗi web; nếu lỗi gửi lại `test-tra-gop.json`.
+
+## Cập nhật 31/12/2026 14:47 — gói thật từ feature + lưới kỳ hạn/%
+Init giỏ đã thành công cả 3 web, feature trả gói thật. Bản này dùng feature làm nguồn gói chính và gọi thêm getlistcompanyresult theo từng kỳ hạn/% trả trước cụ thể (Month/Percent như web; bản cũ gọi 0/0 nên 0 gói). Anh chạy `python sync.py --test-installment`, xem dòng TỔNG số gói mỗi web; gói > 0 cả 3 web thì bấm đúp `chay-dong-bo.bat` quét full (sẽ lâu hơn vì lấy gói từng sản phẩm, có cache gói dùng chung). Nếu lỗi gửi lại `test-tra-gop.json`.
+
+## Cập nhật 31/12/2026 — bỏ 5 nhóm, quét nhanh hơn, chép đè giữ dữ liệu
+- **Đã bỏ khỏi danh mục quét** theo anh chốt: PC máy in, màn hình máy tính, máy lọc không khí, nồi cơm điện, bếp điện. Các nhóm còn lại giữ như cũ: TopZone iPhone/iPad/Mac/iMac/Apple Watch; Thế Giới Di Động điện thoại, laptop, máy tính bảng, đồng hồ thông minh; Điện Máy Xanh tivi, tủ lạnh, máy giặt, máy lạnh, máy sấy quần áo, máy lọc nước, máy nước nóng, tủ đông, robot hút bụi. Ước còn khoảng 5.227 sản phẩm (từ 6.885, bỏ khoảng 1.658 sản phẩm của 5 nhóm trên).
+- **Gói trả góp lấy tươi mỗi lần đồng bộ (chốt 31/12/2026 18:31):** không dùng lại gói cũ trong `data.json`, vì qua ngày/tháng gói có thể bị off 1-2 mức trả trước hoặc số tháng dù giá không đổi. Biến thể cùng mẫu, cùng giá và chương trình (khác màu/dung lượng) dùng chung một lần lấy gói tươi trong cùng lần quét.
+- **Cập nhật bản mới kiểu chép đè, không mất dữ liệu:** file zip bản cập nhật **không chứa `data.json`/`data.js`** nên không ghi đè dữ liệu anh đã quét. Anh giải nén zip, chép các file chương trình (`sync.py`, `index.html`, `chay-dong-bo.bat`, hướng dẫn...) đè vào thư mục tool cũ (ví dụ `D:\Tool Trả Góp`), chọn Replace/thay thế khi Windows hỏi. **Không xóa thư mục cũ, không xóa `data.json`/`data.js`/`device-id.txt`.** Dữ liệu đã quét giữ nguyên, mở `index.html` dùng tiếp ngay; lần chạy đồng bộ sau lấy gói tươi đang chạy cho toàn bộ sản phẩm.
+
+## Cập nhật 31/12/2026 — đủ biến thể dung lượng/màu + thêm/bớt nhóm hàng
+- **Nguyên nhân thiếu bản bộ nhớ:** API danh mục của 3 web chỉ trả 1 biến thể đại diện cho mỗi mẫu (ví dụ S26 Ultra chỉ 12GB/256GB), dù trang chi tiết trên web có đủ dung lượng/màu. Bản này sau khi quét danh mục sẽ gọi chi tiết từng mẫu (`/Product/GetProductDetail`), lấy mọi mã biến thể dung lượng/màu rồi lấy giá/khuyến mại/chương trình riêng cho từng biến thể. Gói trả góp lấy theo từng biến thể; biến thể cùng mẫu + cùng giá + cùng chương trình dùng chung một lần lấy gói cho nhanh.
+- **Thử trước 1 mẫu:** mở cmd trong thư mục tool, gõ `python sync.py --test-variants` — màn hình liệt kê mọi bản bộ nhớ/màu của S26 Ultra kèm giá. Đúng thì bấm đúp `chay-dong-bo.bat` quét full. Lần quét full đầu tiên sẽ lâu hơn vì phải lấy chi tiết từng biến thể; mỗi lần đồng bộ gói trả góp đều lấy tươi đang chạy.
+- **Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`; chép đè file chương trình vào thư mục cũ, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`. Dữ liệu và gói đã quét giữ nguyên.
+- **Thêm/bớt nhóm hàng sau này:** nhắn em tên nhóm muốn thêm/bỏ, em sửa và gửi gói chép đè như trên. Tự làm: mở `sync.py`, tìm khối `SITES` ở đầu file, mỗi web có danh sách `"cats"` là các nhóm đang quét — thêm mã nhóm vào danh sách của web đó (ví dụ thêm `"may-loc-khong-khi"` vào `"cats"` của `dmx` để quét lại máy lọc không khí), hoặc xóa mã nhóm khỏi danh sách để bỏ. Lưu file rồi chạy lại `chay-dong-bo.bat`; dữ liệu cũ vẫn giữ, nhóm mới tự được lấy thêm, nhóm đã bỏ sẽ không còn trong dữ liệu mới.
+
+## Cập nhật 31/12/2026 18:12 — mỗi bản bộ nhớ 1 dòng + gói đại diện theo đối tác
+- **Tìm kiếm gọn hơn:** các màu/biến thể cùng cấu hình (ví dụ cùng 12GB/256GB) và cùng giá chỉ hiện **1 dòng đại diện**, ghi rõ đã gộp bao nhiêu màu/biến thể. Nếu màu/biến thể khác giá, tool giữ dòng riêng theo từng giá và ghi rõ các mức giá còn lại. Gói trả góp, khuyến mại và đối tác của các màu được gộp chung, không mất gói.
+- **Gói đại diện:** phần chi tiết chỉ hiện **mỗi đối tác 1 gói tốt nhất cho khách**, chọn theo tiêu chí: lãi thấp nhất (0% trước), chênh lệch/tổng trả thấp, tiền mỗi tháng thấp, kỳ hạn dài và trả trước thấp. Toàn bộ gói vẫn còn trong nút **“Xem tất cả … gói trả góp trên web”**, bấm vào mới mở danh sách đầy đủ.
+- **Cập nhật kiểu chép đè, không quét lại:** zip không chứa `data.json`/`data.js`. Anh giải nén, chép đè file chương trình vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, rồi tải lại trang `index.html` (Ctrl+F5 nếu trình duyệt còn giữ bản cũ). Dữ liệu đã quét giữ nguyên.
+
+## Cập nhật 31/12/2026 — nút "Đồng bộ dữ liệu" trên tool (chay-may-chu.bat)
+- Trình duyệt mở trực tiếp `index.html` (file://) hoặc mở trên GitHub Pages **không tự chạy được** `sync.py` trên máy shop — đó là giới hạn bảo mật của trình duyệt, không phải lỗi tool. Ở hai cách mở đó, nút **🔄 Đồng bộ dữ liệu** trên đầu trang sẽ hiện hướng dẫn này thay vì giả vờ đồng bộ.
+- **Muốn bấm nút là đồng bộ thật:** vào thư mục tool, bấm đúp **`chay-may-chu.bat`**. Cửa sổ đen mở máy chủ cục bộ và trình duyệt tự mở tool tại `http://127.0.0.1:8765`. Bấm **🔄 Đồng bộ dữ liệu** trên trang: tool chạy `sync.py` ngay trên máy shop, hiện tiến độ và thời gian chạy ngay dưới nút (bấm "Xem tiến độ đồng bộ chi tiết" để xem log đầy đủ); đồng bộ xong trang tự tải dữ liệu mới, không cần mở lại. Trong lúc chờ, dữ liệu cũ vẫn dùng/tư vấn bình thường. Nếu đồng bộ lỗi, dữ liệu cũ vẫn giữ nguyên và log hiện rõ để chụp gửi em.
+- **Giữ cửa sổ đen của `chay-may-chu.bat` mở** trong lúc dùng tool; đóng cửa sổ đó là tắt máy chủ, nút đồng bộ sẽ báo chưa nối được. Muốn dùng lại thì bấm đúp `chay-may-chu.bat` lần nữa. Máy chủ chỉ nghe ở `127.0.0.1` (chính máy shop), không mở ra mạng ngoài.
+- Cách cũ vẫn dùng được: bấm đúp `chay-dong-bo.bat`, chờ hiện `Đã ghi ... sản phẩm`, rồi mở/tải lại `index.html`. Hẹn giờ 07:30 ở Bước 5 vẫn trỏ vào `chay-dong-bo.bat` như cũ.
+- **Cập nhật kiểu chép đè:** zip bản này có thêm `server.py` + `chay-may-chu.bat`, không chứa `data.json`/`data.js`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 18:29 — tự đồng bộ 07:30 và 15:00 hằng ngày
+Anh dặn máy chạy lấy data 2 lần/ngày: buổi sáng 07:30 và buổi chiều 15:00 để xem hệ thống có thay đổi gì không.
+
+**Cài lịch (làm 1 lần):** vào thư mục tool, bấm đúp **`cai-lich-dong-bo.bat`**. Thấy dòng “Cai lich thanh cong: dong bo luc 07:30 va 15:00 hang ngay” là xong. Không cần mở Task Scheduler làm tay nữa; nếu anh đã tạo lịch tay “Dong bo gia tra gop” theo Bước 5 cũ, file cài sẽ tự xóa lịch cũ đó để không chạy trùng.
+
+**Lịch chạy thế nào:**
+- 07:30 và 15:00 hằng ngày máy tự chạy `dong-bo-tu-dong.bat` (quét như `chay-dong-bo.bat` nhưng không chờ bấm phím), ghi nhật ký vào file **`dong-bo.log`** trong thư mục tool — muốn xem lần chạy gần nhất có lỗi không thì mở file này, xem đoạn cuối.
+- **Máy tắt đúng giờ:** khi anh mở máy và **đăng nhập Windows** xong, lịch tự chạy bù ngay (StartWhenAvailable). Máy đang ngủ (sleep) thì lịch đánh thức máy để chạy. Trong lúc chưa chạy bù, tool vẫn dùng dữ liệu lần quét trước, đầu trang có ghi rõ thời gian đồng bộ.
+- Lần chạy trước chưa xong thì lần sau không chạy chồng lên; chạy lỗi (ví dụ mất mạng) thì tự thử lại tối đa 2 lần, cách nhau 15 phút.
+- Lưu ý: lịch chỉ chạy khi đã đăng nhập Windows. Nếu anh đổi tên/di chuyển thư mục tool, bấm đúp lại `cai-lich-dong-bo.bat` ở thư mục mới để lịch trỏ đúng chỗ.
+- **Muốn bỏ lịch:** bấm đúp **`xoa-lich-dong-bo.bat`**. Tool vẫn dùng bình thường, đồng bộ tay bằng `chay-dong-bo.bat` hoặc nút Đồng bộ dữ liệu qua `chay-may-chu.bat`.
+
+**Cập nhật kiểu chép đè:** zip bản này có thêm `cai-lich-dong-bo.bat`, `cai-lich-dong-bo.ps1`, `dong-bo-tu-dong.bat`, `xoa-lich-dong-bo.bat`, không chứa `data.json`/`data.js`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, rồi bấm đúp `cai-lich-dong-bo.bat` một lần. Dữ liệu đã quét giữ nguyên, không phải quét lại.
+
+## Cập nhật 31/12/2026 18:31 — gói trả góp luôn lấy đúng gói đang chạy
+Anh dặn: lấy đúng các gói đang chạy của sản phẩm; qua ngày/tháng gói trả góp có thể thay đổi, bị off 1-2 gói trả trước hoặc số tháng.
+
+**Cơ chế bản này:**
+- Mỗi lần đồng bộ (07:30, 15:00, bấm tay/nút Đồng bộ) đều **lấy gói tươi từ web cho toàn bộ sản phẩm**, không dùng lại gói cũ trong `data.json`. Bản trước dùng lại gói khi giá/khuyến mại không đổi — đã bỏ, vì gói bị off có thể xảy ra mà giá không đổi.
+- Sản phẩm dựng mới mỗi lần quét; web trả rỗng/lỗi cho mẫu nào thì mẫu đó để trống gói trong lần này và ghi lỗi vào log/`errors`, **không đắp gói cũ** đã có thể bị off.
+- Tối ưu còn giữ chỉ trong cùng một lần quét: biến thể cùng mẫu + cùng giá + cùng chương trình dùng chung một lần lấy gói tươi; cache lưới kỳ hạn x % trả trước chỉ dùng sau khi đã gọi tươi feature/prepaid/months của mẫu, khóa cache gồm bộ mã gói + % trả trước + kỳ hạn hiện tại nên gói/%/tháng bị off là cache tự hết hiệu lực.
+- Đánh đổi: mỗi lần đồng bộ lâu hơn bản dùng lại gói cũ, đổi lại gói luôn đúng hiện tại. Trong lúc quét, tool vẫn dùng dữ liệu lần trước; quét xong dữ liệu mới thay vào, đầu trang ghi rõ thời gian đồng bộ.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`. Giải nén, chép đè file chương trình vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`. Dữ liệu hiện tại giữ nguyên để dùng ngay; lần đồng bộ kế tiếp sẽ lấy gói tươi toàn bộ.
+
+## Cập nhật 31/12/2026 18:33 — bộ tính năng hoàn thiện + xuất hình báo giá
+Anh chốt làm tất cả các mục đề xuất, thêm xuất hình ảnh gửi room/khách:
+
+- **Báo giá gửi khách/room:** dưới phần tùy chọn trả góp có thẻ **Báo giá** với 4 nút: **Sao chép báo giá (Zalo)** (dán vào Zalo/room), **Xuất hình ảnh báo giá** (tải file `bao-gia-tra-gop.png` đẹp, gửi room/gửi khách), **Sao chép hình ảnh** (dán thẳng vào Zalo nếu trình duyệt hỗ trợ), **In thẻ báo giá**. Nội dung gồm sản phẩm, giá, khuyến mại, gói tốt nhất, trả trước, tiền mỗi tháng, so sánh đối tác, địa chỉ + số điện thoại shop.
+- **So sánh 2-3 gói cạnh nhau:** bảng so sánh các đối tác cùng kỳ hạn đang chọn, trả trước gần nhất với mức anh nhập, gói tốt nhất đánh dấu ⭐.
+- **Cảnh báo dữ liệu cũ:** đầu trang hiện khung vàng nếu đã qua mốc đồng bộ 07:30/15:00 hơn 1 giờ mà dữ liệu vẫn là bản trước — nhắc kiểm tra máy shop và xác nhận lại giá/gói.
+- **Tồn kho:** hiện số tồn/có thể mua nếu API trả; API hiện **không trả tồn chi tiết theo từng shop/shop gần**, tool ghi rõ điều này, không tự bịa tồn — anh kiểm tra tồn trên hệ thống shop.
+- **Báo cáo thay đổi mỗi lần quét:** sau đồng bộ, tool hiện thẻ **Thay đổi ở lần đồng bộ gần nhất** (bao nhiêu sản phẩm đổi giá, đổi gói, mới, ngừng/hết + ví dụ gói mới mở/bị tắt). Chi tiết đầy đủ trong file `thay-doi-gan-nhat.md` cạnh tool.
+- **Vừa xem / hay tra cứu:** dưới ô tìm kiếm hiện sản phẩm vừa xem và hay tra nhất trên máy đó, bấm là mở lại.
+- **Giá/ghi chú tại cửa hàng:** trong chi tiết sản phẩm, lưu giá tại shop + ghi chú (ví dụ còn mấy máy); lần sau chọn lại sản phẩm tool tự áp giá shop, không phải sửa tay mỗi lần. Lưu trên trình duyệt của máy đó.
+- **Mất mạng:** khi mở qua GitHub Pages/localhost, tool lưu bản gần nhất; mất mạng vẫn mở và tư vấn bằng dữ liệu lần đồng bộ gần nhất (đầu trang ghi rõ thời gian).
+- **GitHub dùng chung (repo `tinhtracham`, tài khoản `lebangdinh`):** máy chủ GitHub không quét được 3 web nên máy shop quét rồi tự đẩy lên. Làm 1 lần: (1) tạo repo **Public** tên `tinhtracham` trên github.com; (2) cài Git for Windows nếu máy chưa có (https://git-scm.com/download/win); (3) bấm đúp **`day-len-github.bat`**, đăng nhập GitHub khi Git hỏi; (4) vào repo → Settings → Pages → Branch `main`, thư mục `/ (root)` → Save. Link cho nhân viên: `https://lebangdinh.github.io/tinhtracham/`. Từ đó mỗi lần đồng bộ 07:30/15:00 máy tự đẩy dữ liệu mới lên GitHub. Không đẩy `device-id.txt`/log/file test.
+
+**Cập nhật kiểu chép đè:** zip có thêm `day-len-github.py`, `day-len-github.bat`, `sw.js`, `manifest.webmanifest`, không chứa `data.json`/`data.js`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, tải lại trang. Không phải quét lại.
+
+## Cập nhật 31/12/2026 18:44 — nén dữ liệu đẩy GitHub (sửa lỗi file 445 MB)
+Lần đẩy đầu GitHub từ chối vì `data.json` và `data.js` mỗi file 445,64 MB, vượt giới hạn 100 MB/file.
+
+**Cơ chế bản này:**
+- `data.json` đầy đủ vẫn giữ nguyên trên máy shop (mọi trường API trả), **không đẩy lên GitHub nữa**.
+- Thêm `webdata.py`: tạo bản web rút gọn `data-web.json` + `data.js` từ dữ liệu hiện có — bỏ trường thừa tool không dùng, gộp bộ gói trả góp/khuyến mại trùng giữa các biến thể dùng chung. Mọi thông tin tool hiển thị/tính toán (giá, khuyến mại, gói theo đối tác/kỳ hạn/trả trước/lãi/tiền tháng, tồn kho) giữ đúng như cũ, file nhỏ hơn giới hạn GitHub rất nhiều nên nhân viên tải nhanh.
+- Anh **không phải quét lại**: chép đè bản mới rồi bấm đúp lại **`day-len-github.bat`**, script tự nén từ `data.json` sẵn có rồi đẩy. Bản clone cũ trong thư mục `github-repo` chứa commit file 445 MB đã bị GitHub từ chối sẽ tự được tải lại sạch (chỉ thư mục clone đó, dữ liệu/tool chính giữ nguyên). File trong `.git` trên Windows có thể ở trạng thái chỉ đọc khiến việc xóa báo lỗi quyền truy cập; script tự bỏ chỉ đọc để xóa, nếu vẫn không xóa được thì đổi tên thư mục clone cũ thành `github-repo-cu-...` rồi clone sạch vào chỗ cũ (thư mục cũ anh xóa tay sau cũng được).
+- Từ đó mỗi lần đồng bộ 07:30/15:00, `sync.py` ghi `data.json` đầy đủ + bản rút gọn, rồi tự đẩy bản rút gọn lên GitHub. Đẩy xong anh bật Pages 1 lần: repo → Settings → Pages → Branch `main`, thư mục `/ (root)` → Save; link nhân viên `https://lebangdinh.github.io/tinhtracham/`.
+
+**Cập nhật kiểu chép đè:** zip có thêm `webdata.py`, không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`**.

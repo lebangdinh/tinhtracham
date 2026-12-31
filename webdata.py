@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Tạo bản dữ liệu web rút gọn (data-web.json + data.js) cho GitHub Pages.
+
+data.json đầy đủ trên máy shop có thể tới ~445 MB (7.760 biến thể, mỗi
+biến thể lặp lại toàn bộ gói trả góp + khuyến mại + trường thô của API),
+vượt giới hạn 100 MB/file của GitHub và tải rất chậm cho nhân viên.
+
+Bản web rút gọn giữ đúng mọi thông tin tool hiển thị/tính toán, chỉ:
+- bỏ trường tool không dùng (installment.raw, packageName, companyId,
+  brand/category/modelCode... — vẫn còn nguyên trong data.json máy shop);
+- gộp bộ gói trả góp trùng nhau giữa các biến thể thành pkgSets dùng
+  chung, khuyến mại trùng thành promoSets, tên đối tác thành bảng tra;
+- ghi dạng mảng gọn, JSON 1 dòng (GitHub Pages tự nén khi truyền).
+
+index.html tự mở rộng bản rút gọn (v=2) thành đúng cấu trúc cũ, và vẫn
+đọc được data.js/data.json bản đầy đủ cũ.
+"""
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def build_web_data(data):
+    """data đầy đủ -> dict rút gọn v2 (JSON-serializable)."""
+    sources = list(data.get("sources") or [])
+    partners, partner_idx = [], {}
+    promo_sets, promo_idx = [], {}
+    pkg_sets, pkg_idx = [], {}
+    products = []
+
+    def pidx(name):
+        if name not in partner_idx:
+            partner_idx[name] = len(partners)
+            partners.append(name)
+        return partner_idx[name]
+
+    for p in data.get("products") or []:
+        source = p.get("source") or ""
+        if source not in sources:
+            sources.append(source)
+        promo = [str(x) for x in (p.get("promo") or [])]
+        pkey = json.dumps(promo, ensure_ascii=False)
+        if pkey not in promo_idx:
+            promo_idx[pkey] = len(promo_sets)
+            promo_sets.append(promo)
+        for x in p.get("packages") or []:
+            pidx(x.get("partner") or "")
+        pkgs = [[partner_idx[x.get("partner") or ""], x.get("months"),
+                 x.get("downPercent"), x.get("interest"), x.get("monthly"),
+                 x.get("downAmount"), x.get("diffAmount")]
+                for x in (p.get("packages") or [])]
+        gkey = json.dumps(pkgs, ensure_ascii=False, separators=(",", ":"))
+        if gkey not in pkg_idx:
+            pkg_idx[gkey] = len(pkg_sets)
+            pkg_sets.append(pkgs)
+        url = p.get("url") or ""
+        for prefix in (f"https://www.{source}", f"https://{source}"):
+            if url.startswith(prefix + "/"):
+                url = url[len(prefix):]
+                break
+        inst = p.get("installment") or {}
+        row = [p.get("name") or "", p.get("price") or 0, sources.index(source),
+               p.get("code") or "", url, promo_idx[pkey], pkg_idx[gkey],
+               1 if inst.get("zeroPercent") else 0, p.get("stock"),
+               1 if p.get("canBuy") else 0, p.get("downPaymentPercent"),
+               p.get("fee")]
+        # Đối tác/kỳ hạn suy ra được từ gói; chỉ lưu thêm khi API nêu
+        # khác với gói (vd sản phẩm chưa có gói chi tiết).
+        derived_partners = sorted({x.get("partner") for x in p.get("packages") or []
+                                   if x.get("partner")})
+        derived_terms = {}
+        for x in p.get("packages") or []:
+            if x.get("partner") and x.get("months"):
+                derived_terms.setdefault(x["partner"], [])
+                if x["months"] not in derived_terms[x["partner"]]:
+                    derived_terms[x["partner"]].append(x["months"])
+        derived_terms = {k: sorted(v) for k, v in derived_terms.items()}
+        extras = {}
+        if sorted(p.get("partners") or []) != derived_partners:
+            extras["partners"] = p.get("partners") or []
+        if (p.get("terms") or {}) != derived_terms:
+            extras["terms"] = p.get("terms") or {}
+        derived_all = sorted({x.get("months") for x in p.get("packages") or []
+                              if x.get("months")})
+        if sorted(p.get("termsAll") or []) != derived_all:
+            extras["termsAll"] = p.get("termsAll") or []
+        if extras:
+            row.append(extras)
+        products.append(row)
+
+    return {"v": 2, "updatedAt": data.get("updatedAt"),
+            "sources": sources, "changes": data.get("changes"),
+            "partners": partners, "promoSets": promo_sets,
+            "pkgSets": pkg_sets, "products": products}
+
+
+def write_web_files(data, folder=HERE):
+    """Ghi data-web.json (JSON gọn) + data.js (nhúng cho file:// và
+    GitHub Pages) từ data đầy đủ. Trả (web_path, js_path, size_bytes)."""
+    folder = Path(folder)
+    web = build_web_data(data)
+    text = json.dumps(web, ensure_ascii=False, separators=(",", ":"))
+    web_path = folder / "data-web.json"
+    web_path.write_text(text, encoding="utf-8")
+    js_path = folder / "data.js"
+    js_path.write_text("window.TOOL_DATA = " + text.replace("</", "<\\/") + ";\n",
+                       encoding="utf-8")
+    return web_path, js_path, len(text.encode("utf-8"))
+
+
+def ensure_web_files(folder=HERE):
+    """Đảm bảo data-web.json/data.js khớp data.json hiện tại.
+
+    Dùng lại bản rút gọn nếu mới hơn data.json (sync.py vừa ghi), tránh
+    đọc lại file đầy đủ ~445 MB mỗi lần đẩy. Chưa có/cũ hơn thì tạo từ
+    data.json — anh không phải quét lại dữ liệu.
+    Trả (web_path, js_path, size_bytes) hoặc None nếu chưa có data.json.
+    """
+    folder = Path(folder)
+    full = folder / "data.json"
+    web_path, js_path = folder / "data-web.json", folder / "data.js"
+    if not full.exists():
+        return None
+    if (web_path.exists() and js_path.exists()
+            and web_path.stat().st_mtime >= full.stat().st_mtime
+            and js_path.stat().st_mtime >= full.stat().st_mtime):
+        return web_path, js_path, web_path.stat().st_size
+    print("Đang nén dữ liệu cho GitHub (bỏ trường thừa, gộp gói/khuyến mại "
+          "trùng) — dữ liệu đầy đủ trên máy giữ nguyên...")
+    data = json.loads(full.read_text(encoding="utf-8"))
+    return write_web_files(data, folder)

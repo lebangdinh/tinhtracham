@@ -1,0 +1,180 @@
+# Tool tính trả góp — 351 Nguyễn Hữu Thọ
+
+Data lấy chính xác từ **thegioididong.com / dienmayxanh.com / topzone.vn** (ưu tiên 2 web đầu vì TopZone đang chặn IP một số môi trường chạy; lỗi từng web chỉ ghi vào `errors`, không làm hỏng cả lần chạy),
+không tự sáng tạo data. Apple ưu tiên topzone.vn. Trường nào web không hiển thị
+thì để trống ("Chưa có dữ liệu"), không suy đoán.
+
+## File
+- `index.html` — giao diện tool (tìm viết tắt, sửa giá, nhập trả trước trực tiếp
+  có dấu chấm, phí thu hộ 12.000đ/tháng bật/tắt, kỳ hạn theo sản phẩm).
+  Nạp `data.js` (`window.TOOL_DATA`) cùng thư mục trước nên mở trực tiếp
+  bằng file:// trên Windows vẫn đọc được data thật; `fetch('data.json')`
+  chỉ là dự phòng khi chạy qua web/GitHub Pages. Chưa có data thì dùng
+  dữ liệu mẫu và ghi rõ "demo".
+- `sync.py` — script đồng bộ (Python 3, chỉ thư viện chuẩn).
+- `seeds.json` — trang danh mục/sản phẩm để lấy data. Thêm danh mục
+  thegioididong.com / dienmayxanh.com vào đây khi mở rộng.
+- `data.json` + `data.js` — kết quả đồng bộ (kèm `updatedAt`, `sources`,
+  `errors`); `sync.py` ghi cả hai, `data.js` để mở file:// trực tiếp.
+- `.github/workflows/sync.yml` — mẫu GitHub Actions chạy 07:30 giờ VN mỗi ngày.
+
+## Chạy đồng bộ thủ công
+```bash
+cd tool-tra-gop
+python3 sync.py --limit 5     # test ít sản phẩm trước
+python3 sync.py               # đồng bộ theo seeds.json
+python3 -m http.server 8000   # mở http://localhost:8000 xem tool
+```
+Mở `index.html` trực tiếp bằng file:// vẫn dùng được: tool nạp `data.js`
+bằng thẻ script (trình duyệt chỉ chặn `fetch('data.json')` từ file cục bộ,
+nên fetch chỉ là dự phòng khi chạy qua web/GitHub Pages). Ba file
+`index.html`, `data.js`, `data.json` phải nằm cùng thư mục.
+
+## Đưa lên GitHub Pages (index.html + data.js + data.json)
+1. Tạo repo mới trên GitHub (anh tự tạo, chưa có repo/quyền thì chưa đăng).
+2. Đẩy các file trong thư mục này lên repo (giữ `.github/workflows/sync.yml`
+   ở gốc repo để Actions chạy; nếu tool nằm trong thư mục con, sửa đường dẫn
+   `python3 sync.py` và `git add data.json data.js` cho khớp).
+3. Repo → Settings → Pages → Source: Deploy from a branch → `main` / `(root)`.
+4. Repo → Settings → Actions → General → Workflow permissions:
+   "Read and write permissions" (để Actions commit `data.json`/`data.js`).
+5. Actions chạy 07:30 giờ Việt Nam mỗi ngày (00:30 UTC), hoặc bấm
+   "Run workflow" để chạy ngay. Kiểm tra log + mục `errors` trong `data.json`.
+
+## Giới hạn đã biết
+- Chưa xác định được API/JSON nội bộ công khai của 3 web; `sync.py` đọc HTML
+  công khai (JSON-LD + link trả chậm + dòng khuyến mại hiển thị).
+- Gói trả góp chi tiết theo từng đối tác/kỳ hạn trên trang `/tra-cham-tai-chinh`
+  được nạp bằng JavaScript phía trình duyệt; HTML tĩnh có thể không chứa đủ
+  thẻ gói. Khi đó `partners`/`termsAll` lấy được phần hiển thị, `terms` theo
+  từng đối tác để trống thay vì suy đoán. Muốn khớp 100% từng thẻ gói cần
+  xác định API nội bộ qua DevTools > Network trên máy thật, hoặc dùng trình
+  duyệt tự động (nặng hơn, dễ bị chặn hơn).
+- Web có thể chặn bot/đổi cấu trúc: script có nghỉ 1 giây giữa các trang,
+  ghi lỗi vào `errors`, không bypass captcha/đăng nhập.
+- Giá/khuyến mại trên web có thể khác tại cửa hàng; tool cho sửa giá khi tư vấn
+  và luôn hiển thị nguồn + thời gian cập nhật.
+
+## Anh làm trên GitHub bằng web (không cần cài app/máy Windows)
+1. Vào github.com, đăng nhập, bấm **+ → New repository**, đặt tên ví dụ
+   `tool-tra-gop`, chọn Public, bấm **Create repository**.
+2. Trong repo trống, bấm **uploading an existing file**, kéo thả các file:
+   `index.html`, `sync.py`, `seeds.json`, `README.md` (và `data.json` nếu có),
+   bấm **Commit changes**. Riêng `.github/workflows/sync.yml`: bấm
+   **Add file → Create new file**, gõ tên `.github/workflows/sync.yml`,
+   dán nội dung file đó, Commit.
+3. **Settings → Pages**: Source = Deploy from a branch, Branch = `main`,
+   thư mục `/ (root)`, Save. Sau 1-2 phút GitHub hiện link dạng
+   `https://<tên-github>.github.io/tool-tra-gop/` — gửi link này cho nhân viên.
+4. **Settings → Actions → General → Workflow permissions**: chọn
+   **Read and write permissions**, Save.
+5. Tab **Actions → Sync data tra gop → Run workflow** để chạy đồng bộ ngay
+   lần đầu; sau đó tự chạy 07:30 giờ VN mỗi ngày. Mở `data.json` trong repo
+   kiểm tra `updatedAt`, số sản phẩm và `errors`.
+6. Nếu Actions báo lỗi/không lấy được data: chụp màn hình log gửi lại để sửa,
+   đừng tự sửa số trong `data.json`.
+
+
+## Gói trả góp chi tiết (đối tác/kỳ hạn)
+
+Bản mới tự lấy gói chi tiết theo từng đối tác/kỳ hạn/% trả trước/lãi suất cho toàn bộ sản phẩm chính khi chạy `chay-dong-bo.bat` (endpoint `/installment/Financial/getlistcompanyresult` qua cart gateway của từng web). Trước khi quét full, anh chạy thử 1 sản phẩm mẫu mỗi web:
+
+```
+python sync.py --test-installment
+```
+
+Xem màn hình hiện số gói lấy được; nếu lỗi, gửi lại file `test-tra-gop.json` trong thư mục tool. Quét nhanh không lấy gói chi tiết: `python sync.py --no-installment`.
+
+Cập nhật 31/12/2026: feature là nguồn gói chính; getlistcompanyresult gọi theo từng Month/Percent cụ thể như JS web.
+
+## Cập nhật 31/12/2026 — bỏ 5 nhóm + tối ưu + gói chép đè
+- Bỏ khỏi quét: PC máy in, màn hình máy tính, máy lọc không khí, nồi cơm điện, bếp điện (anh chốt 31/12/2026); nhóm còn lại giữ nguyên. Ước còn khoảng 5.227 sản phẩm từ 6.885.
+- `enrich_installment` lấy gói tươi mỗi lần đồng bộ, không dùng lại gói cũ (chốt 31/12/2026 18:31, xem mục cuối); biến thể cùng `modelCode` + giá + chương trình dùng chung một lần `fetch_packages` tươi trong cùng lần quét.
+- Zip cập nhật không chứa `data.json`/`data.js`: chép đè file chương trình vào thư mục cũ, dữ liệu đã quét giữ nguyên, không quét lại từ đầu. Không xóa `device-id.txt`.
+
+## Biến thể dung lượng/màu + thêm/bớt nhóm hàng (31/12/2026)
+API danh mục chỉ trả 1 biến thể đại diện/mẫu; `expand_variants` gọi
+`/Product/GetProductDetail` từng mẫu, lấy mọi mã biến thể từ
+`filter[].values[].productCodes` + `lstUrlMapProductCode`, rồi chi tiết
+từng biến thể (giá/khuyến mại riêng). Thử: `python sync.py --test-variants`.
+Thêm/bớt nhóm: sửa danh sách `cats` của từng web trong khối `SITES` đầu
+`sync.py` (thêm mã nhóm = quét thêm, xóa mã = bỏ), chạy lại đồng bộ;
+zip cập nhật không chứa data.json/data.js nên chép đè giữ dữ liệu cũ.
+
+## Hiển thị gọn biến thể + gói đại diện (31/12/2026 18:12)
+`index.html` gộp ở tầng hiển thị/tìm kiếm: cùng nguồn + cùng cấu hình
+(tên đã bỏ màu sắc) + cùng giá thì 1 dòng đại diện, hợp nhất
+packages/partners/terms/promo của các màu; màu khác giá tách dòng riêng
+và ghi rõ mức giá còn lại. Chi tiết chỉ hiện mỗi đối tác 1 gói tốt nhất
+(lãi thấp nhất/0% trước, chênh lệch/tổng trả thấp, tiền/tháng thấp, kỳ hạn
+dài, trả trước thấp); danh sách đầy đủ ẩn sau `<details>` “Xem tất cả”.
+Zip cập nhật không chứa data.json/data.js: chép đè giữ dữ liệu, tải lại
+trang, không cần quét lại.
+
+## Nút Đồng bộ dữ liệu + máy chủ cục bộ (31/12/2026)
+Trình duyệt ở file:// hoặc GitHub Pages không được phép chạy `sync.py`
+trên máy shop, nên nút **🔄 Đồng bộ dữ liệu** ở hai nơi đó chỉ hiện
+hướng dẫn. Muốn bấm nút là đồng bộ thật: bấm đúp `chay-may-chu.bat`
+(chạy `server.py`, chỉ thư viện chuẩn, nghe ở `127.0.0.1:8765`, chỉ
+phục vụ `index.html`/`data.js`/`data.json`), tool tự mở tại
+`http://127.0.0.1:8765`; nút gọi `POST /api/sync` (bắt buộc header
+`X-Tool-Sync: 1` + Origin cục bộ), trang poll `GET /api/status` hiện
+tiến độ/log, xong tự fetch `data.json` mới và giữ sản phẩm đang xem.
+Giữ cửa sổ `chay-may-chu.bat` mở khi dùng; đóng là tắt máy chủ.
+`chay-dong-bo.bat` và hẹn giờ 07:30 giữ nguyên. Zip chép đè không chứa
+`data.json`/`data.js` nên dữ liệu đã quét giữ nguyên.
+
+## Lịch tự đồng bộ 07:30 + 15:00 (31/12/2026 18:29)
+Anh dặn lấy data 2 lần/ngày: 07:30 và 15:00. Bấm đúp
+`cai-lich-dong-bo.bat` (gọi `cai-lich-dong-bo.ps1`, dùng
+`schtasks /Create /XML` để bật `StartWhenAvailable`): tạo task
+“Tool Tra Gop - Dong Bo 0730 1500” với 2 CalendarTrigger hằng ngày,
+chạy `dong-bo-tu-dong.bat` (như `chay-dong-bo.bat` nhưng không `pause`,
+ghi log nối vào `dong-bo.log`, trả mã lỗi của `sync.py`).
+Máy tắt đúng giờ thì mở máy + đăng nhập Windows xong chạy bù ngay;
+máy sleep thì WakeToRun đánh thức; MultipleInstances=IgnoreNew nên
+không chạy chồng; lỗi thì RestartOnFailure 2 lần cách 15 phút;
+ExecutionTimeLimit 6 giờ; chạy bằng tài khoản đang đăng nhập
+(InteractiveToken, LeastPrivilege, không cần quyền admin).
+File cài tự xóa task cũ “Dong bo gia tra gop” nếu có để tránh trùng.
+Bỏ lịch: `xoa-lich-dong-bo.bat`. Đổi/di chuyển thư mục tool thì chạy
+lại `cai-lich-dong-bo.bat` ở chỗ mới. Zip chép đè không chứa
+`data.json`/`data.js` nên dữ liệu đã quét giữ nguyên.
+
+## Gói đang chạy, không dùng lại gói cũ (31/12/2026 18:31)
+Anh dặn lấy đúng gói đang chạy; qua ngày/tháng gói có thể bị off
+1-2 mức trả trước/số tháng dù giá không đổi. Vì vậy bỏ cơ chế
+dùng lại gói cũ theo chữ ký giá/chương trình: mỗi lần đồng bộ
+07:30/15:00/bấm tay, `enrich_installment` xóa mọi
+packages/partners/terms cũ dính trên sản phẩm rồi `fetch_packages`
+tươi cho từng mẫu (biến thể cùng modelCode+giá+chương trình dùng
+chung một lần lấy tươi). Web trả rỗng/lỗi thì sản phẩm trống gói
++ ghi `errors`, không đắp gói cũ. Cache lưới trong
+`fetch_packages` chỉ trong cùng lần chạy, dùng sau khi gọi tươi
+feature/prepaid/months, khóa gồm packageId feature + giá trả góp
++ tuple(% trả trước) + tuple(kỳ hạn) hiện tại. Zip chép đè không
+chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
+
+## Cập nhật 31/12/2026 18:33 — báo giá/hình ảnh, so sánh, thay đổi, GitHub
+- `index.html`: thẻ báo giá (copy Zalo, xuất PNG canvas 1080x1350, copy hình, in), bảng so sánh top-3 đối tác cùng kỳ hạn/trả trước gần nhất, cảnh báo dữ liệu cũ theo mốc 07:30/15:00, tồn kho theo API (không bịa tồn theo shop), thẻ thay đổi từ `data.changes`, vừa xem/hay tra + giá/ghi chú shop (localStorage), đăng ký `sw.js` khi http(s).
+- `sync.py`: `compute_changes()` so giá/gói (partner+months+downPercent+interest) với lần trước, ghi `data.changes` + `thay-doi-gan-nhat.md`; sau đồng bộ tự gọi `day-len-github.py --auto` nếu có `github-config.json`.
+- `day-len-github.py/.bat`: clone/pull repo `lebangdinh/tinhtracham` vào `github-repo/`, copy whitelist file tool+data, commit/push; `--setup` bật autoPush. Cần anh tạo repo Public + cài Git + đăng nhập 1 lần; bật Pages main/root để có link nhân viên.
+- `sw.js` + `manifest.webmanifest`: offline bản gần nhất trên GitHub Pages/localhost. Workflow GitHub chỉ kiểm tra file, không tự quét (IP nước ngoài bị chặn).
+
+## Nén dữ liệu GitHub (31/12/2026 18:44, sửa lỗi 445 MB)
+- `webdata.py`: `build_web_data()` tạo bản v2 rút gọn — products dạng
+  mảng gọn, `pkgSets`/`promoSets`/`partners` dùng chung, bỏ trường
+  thừa (installment.raw, packageName, companyId, brand/category...).
+  `write_web_files()` ghi `data-web.json` + `data.js` (nhúng
+  window.TOOL_DATA); `ensure_web_files()` tái dùng bản rút gọn nếu mới
+  hơn data.json, chưa có thì nén từ data.json sẵn có (không quét lại).
+- `sync.py:write_data()` ghi data.json đầy đủ (máy shop) + bản rút gọn.
+- `index.html:expandData()` mở rộng v2 thành cấu trúc cũ, vẫn đọc bản
+  đầy đủ cũ; dự phòng fetch data-web.json trước data.json. `sw.js`
+  cache data.js/data-web.json (v2). `server.py` phục vụ data-web.json.
+- `day-len-github.py`: nén trước khi đẩy, whitelist bỏ data.json thêm
+  data-web.json/webdata.py, xóa data.json khỏi bản clone, ghi
+  .gitignore, chặn file >95 MB; repo remote còn trống mà clone cũ có
+  commit file lớn bị từ chối thì tải lại clone sạch (chỉ github-repo/);
+  xóa clone cũ có xử lý file .git chỉ đọc trên Windows (WinError 5),
+  không xóa được thì đổi tên github-repo-cu-<thời gian> rồi clone sạch.

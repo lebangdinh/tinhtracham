@@ -1,0 +1,5 @@
+data.json
+device-id.txt
+*.log
+test-*.json
+probe-*.json

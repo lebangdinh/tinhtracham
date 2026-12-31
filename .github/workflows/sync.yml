@@ -1,0 +1,15 @@
+name: Tool tra gop (may shop quet, GitHub chi chua data)
+# Luu y: may chu GitHub o nuoc ngoai bi 3 web chan, KHONG tu quet duoc.
+# May shop quet 07:30/15:00 roi day data len repo tinhtracham.
+# Workflow nay chi de kiem tra file con nguyen ven khi can.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiem tra file tool
+        run: ls -la index.html data.js data-web.json && python3 -m py_compile sync.py webdata.py server.py day-len-github.py
