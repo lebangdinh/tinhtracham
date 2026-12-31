@@ -113,6 +113,17 @@ summary{cursor:pointer;color:var(--blue);font-weight:750;padding:8px 0}
 .fold[open]{padding-bottom:12px}
 .fold>summary .fold-hint{color:var(--muted);font-weight:600;font-size:15px}
 #quoteFold{margin:10px 0 14px}
+/* Thẻ chi tiết sản phẩm thu gọn (31/12/2026 20:30): chỉ tên + giá +
+   1 dòng "Thông tin thêm" gấp mặc định; dòng phụ trong fold giãn vừa. */
+#detail{padding-top:18px;padding-bottom:18px}
+#detail h2{margin-bottom:2px}
+/* Dòng sản phẩm đang tính trong thẻ tùy chọn (thẻ chi tiết đã đưa
+   xuống dưới): 1 dòng nhỏ cắt gọn, đủ để không nhầm máy khi chỉnh
+   trả trước/kỳ hạn, không chiếm màn hình đầu như thẻ mẫu cũ. */
+#curLine{margin:2px 0 10px;font-size:16px;line-height:1.5;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#curLine .cur-price{color:var(--red);font-weight:800}
+#infoFold{margin-top:10px}
+#infoFold>p{margin:10px 0;line-height:1.6}
 .sync-box{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #syncBtn{border:0;border-radius:999px;padding:13px 24px;font-family:inherit;font-size:18px;font-weight:850;cursor:pointer;color:#3a2b00;background:linear-gradient(120deg,#ffd60a,#ffb800);box-shadow:0 8px 20px rgba(0,0,0,.22);transition:.15s}
 #syncBtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 24px rgba(0,0,0,.26)}
@@ -154,6 +165,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
  .dataInfo .time{font-size:18px}
  main{padding:12px 10px 28px}
  .card{padding:17px 15px;border-radius:19px;margin:12px 0}
+ #detail{padding:15px}
  h2{font-size:24px}
  .price{font-size:32px}
  .controls{grid-template-columns:1fr}
@@ -182,9 +194,14 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 <p class="hint">Ví dụ: ip18pm, iphone 18 pro max, ss s26, s25 ultra...</p>
 <div id="quickBox"></div><div id="sugg" class="sugg"></div>
 </div>
-<div class="card" id="changesCard" hidden></div><div class="card" id="detail"></div>
-<div class="card">
+<!-- Bố cục (anh chốt 31/12/2026 20:30): vừa mở trang thấy ngay tìm
+     sản phẩm + tùy chọn trả góp; thẻ chi tiết sản phẩm (dữ liệu mẫu
+     lúc mới mở) đưa xuống dưới phần tùy chọn, ngay trên báo giá, và
+     đã thu gọn chỉ tên + giá + 1 dòng "Thông tin thêm" gấp mặc định,
+     không chiếm màn hình đầu nữa. -->
+<div class="card" id="optionsCard">
 <h3>Tùy chọn trả góp</h3>
+<div id="curLine" class="muted"></div>
 <div class="controls">
 <div class="field"><label for="pct">Trả trước (%)</label><div class="range-row"><input type="range" id="pct" min="0" max="90" step="1" value="20" oninput="syncPct(this.value)"><b id="pctv">20%</b></div></div>
 <div class="field"><label for="down">Số tiền trả trước (đ)</label><input id="down" type="text" inputmode="numeric" oninput="downInput(this)"><span id="downPct" class="muted"></span></div>
@@ -197,6 +214,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 <p class="note">* Giá, khuyến mại và gói trả góp lấy từ web khi đồng bộ. Anh/chị xác nhận lại giá và tồn kho tại cửa hàng trước khi chốt với khách nhé.</p>
 <h4>So sánh gói tốt nhất (cùng kỳ hạn, theo số tiền trả trước đang nhập)</h4><div id="compareBox"></div>
 </div>
+<div class="card" id="changesCard" hidden></div><div class="card" id="detail"></div>
 <div class="card" id="quoteCard">
 <h3>Báo giá gửi khách / room</h3>
 <details class="fold" id="quoteFold"><summary>👀 Hiện mẫu báo giá <span class="fold-hint">(xem trước, sửa nội dung, sửa số điện thoại, chèn ảnh sản phẩm)</span></summary>
@@ -464,7 +482,11 @@ function search(v){const q=norm(v).replace(/\s+/g,' ').trim();const box=document
  box.innerHTML=rows.slice(0,100).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${(p._basePrice||p.price).toLocaleString('vi-VN')}đ</div></div>`).join('')
   +(rows.length>100?`<div class="more">Còn ${(rows.length-100).toLocaleString('vi-VN')} phiên bản nữa, anh gõ thêm tên/cấu hình để lọc nhé.</div>`:'')
   ||'<div class="empty">Không thấy sản phẩm, thử gõ ngắn hơn ạ</div>'}
-function pick(idx){cur=DATA[idx]||DATA[0];cur.price=cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick()}
+function pick(idx){cur=DATA[idx]||DATA[0];cur.price=cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick();
+ // Chọn xong cuộn ngay tới tùy chọn trả góp (thẻ chi tiết đã đưa
+ // xuống dưới, không còn là điểm dừng đầu tiên như trước).
+ const oc=document.getElementById('optionsCard');
+ if(oc&&typeof oc.scrollIntoView==='function')oc.scrollIntoView({behavior:'smooth',block:'start'})}
 function fmtEl(el){const n=+(el.value.replace(/[^0-9]/g,''))||0;el.value=n?n.toLocaleString('vi-VN'):'';return n}
 function editPrice(el){cur.price=fmtEl(el);detail();syncPct(document.getElementById('pct').value)}
 function packageScore(x,price,basePrice){
@@ -580,15 +602,36 @@ function promoHtml(){
   +'</details>';
 }
 function detail(resetFolds){
+ // Thẻ chi tiết thu gọn (anh chốt 31/12/2026 20:30, gửi ảnh Apple
+ // Watch SE 3: "Anh thấy vẫn có mẫu nè"): chỉ hiện tên + giá ngay,
+ // mọi dòng phụ (nguồn, đã gộp biến thể/mã, giá màu khác, khuyến mại,
+ // web ghi trả chậm, đối tác, danh sách gói, trả trước tối thiểu, tồn
+ // kho, giá/ghi chú shop, xem nguồn) gói vào 1 dòng "Thông tin thêm"
+ // gấp mặc định, bấm mới hiện. Summary vẫn báo số ưu đãi / giá shop
+ // đã lưu để nhân viên biết mà không cần mở.
  const keep=id=>!resetFolds&&!!(document.getElementById(id)||{}).open;
  const promoWasOpen=keep('promoFold'),promoMoreWasOpen=keep('promoMore'),
   packagesWasOpen=keep('packagesFold'),allPackagesWasOpen=keep('allPackages'),
   storeWasOpen=keep('storeFold');
+ // Mục con đang mở thì mục "Thông tin thêm" chứa nó cũng phải mở,
+ // không thì sửa giá xong nội dung đang xem biến mất sau lớp gấp.
+ const infoWasOpen=keep('infoFold')||promoWasOpen||packagesWasOpen||storeWasOpen;
  const pe=document.getElementById('priceEdit');
  if(document.activeElement!==pe)pe.value=cur.price.toLocaleString('vi-VN');
+ const curLine=document.getElementById('curLine');
+ if(curLine){curLine.innerHTML='📌 '+esc(cur.name)+' — <span class="cur-price">'+cur.price.toLocaleString('vi-VN')+'đ</span>';curLine.title=cur.name}
  const best=bestPackages(cur.packages,cur.price,cur._basePrice);
  const codes=(cur._variantCodes||[]).slice(0,8).join(', ')+((cur._variantCodes||[]).length>8?', …':'');
- document.getElementById('detail').innerHTML=`<h2>${esc(cur.name)}</h2><div class="price">${cur.price.toLocaleString('vi-VN')}đ</div><div class="muted">Nguồn: ${esc(cur.source)}</div>`
+ const promoCount=cleanPromos(cur.promo).length;
+ const sn=getStoreNote(cur)||{};
+ const infoHint=[promoCount?'🎁 '+promoCount+' ưu đãi':'',
+  sn.price?'giá shop đã lưu '+Number(sn.price).toLocaleString('vi-VN')+'đ':'']
+  .filter(Boolean).join(' • ');
+ document.getElementById('detail').innerHTML=`<h2>${esc(cur.name)}</h2><div class="price">${cur.price.toLocaleString('vi-VN')}đ</div>`
+ +'<details class="fold" id="infoFold"><summary>ℹ️ Thông tin thêm'
+ +(infoHint?' ('+esc(infoHint)+')':'')
+ +' <span class="fold-hint">— bấm để hiện</span></summary>'
+ +`<div class="muted" style="margin-top:10px">Nguồn: ${esc(cur.source)}</div>`
  +`${cur._variantCount>1?`<p class="muted">Đã gộp ${cur._variantCount} màu/biến thể cùng cấu hình và giá thành 1 dòng đại diện${codes?' (mã biến thể: '+esc(codes)+')':''}.</p>`:''}`
  +`${cur._otherPrices&&cur._otherPrices.length?`<p>Cấu hình này còn mức giá ${cur._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} ở màu/biến thể khác; tool giữ dòng riêng theo từng giá.</p>`:''}`
  +promoHtml()
@@ -597,8 +640,10 @@ function detail(resetFolds){
  +`${best.length?'<details class="fold" id="packagesFold"><summary>📦 Gói đại diện theo đối tác ('+best.length+' gói) + tất cả '+(cur.packages||[]).length+' gói trả góp <span class="fold-hint">— bấm để hiện</span></summary><h4>Gói đại diện tốt nhất theo đối tác ('+best.length+' gói)</h4><p class="muted">Tiêu chí chọn: ưu tiên lãi thấp nhất (0% trước), chênh lệch/tổng trả thấp, tiền mỗi tháng thấp, kỳ hạn dài và trả trước thấp.</p><ul>'+best.map(packageLine).join('')+'</ul><details id="allPackages"><summary>Xem tất cả '+(cur.packages||[]).length+' gói trả góp trên web</summary><ul>'+[...(cur.packages||[])].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0)).map(packageLine).join('')+'</ul></details></details>':''}`
  +`${cur.downPaymentPercent!=null?'<p>Trả trước tối thiểu: <b>'+esc(cur.downPaymentPercent)+'%</b></p>':''}`
  +stockHtml()+storeNoteHtml()
- +`${cur.url?'<p><a href="'+esc(cur.url)+'" target="_blank" rel="noopener">Xem nguồn trên web</a></p>':''}`;
+ +`${cur.url?'<p><a href="'+esc(cur.url)+'" target="_blank" rel="noopener">Xem nguồn trên web</a></p>':''}`
+ +'</details>';
  const reopen=(id,was)=>{const el=document.getElementById(id);if(el&&was)el.open=true};
+ reopen('infoFold',infoWasOpen);
  reopen('promoFold',promoWasOpen);reopen('promoMore',promoMoreWasOpen);
  reopen('packagesFold',packagesWasOpen);reopen('allPackages',allPackagesWasOpen);
  reopen('storeFold',storeWasOpen);

@@ -281,3 +281,27 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
   lần tra. Rỗng cả hai thì `quickBox` trống. `pick()` gọi lại
   `renderQuick()` nên chọn xong lịch sử tự gấp gọn.
 - `sw.js` cache v12. Zip chép đè không chứa dữ liệu, không quét lại.
+
+## Thu gọn thẻ chi tiết + đưa xuống dưới tùy chọn (31/12/2026 20:30)
+- Anh gửi ảnh thẻ Apple Watch SE 3 GPS + Cellular 40mm 8.190.000đ:
+  "Anh thấy vẫn có mẫu nè", làm rõ: vừa mở trang đã thấy data mẫu
+  này, trong khi phần tùy chọn trả góp ở dưới lại không được đưa lên.
+- Bố cục mới trong `index.html`: tìm sản phẩm → **tùy chọn trả góp**
+  (`#optionsCard`: trả trước, giá sửa được, phí thu hộ, kỳ hạn, thẻ
+  gói đối tác, so sánh) → thẻ thay đổi đồng bộ + thẻ chi tiết sản
+  phẩm → báo giá. Mở trang thấy ngay mục cần dùng; chọn sản phẩm
+  xong `pick()` cuộn mượt tới `#optionsCard`.
+- Thẻ chi tiết thu gọn: chỉ hiện **tên + giá** và 1 dòng
+  **ℹ️ Thông tin thêm (🎁 N ưu đãi) — bấm để hiện** (`#infoFold`, gấp
+  mặc định). Mọi dòng phụ gói vào trong: nguồn, đã gộp màu/biến thể
+  + mã, giá màu khác, khuyến mại (3 nổi bật + xem thêm), web ghi trả
+  chậm 0%, đối tác, gói đại diện + tất cả gói, trả trước tối thiểu,
+  tồn kho, giá/ghi chú shop, xem nguồn trên web. Summary báo số ưu
+  đãi và giá shop đã lưu (nếu có) để khỏi phải mở. Sửa giá giữ trạng
+  thái mở của các fold (mục con đang mở thì `#infoFold` mở theo),
+  chọn sản phẩm khác gấp lại như ban đầu.
+- Đầu thẻ tùy chọn thêm 1 dòng nhỏ `#curLine` "📌 tên máy — giá"
+  (cắt gọn 1 dòng, tên đầy đủ ở `title`, cập nhật trong `detail()`)
+  để nhân viên không nhầm máy khi chỉnh trả trước/kỳ hạn, vì thẻ
+  chi tiết đã xuống dưới.
+- `sw.js` cache v13. Zip chép đè không chứa dữ liệu, không quét lại.

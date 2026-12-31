@@ -245,3 +245,23 @@ dặn "Cái lịch sử này thu nhỏ lại e":
 - Chưa có lịch sử thì không hiện gì. `sw.js` tăng cache v12.
 
 **Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 20:30 — mở trang thấy ngay tùy chọn trả góp
+Anh gửi ảnh thẻ sản phẩm Apple Watch SE 3 và nói "Anh thấy vẫn có mẫu
+nè": vừa mở trang đã thấy thẻ chi tiết (data mẫu) chiếm màn hình đầu,
+trong khi phần tùy chọn trả góp ở dưới lại không được đưa lên.
+
+- **Bố cục mới:** tìm sản phẩm → **tùy chọn trả góp** (trả trước, giá,
+  phí thu hộ, kỳ hạn, thẻ gói từng đối tác, so sánh) → thẻ chi tiết
+  sản phẩm → báo giá gửi khách. Vừa mở trang là thấy ngay mục cần
+  dùng; chọn sản phẩm xong trang tự cuộn tới phần tùy chọn.
+- **Thẻ chi tiết thu gọn và đưa xuống dưới:** chỉ còn **tên + giá** và
+  1 dòng **ℹ️ Thông tin thêm — bấm để hiện**. Bấm vào mới thấy nguồn,
+  số màu/biến thể đã gộp, khuyến mại, đối tác trả góp, trả trước tối
+  thiểu, tồn kho, giá/ghi chú tại cửa hàng và link xem nguồn. Dòng
+  tóm tắt vẫn báo số ưu đãi (vd "🎁 1 ưu đãi") để anh biết mà không
+  cần mở.
+- Đầu phần tùy chọn có 1 dòng nhỏ ghi sản phẩm đang tính kèm giá, để
+  không nhầm máy khi chỉnh trả trước/kỳ hạn.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
