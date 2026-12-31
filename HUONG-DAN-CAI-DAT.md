@@ -265,3 +265,33 @@ trong khi phần tùy chọn trả góp ở dưới lại không được đưa 
   không nhầm máy khi chỉnh trả trước/kỳ hạn.
 
 **Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 20:37–20:39 — đủ bản bộ nhớ, đầy đủ chi tiết mỗi ngày
+Anh thấy Samsung Galaxy A57 trên web có 3 bản 8GB/128GB, 8GB/256GB,
+12GB/256GB mà tool chỉ hiện 1 bản, và nhấn mạnh hàng ngày lấy data
+phải đầy đủ chi tiết:
+
+- **Nguyên nhân:** lần quét trước khâu lấy biến thể của mẫu này bị
+  rỗng nên tool chỉ giữ 1 bản đại diện; các mẫu khác như A56, S26
+  Ultra vẫn đủ mọi bản bộ nhớ.
+- **Đã sửa khâu đồng bộ:** thử đủ cách lấy biến thể và thử lại khi
+  thiếu, lần theo bản bộ nhớ khác, không bỏ sót dòng nào danh mục đã
+  liệt kê, quét danh mục tới hết trang, gói trả góp lỗi/rỗng thử lại
+  bằng biến thể khác. Giá, khuyến mại, gói tươi, ảnh sản phẩm lấy
+  cùng lúc như cũ.
+- **Kiểm tra đầy đủ mỗi lần đồng bộ 07:30/15:00:** log và file
+  `kiem-tra-du-lieu.md` ghi rõ tổng biến thể, số có giá/khuyến mại/
+  gói/ảnh theo từng web và ví dụ còn thiếu. Nếu bản quét mới hụt hẳn
+  so với bản đang dùng, tool **giữ nguyên dữ liệu cũ** cho nhân viên
+  và tự thử lại sau 15 phút, không ghi đè bằng dữ liệu thiếu.
+- **Hiển thị:** trong tùy chọn trả góp có hàng **Phiên bản bộ nhớ**
+  liệt kê đủ các bản kèm giá, bấm là chuyển bản; tìm kiếm mỗi bản
+  một dòng đại diện.
+
+**Anh cập nhật:** giải nén zip, chép đè vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi **bấm đúp `chay-dong-bo.bat` đồng bộ lại 1 lần**
+(hoặc chờ lịch 07:30/15:00) để lấy đủ bản bộ nhớ còn thiếu, xong bấm
+đúp **`day-len-github.bat`** đẩy lên GitHub. Chờ khoảng 1 phút, mở
+https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần
+— tìm Samsung A57 sẽ thấy đủ 3 bản bộ nhớ.

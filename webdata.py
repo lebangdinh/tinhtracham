@@ -176,6 +176,7 @@ def build_web_data(data):
 
     return {"v": 2, "updatedAt": data.get("updatedAt"),
             "sources": sources, "changes": data.get("changes"),
+            "completeness": data.get("completeness"),
             "partners": partners, "promoSets": promo_sets, "imageSets": image_sets,
             "pkgSets": pkg_sets, "products": products}
 

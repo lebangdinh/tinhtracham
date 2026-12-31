@@ -305,3 +305,50 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
   để nhân viên không nhầm máy khi chỉnh trả trước/kỳ hạn, vì thẻ
   chi tiết đã xuống dưới.
 - `sw.js` cache v13. Zip chép đè không chứa dữ liệu, không quét lại.
+
+## Đủ bản bộ nhớ + đầy đủ chi tiết mỗi ngày (31/12/2026 20:37–20:39)
+- Anh gửi ảnh Samsung Galaxy A57: web có 8GB/128GB, 8GB/256GB,
+  12GB/256GB nhưng tool chỉ thấy 12GB/256GB Tím; nhấn mạnh hàng ngày
+  lấy data phải đầy đủ chi tiết. Kiểm tra dữ liệu live
+  `data-web.json`: đúng 1 dòng A57 (cả màu khác cũng thiếu) trong khi
+  A56/S26 Ultra đủ mọi bản -> khâu mở rộng biến thể của mẫu này rỗng
+  và giữ bản đại diện danh mục. Nguyên nhân trong code cũ:
+  `fetch_popup()` dừng ngay khi lượt gọi đầu trả filter/lstFilter dù
+  boxBuys rỗng, không thử cách gọi sellerId=0; `expand_variants()`
+  bỏ mọi dòng danh mục không phải đại diện modelCode; quét danh mục
+  dừng sớm sau 2 trang không có hàng mua được; gói lỗi/rỗng không
+  thử lại; bản quét hụt vẫn ghi đè dữ liệu tốt.
+- `sync.py`: `fetch_popup(site, model, code)` thử đủ cách gọi
+  (thường, sellerId=0, kèm productCode), giữ bản nhiều boxBuys nhất,
+  chỉ dừng sớm khi đủ mã biến thể filter liệt kê.
+  `expand_variants()` thử lại tối đa 3 lượt khi rỗng/thiếu mã, lần
+  theo modelCode bản bộ nhớ khác trong lstUrlMapProductCode/boxBuys,
+  giữ thêm dòng danh mục GetPopup không trả, ghi lỗi
+  `variant-missing`/`variant-popup-empty` kèm tên/mã thiếu.
+  `scan_site()` quét tới hết trang thật (trần 100 trang/danh mục,
+  chạm trần ghi lỗi), trang lỗi thử lại rồi bỏ trang đó quét tiếp,
+  không dừng sớm vì trang không canBuy. `enrich_installment()` thử
+  lại nhóm gói lỗi/rỗng bằng biến thể đại diện khác, vẫn chỉ gói tươi.
+- Kiểm tra đầy đủ sau mỗi lần đồng bộ: `completeness_stats()` đếm
+  tổng biến thể + có giá/khuyến mại/gói tươi/ảnh theo từng web, lỗi
+  theo khâu, ví dụ còn thiếu; in ra log, ghi `kiem-tra-du-lieu.md`,
+  lưu vào `data.json`/`data-web.json` mục `completeness`. Chốt chặn
+  `partial_scan_reason()`: bản quét full hụt >15% tổng hoặc 1 web
+  hụt >40% so với bản đang dùng thì KHÔNG ghi đè, giữ bản cũ, trả
+  mã lỗi để lịch 07:30/15:00 tự thử lại sau 15 phút (tối đa 2 lần);
+  muốn ghi đè bất chấp: `python sync.py --force`.
+- `index.html`: hàng **Phiên bản bộ nhớ (N bản)** ngay trong tùy
+  chọn trả góp (`#versionBox`, `siblingVersions()`/`renderVersions()`):
+  mỗi bản bộ nhớ 1 nút kèm giá, bấm chuyển bản; tìm kiếm vẫn mỗi bản
+  1 dòng đại diện (gộp màu cùng giá). Thêm màu "xanh dương nhạt" vào
+  nhận diện cấu hình. `sw.js` cache v14.
+- Kiểm tra: mô phỏng Python 7 ca (popup filter-only rồi đủ boxBuys,
+  giữ dòng danh mục thiếu, popup rỗng ghi lỗi, lần model bộ nhớ khác,
+  completeness + chốt chặn, phân trang không dừng sớm/trang lỗi bỏ
+  qua, gói thử lại) đều đạt; JS mô phỏng A57 3 bản x màu: gộp đúng
+  3 dòng, hàng phiên bản đủ 8GB/128GB + 8GB/256GB + 12GB/256GB kèm
+  giá, tìm "samsung a57" ra 3 dòng, mẫu 1 bản ẩn hàng phiên bản.
+  Chưa kiểm chứng live bản mới.
+- **Cần đồng bộ lại 1 lần** (bấm đúp `chay-dong-bo.bat` hoặc chờ lịch
+  07:30/15:00) để dữ liệu có đủ bản bộ nhớ còn thiếu; chép đè zip
+  giữ nguyên dữ liệu cũ, không tự thêm bản thiếu nếu chưa quét lại.

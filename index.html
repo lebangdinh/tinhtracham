@@ -122,6 +122,17 @@ summary{cursor:pointer;color:var(--blue);font-weight:750;padding:8px 0}
    trả trước/kỳ hạn, không chiếm màn hình đầu như thẻ mẫu cũ. */
 #curLine{margin:2px 0 10px;font-size:16px;line-height:1.5;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #curLine .cur-price{color:var(--red);font-weight:800}
+/* Hàng chọn phiên bản bộ nhớ (anh báo 31/12/2026 20:37: A57 không thấy
+   bản 8GB/128GB, 8GB/256GB như web): mỗi bản bộ nhớ 1 nút kèm giá,
+   ngay dưới dòng sản phẩm đang tính, bấm là chuyển bản. */
+#versionBox{margin:0 0 14px}
+#versionBox:empty{display:none}
+.version-label{font-size:15.5px;font-weight:750;color:var(--muted);margin-bottom:7px}
+.version-row{display:flex;flex-wrap:wrap;gap:8px}
+.version-btn{border:2px solid var(--line);background:#f4f9ff;color:var(--ink);padding:8px 14px;border-radius:999px;font-family:inherit;font-size:16px;line-height:1.4;font-weight:750;cursor:pointer;transition:.12s}
+.version-btn:hover{border-color:#9cc8ff;background:#eaf4ff}
+.version-btn.active{background:linear-gradient(120deg,#0066ff,#00a99d);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(0,102,255,.30);cursor:default}
+.version-btn .version-price{font-weight:800}
 #infoFold{margin-top:10px}
 #infoFold>p{margin:10px 0;line-height:1.6}
 .sync-box{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
@@ -202,6 +213,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 <div class="card" id="optionsCard">
 <h3>Tùy chọn trả góp</h3>
 <div id="curLine" class="muted"></div>
+<div id="versionBox"></div>
 <div class="controls">
 <div class="field"><label for="pct">Trả trước (%)</label><div class="range-row"><input type="range" id="pct" min="0" max="90" step="1" value="20" oninput="syncPct(this.value)"><b id="pctv">20%</b></div></div>
 <div class="field"><label for="down">Số tiền trả trước (đ)</label><input id="down" type="text" inputmode="numeric" oninput="downInput(this)"><span id="downPct" class="muted"></span></div>
@@ -347,7 +359,7 @@ function cleanQuoteText(text){
 }
 // Màu sắc (đã bỏ dấu) chỉ dùng để nhận diện cùng một cấu hình khi gộp hiển thị.
 // Dữ liệu gốc vẫn giữ nguyên từng màu; màu khác giá vẫn tách dòng riêng theo giá.
-const COLOR_PHRASES=['natural titanium','desert titanium','black titanium','white titanium','blue titanium','phantom black','phantom white','phantom silver','phantom gray','phantom grey','sierra blue','alpine green','deep purple','space black','space gray','space grey','product red','xanh duong','xanh la','xanh navy','xanh den','xanh mint','xanh reu','xanh olive','do burgundy','vang dong','vang chanh','hong phan','tim khoi','xam khoi','den titan','trang titan','xam titan','xanh titan','titan tu nhien','burgundy','lavender','graphite','charcoal','champagne','starlight','midnight','phantom','titanium','titan','silver','black','white','cream','beige','coral','navy','teal','bronze','copper','violet','indigo','turquoise','emerald','sapphire','khaki','olive','maroon','ivory','pearl','rose','mint','gold','blue','pink','purple','gray','grey','green','orange','yellow','brown','aqua','cyan','lime','ruby','amber','sand','stone','clay','mocha','den','trang','xanh','do','vang','hong','tim','xam','bac','nau','kem','cam','be','mau'].sort((a,b)=>b.length-a.length);
+const COLOR_PHRASES=['natural titanium','desert titanium','black titanium','white titanium','blue titanium','phantom black','phantom white','phantom silver','phantom gray','phantom grey','sierra blue','alpine green','deep purple','space black','space gray','space grey','product red','xanh duong nhat','xanh duong','xanh la','xanh navy','xanh den','xanh mint','xanh reu','xanh olive','do burgundy','vang dong','vang chanh','hong phan','tim khoi','xam khoi','den titan','trang titan','xam titan','xanh titan','titan tu nhien','burgundy','lavender','graphite','charcoal','champagne','starlight','midnight','phantom','titanium','titan','silver','black','white','cream','beige','coral','navy','teal','bronze','copper','violet','indigo','turquoise','emerald','sapphire','khaki','olive','maroon','ivory','pearl','rose','mint','gold','blue','pink','purple','gray','grey','green','orange','yellow','brown','aqua','cyan','lime','ruby','amber','sand','stone','clay','mocha','den','trang','xanh','do','vang','hong','tim','xam','bac','nau','kem','cam','be','mau'].sort((a,b)=>b.length-a.length);
 const COLOR_RE=new RegExp('\\b(?:'+COLOR_PHRASES.map(c=>c.replace(/ /g,'\\s+')).join('|')+')\\b','g');
 const _configKeyCache=new Map();
 function configKey(p){
@@ -356,6 +368,50 @@ function configKey(p){
  let x=norm(name).replace(/\s+/g,' ').trim().replace(COLOR_RE,' ').replace(/\s+/g,' ').trim();
  x=x.replace(/^(dien thoai|may tinh bang|dong ho thong minh|tivi|tu lanh|may giat|may lanh|may say quan ao|may loc nuoc|may nuoc nong|tu dong|robot hut bui)\s+/,'');
  _configKeyCache.set(name,x);return x;
+}
+// Phiên bản bộ nhớ cùng một mẫu (anh báo 31/12/2026 20:37: web A57 có
+// 8GB/128GB, 8GB/256GB, 12GB/256GB mà tool chỉ thấy 1 bản). Mỗi bản
+// bộ nhớ là 1 dòng đại diện riêng trong tìm kiếm (gộp màu cùng giá),
+// đồng thời hiện hàng nút chọn phiên bản ngay trong tùy chọn trả góp
+// để nhân viên thấy đủ các bản mà không phải tìm lại.
+function specLabel(p){
+ const m=String(p.name||'').match(/\d+\s*GB\s*\/\s*\d+\s*(?:GB|TB)|\d+\s*(?:GB|TB)\b/i);
+ return m?m[0].replace(/\s+/g,'').toUpperCase():'';
+}
+function familyKey(p){
+ // _configKey đã qua norm() nên "12GB/256GB" thành "12gb 256gb".
+ return String(p._configKey||configKey(p))
+  .replace(/\b\d+\s*gb\s+\d+\s*(?:gb|tb)\b/g,' ')
+  .replace(/\b(?:32|64|128|256|512)\s*gb\b/g,' ')
+  .replace(/\b\d+\s*tb\b/g,' ')
+  .replace(/\s+/g,' ').trim();
+}
+function siblingVersions(){
+ const fam=familyKey(cur);
+ if(!fam)return[];
+ const rows=DATA.map((p,idx)=>({p,idx}))
+  .filter(({p})=>(p.source||'')===(cur.source||'')&&familyKey(p)===fam);
+ // Chỉ hiện khi thật sự có từ 2 bản bộ nhớ khác nhau (hoặc cùng bản
+ // nhưng khác giá theo màu); mẫu 1 bản duy nhất thì không hiện gì.
+ const specs=new Set(rows.map(({p})=>specLabel(p)).filter(Boolean));
+ if(rows.length<2||specs.size<2&&new Set(rows.map(({p})=>p._basePrice||p.price)).size<2)return[];
+ return rows.sort((a,b)=>((a.p._basePrice||a.p.price)-(b.p._basePrice||b.p.price))
+  ||a.p.name.localeCompare(b.p.name));
+}
+function renderVersions(){
+ const box=document.getElementById('versionBox');
+ if(!box)return;
+ const rows=siblingVersions();
+ if(!rows.length){box.innerHTML='';return}
+ box.innerHTML='<div class="version-label">Phiên bản bộ nhớ ('+rows.length+' bản):</div>'
+  +'<div class="version-row">'+rows.map(({p,idx})=>{
+   const active=p===cur;
+   const label=specLabel(p)||p.name;
+   return '<button type="button" class="version-btn'+(active?' active':'')+'"'
+    +(active?' disabled':' onclick="pick('+idx+')"')
+    +' title="'+esc(p.name)+'">'+esc(label)
+    +' — <span class="version-price">'+(p._basePrice||p.price).toLocaleString('vi-VN')+'đ</span></button>';
+  }).join('')+'</div>';
 }
 function displayNameFor(rows){
  const names=uniq(rows.map(p=>p.name));
@@ -620,6 +676,7 @@ function detail(resetFolds){
  if(document.activeElement!==pe)pe.value=cur.price.toLocaleString('vi-VN');
  const curLine=document.getElementById('curLine');
  if(curLine){curLine.innerHTML='📌 '+esc(cur.name)+' — <span class="cur-price">'+cur.price.toLocaleString('vi-VN')+'đ</span>';curLine.title=cur.name}
+ renderVersions();
  const best=bestPackages(cur.packages,cur.price,cur._basePrice);
  const codes=(cur._variantCodes||[]).slice(0,8).join(', ')+((cur._variantCodes||[]).length>8?', …':'');
  const promoCount=cleanPromos(cur.promo).length;

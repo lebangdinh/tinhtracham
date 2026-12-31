@@ -406,20 +406,66 @@ def box_to_product(box, detail, base, site):
     row.pop("packages", None)
     return row if row["price"] else None
 
-def fetch_popup(site, model):
+def fetch_popup(site, model, code=""):
     """GET /Product/GetPopup theo modelCode (JS trang chi tiết/giỏ hàng).
-    Trả (data, raw) để test ghi chẩn đoán khi rỗng."""
-    raw = None
-    for extra in ({}, {"sellerId": 0}):
+    Trả (data, raw) để test ghi chẩn đoán khi rỗng.
+
+    Anh báo 31/12/2026 20:37: Samsung Galaxy A57 chỉ có bản 12GB/256GB
+    trong tool, thiếu 8GB/128GB + 8GB/256GB như web (kiểm tra dữ liệu
+    live: đúng 1 dòng A57, cả màu khác cũng không có -> khâu mở rộng
+    biến thể rỗng và giữ bản đại diện danh mục). Bản cũ dừng ngay khi
+    lượt gọi đầu trả filter/lstFilter dù boxBuys rỗng, không thử tiếp
+    cách gọi sellerId=0. Nay thử đủ các cách gọi, giữ bản nhiều
+    boxBuys nhất; chỉ dừng sớm khi boxBuys đã đủ mã biến thể mà
+    filter/lstUrlMapProductCode liệt kê."""
+    extras = [{}, {"sellerId": 0}]
+    if code:
+        extras.append({"sellerId": 0, "productCode": code})
+    best, best_raw, last_err = {}, None, None
+    for extra in extras:
         q = {"modelCode": model, "provinceId": PROVINCE, **extra}
         url = SITES[site]["api"] + "/Product/GetPopup?" + urllib.parse.urlencode(q)
-        raw = http_get_json_plain(url, site)
+        try:
+            raw = http_get_json_plain(url, site)
+        except Exception as e:
+            last_err = e
+            continue
         if isinstance(raw, tuple):  # phòng thủ: lỡ nhận (status, payload)
             raw = raw[1] if len(raw) > 1 else {}
         data = (raw or {}).get("data") or {} if isinstance(raw, dict) else {}
-        if data.get("boxBuys") or data.get("filter") or data.get("lstFilter"):
-            return data, raw
-    return ((raw or {}).get("data") or {} if isinstance(raw, dict) else {}), raw
+        if len(data.get("boxBuys") or []) > len(best.get("boxBuys") or []):
+            best, best_raw = data, raw
+        elif not best and data:
+            best, best_raw = data, raw
+        codes = variant_codes(best)
+        have = {str(b.get("productCode") or "")
+                for b in best.get("boxBuys") or [] if isinstance(b, dict)}
+        if best.get("boxBuys") and (not codes or set(codes) <= have):
+            break
+    if not best and last_err is not None:
+        raise last_err
+    return best, best_raw
+
+def popup_model_codes(detail, base_model):
+    """modelCode của các bản bộ nhớ khác mà GetPopup nhắc tới.
+
+    Một số mẫu web tách mỗi bản RAM/bộ nhớ thành model riêng (URL
+    ...-8gb-128gb / ...-12gb-256gb) và GetPopup của model này chỉ trả
+    màu của chính nó, model kia nằm trong lstUrlMapProductCode/boxBuys.
+    Chỉ lấy khóa modelCode/modelId rõ ràng, không lấy id của giá trị
+    filter (đó là mã lựa chọn, không phải model)."""
+    out = []
+    def add(v):
+        v = str(v or "").strip()
+        if v and v != str(base_model or "") and v not in out:
+            out.append(v)
+    for m in detail.get("lstUrlMapProductCode") or []:
+        if isinstance(m, dict):
+            add(m.get("modelCode")); add(m.get("modelId"))
+    for b in detail.get("boxBuys") or []:
+        if isinstance(b, dict):
+            add(b.get("modelCode"))
+    return out[:8]
 
 def expand_variants(products, errors, workers=16):
     """Mở rộng đủ biến thể dung lượng/màu như web cho từng mẫu qua
@@ -431,29 +477,54 @@ def expand_variants(products, errors, workers=16):
         k = (site, str(p.get("modelCode") or p["code"]))
         if k not in seen_model:
             seen_model.add(k); reps.append(p)
+    def collect(detail, base, site, rows_by_code, codes):
+        for c in variant_codes(detail):
+            if c not in codes:
+                codes.append(c)
+        for b in detail.get("boxBuys") or []:
+            if not isinstance(b, dict): continue
+            r = box_to_product(b, detail, base, site)
+            if r and r["code"] not in rows_by_code:
+                rows_by_code[r["code"]] = r
     def job(base):
         site = SITE_BY_SOURCE.get(base["source"], "tgdd")
-        try:
-            detail, _raw = fetch_popup(site, base.get("modelCode"))
-            codes = variant_codes(detail)
-            rows = []
-            for b in detail.get("boxBuys") or []:
-                if not isinstance(b, dict): continue
-                r = box_to_product(b, detail, base, site)
-                if r:
-                    r["variantCodes"] = codes; rows.append(r)
-            if rows:
-                return rows
-            if len(errors) < 200:
-                errors.append({"site": base["source"], "code": base["code"],
-                               "stage": "variant-popup-empty",
-                               "error": f"boxBuys={len(detail.get('boxBuys') or [])} codes={codes[:5]} keys={list(detail)[:10]}"})
-            return [base]
-        except Exception as e:
-            if len(errors) < 200:
-                errors.append({"site": base["source"], "code": base["code"],
-                               "stage": "variant-popup", "error": str(e)[:300]})
-            return [base]
+        rows_by_code, codes, detail, last_err = {}, [], {}, None
+        # Thử lại khi rỗng/thiếu mã biến thể (quét song song dễ bị web
+        # trả rỗng nhất thời); mỗi lượt gộp thêm, không mất dòng đã lấy.
+        for attempt in range(3):
+            try:
+                detail, _raw = fetch_popup(site, base.get("modelCode"),
+                                           base.get("code") or "")
+                collect(detail, base, site, rows_by_code, codes)
+                # Lần theo model của bản bộ nhớ khác nếu popup nhắc tới.
+                for other in popup_model_codes(detail, base.get("modelCode")):
+                    try:
+                        d2, _r2 = fetch_popup(site, other)
+                        collect(d2, base, site, rows_by_code, codes)
+                    except Exception:
+                        pass
+            except Exception as e:
+                last_err = e
+            if rows_by_code and (not codes or set(codes) <= set(rows_by_code)):
+                break
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+        rows = list(rows_by_code.values())
+        for r in rows:
+            r["variantCodes"] = codes
+        missing = [c for c in codes if c not in rows_by_code]
+        if rows and not missing:
+            return rows
+        if len(errors) < 2000:
+            errors.append({"site": base["source"], "code": base["code"],
+                           "name": base.get("name") or "",
+                           "stage": "variant-missing" if rows else "variant-popup-empty",
+                           "error": (f"lấy được {len(rows)}/{len(codes) or '?'} biến thể, "
+                                     f"thiếu mã {missing[:8]}"
+                                     + (f"; lỗi cuối: {last_err}" if last_err else "")
+                                     + f"; boxBuys={len(detail.get('boxBuys') or [])} "
+                                       f"keys={list(detail)[:10]}")[:500]})
+        return rows or [base]
     out, done = [], 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         for rows in ex.map(job, reps):
@@ -463,7 +534,16 @@ def expand_variants(products, errors, workers=16):
     uniq = {}
     for r in out:
         uniq.setdefault((r["source"], r["code"]), r)
-    print(f"Biến thể dung lượng/màu: {len(reps)} mẫu -> {len(uniq)} biến thể.")
+    # Không bỏ sót dòng danh mục: bản bộ nhớ nào danh mục đã liệt kê mà
+    # GetPopup không trả (rỗng/thiếu) thì giữ nguyên dòng danh mục đó,
+    # thay vì mất hẳn như trước (reps chỉ giữ 1 dòng mỗi modelCode).
+    kept = 0
+    for p in products:
+        k = (p["source"], p["code"])
+        if p["code"] and k not in uniq:
+            uniq[k] = p; kept += 1
+    print(f"Biến thể dung lượng/màu: {len(reps)} mẫu -> {len(uniq)} biến thể"
+          + (f" (giữ thêm {kept} dòng danh mục GetPopup không trả)." if kept else "."))
     return list(uniq.values())
 
 def scan_site(site, limit_cats=0, errors=None):
@@ -471,18 +551,32 @@ def scan_site(site, limit_cats=0, errors=None):
     cats = SITES[site]["cats"][:limit_cats] if limit_cats else SITES[site]["cats"]
     out = {}
     for cate in cats:
-        seen, empty_pages = set(), 0
-        for page in range(0, 40):
+        seen = set()
+        # Đầy đủ chi tiết mỗi ngày (anh nhấn mạnh 31/12/2026 20:39):
+        # quét tới khi hết trang thật (trang rỗng/trùng), KHÔNG dừng sớm
+        # vì vài trang không có hàng mua được — bản bộ nhớ/mẫu ở trang
+        # sau sẽ bị hụt. Trần 100 trang/danh mục chỉ để tránh vòng lặp
+        # vô hạn, chạm trần mà vẫn còn sản phẩm mới thì ghi lỗi rõ.
+        for page in range(0, 100):
             body = {"pageIndex": page, "pageSize": 100, "provinceId": PROVINCE,
                     "urlCate": cate, "cateId": "",
                     "filters": [{"filterId": 1, "filterTypeId": 6,
                                  "sortName": "FEATURED_PRODUCTS", "url": ""}]}
-            try:
-                j = http_json(api, body, site)
-            except Exception as e:
-                errors.append({"site": site, "cate": cate, "page": page, "error": str(e)})
-                print(f"  [{site}] {cate} trang {page}: lỗi {str(e)[:100]}", file=sys.stderr)
-                break
+            j = None
+            for attempt in range(2):
+                try:
+                    j = http_json(api, body, site)
+                    break
+                except Exception as e:
+                    if attempt == 0:
+                        time.sleep(3)
+                        continue
+                    errors.append({"site": site, "cate": cate, "page": page,
+                                   "stage": "category-page", "error": str(e)})
+                    print(f"  [{site}] {cate} trang {page}: lỗi {str(e)[:100]} "
+                          f"(bỏ trang này, quét tiếp trang sau)", file=sys.stderr)
+            if j is None:
+                continue
             prods = ((j or {}).get("data") or {}).get("products") or []
             fresh = 0
             for p in prods:
@@ -495,10 +589,10 @@ def scan_site(site, limit_cats=0, errors=None):
                     out[key] = row
             if not fresh:
                 break
-            empty_pages = empty_pages + 1 if not any(
-                (to_product(p, site) or {}).get("canBuy") for p in prods) else 0
-            if empty_pages >= 2:
-                break
+            if page == 99:
+                errors.append({"site": site, "cate": cate, "page": page,
+                               "stage": "category-page-cap",
+                               "error": "chạm trần 100 trang mà vẫn còn sản phẩm mới"})
             time.sleep(0.15)
         print(f"[{site}] {cate}: tổng {len(out)} sản phẩm", flush=True)
     return list(out.values())
@@ -901,8 +995,8 @@ def enrich_installment(products, errors, workers=8):
           f"({len(group_list)} mẫu, {shared} biến thể dùng chung gói tươi; "
           f"không dùng lại gói cũ)", flush=True)
     done = [0]
-    def job(group):
-        p = group[0]
+    def job(group, rep_index=0):
+        p = group[min(rep_index, len(group) - 1)]
         site = SITE_BY_SOURCE.get(p["source"], "tgdd")
         try:
             pkgs, _ = fetch_packages(site, p["code"], p.get("modelCode"),
@@ -912,20 +1006,39 @@ def enrich_installment(products, errors, workers=8):
             return group, pkgs, None
         except Exception as e:
             return group, [], str(e)[:300]
+    failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         for group, pkgs, err in ex.map(job, group_list):
             done[0] += len(group)
             if err or not pkgs:
-                for p in group:
-                    if len(errors) < 200:
-                        errors.append({"site": p["source"], "code": p["code"],
-                                       "stage": "installment",
-                                       "error": err or "web không trả gói đang chạy"})
+                failed.append((group, err))
             else:
                 for p in group:
                     _apply_packages(p, pkgs)
             if done[0] % 500 < len(group):
                 print(f"  trả góp chi tiết: {done[0]}/{len(todo)} sản phẩm", flush=True)
+    if failed:
+        # Lượt thử lại cho nhóm lỗi/rỗng (đầy đủ chi tiết mỗi ngày):
+        # đổi biến thể đại diện trong nhóm, vẫn chỉ nhận gói tươi.
+        print(f"  trả góp: thử lại {len(failed)} mẫu lỗi/rỗng...", flush=True)
+        time.sleep(3)
+        still = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            retries = [ex.submit(job, group, 1) for group, _err in failed]
+            for (group, _err), fut in zip(failed, retries):
+                _g, pkgs, err = fut.result()
+                if err or not pkgs:
+                    still.append((group, err))
+                else:
+                    for p in group:
+                        _apply_packages(p, pkgs)
+        for group, err in still:
+            for p in group:
+                if len(errors) < 2000:
+                    errors.append({"site": p["source"], "code": p["code"],
+                                   "name": p.get("name") or "",
+                                   "stage": "installment",
+                                   "error": err or "web không trả gói đang chạy (đã thử lại)"})
     got = sum(1 for p in todo if p.get("packages"))
     print(f"Gói trả góp chi tiết: {got}/{len(todo)} sản phẩm có gói đang chạy "
           f"từ API (lấy tươi theo {len(group_list)} mẫu, "
@@ -1093,6 +1206,82 @@ def write_change_report(changes, updated_at):
                                                encoding="utf-8")
 
 
+def completeness_stats(products, errors):
+    """Kiểm tra độ đầy đủ chi tiết sau mỗi lần đồng bộ (anh nhấn mạnh
+    31/12/2026 20:39: hàng ngày lấy data phải đầy đủ chi tiết).
+
+    Đếm theo từng web: tổng biến thể, có giá, có khuyến mại, có gói
+    trả góp tươi, có ảnh sản phẩm; kèm ví dụ sản phẩm còn thiếu để
+    nhìn log/báo cáo là biết hụt ở đâu, không phải đoán."""
+    by_source = {}
+    for p in products or []:
+        s = by_source.setdefault(p.get("source") or "?", {
+            "total": 0, "price": 0, "promo": 0, "packages": 0, "image": 0})
+        s["total"] += 1
+        if p.get("price"): s["price"] += 1
+        if p.get("promo"): s["promo"] += 1
+        if p.get("packages"): s["packages"] += 1
+        if p.get("image"): s["image"] += 1
+    def examples(pred, limit=20):
+        return [f"{p.get('name')} ({p.get('source')}, mã {p.get('code')})"
+                for p in products or [] if pred(p)][:limit]
+    stages = {}
+    for e in errors or []:
+        stages[e.get("stage") or "?"] = stages.get(e.get("stage") or "?", 0) + 1
+    return {
+        "total": len(products or []),
+        "bySource": by_source,
+        "withPrice": sum(1 for p in products or [] if p.get("price")),
+        "withPromo": sum(1 for p in products or [] if p.get("promo")),
+        "withPackages": sum(1 for p in products or [] if p.get("packages")),
+        "withImage": sum(1 for p in products or [] if p.get("image")),
+        "errorStages": stages,
+        "missingPackagesExamples": examples(lambda p: not p.get("packages")),
+        "missingImageExamples": examples(lambda p: not p.get("image")),
+        "missingPromoExamples": examples(lambda p: not p.get("promo")),
+    }
+
+def write_completeness_report(stats, updated_at, verdict):
+    lines = [f"# Kiểm tra đầy đủ dữ liệu — lần đồng bộ {updated_at}", "",
+             f"Kết luận: {verdict}", "",
+             f"- Tổng biến thể: {stats['total']}",
+             f"- Có giá: {stats['withPrice']}/{stats['total']}",
+             f"- Có khuyến mại: {stats['withPromo']}/{stats['total']}",
+             f"- Có gói trả góp tươi: {stats['withPackages']}/{stats['total']}",
+             f"- Có ảnh sản phẩm: {stats['withImage']}/{stats['total']}",
+             f"- Lỗi theo khâu: {stats['errorStages'] or 'không có'}", "",
+             "## Theo từng web"]
+    for src, s in sorted(stats["bySource"].items()):
+        lines.append(f"- {src}: {s['total']} biến thể, giá {s['price']}, "
+                     f"khuyến mại {s['promo']}, gói {s['packages']}, ảnh {s['image']}")
+    for title, key in (("Ví dụ chưa có gói trả góp", "missingPackagesExamples"),
+                       ("Ví dụ chưa có ảnh sản phẩm", "missingImageExamples"),
+                       ("Ví dụ chưa có khuyến mại", "missingPromoExamples")):
+        lines += ["", f"## {title}"] + [f"- {x}" for x in stats[key]]
+    (HERE / "kiem-tra-du-lieu.md").write_text("\n".join(lines) + "\n",
+                                              encoding="utf-8")
+
+def partial_scan_reason(old_products, new_products):
+    """Chốt chặn ghi đè: bản quét mới hụt hẳn so với bản đang dùng thì
+    giữ bản cũ (lịch tự thử lại sau 15 phút), không để nhân viên dùng
+    dữ liệu thiếu. Ngưỡng rộng để thay đổi danh mục thật không bị chặn:
+    tổng giảm >15% hoặc 1 web giảm >40% trong nửa ngày là bất thường."""
+    if not old_products or not new_products:
+        return ""
+    if len(new_products) < len(old_products) * 0.85:
+        return (f"tổng biến thể giảm từ {len(old_products)} xuống "
+                f"{len(new_products)} (>15%)")
+    def counts(rows):
+        c = {}
+        for p in rows:
+            c[p.get("source") or "?"] = c.get(p.get("source") or "?", 0) + 1
+        return c
+    old_c, new_c = counts(old_products), counts(new_products)
+    for src, n in old_c.items():
+        if n >= 50 and new_c.get(src, 0) < n * 0.6:
+            return f"{src} giảm từ {n} xuống {new_c.get(src, 0)} biến thể (>40%)"
+    return ""
+
 def write_data(data, out):
     """Ghi data.json đầy đủ trên máy shop + bản web rút gọn cạnh nhau.
 
@@ -1119,6 +1308,7 @@ def main():
     ap.add_argument("--no-installment", action="store_true", help="bỏ qua lấy gói trả góp chi tiết (quét nhanh)")
     ap.add_argument("--no-variants", action="store_true", help="không mở rộng biến thể dung lượng/màu (quét nhanh, mỗi mẫu 1 bản)")
     ap.add_argument("--test-variants", action="store_true", help="thử mở rộng biến thể S26 Ultra, ghi test-bien-the.json")
+    ap.add_argument("--force", action="store_true", help="ghi đè dữ liệu kể cả khi bản quét mới hụt hẳn so với bản cũ (bỏ chốt chặn đầy đủ)")
     ap.add_argument("--probe-installment", action="store_true",
                     help="dò endpoint trả chậm: tải trang /tra-cham-tai-chinh mẫu + JS, trích chuỗi API, ghi probe-tra-cham.json")
     a = ap.parse_args()
@@ -1172,6 +1362,27 @@ def main():
             old_products = json.loads(out.read_text(encoding="utf-8")).get("products") or []
         except Exception:
             pass
+    stats = completeness_stats(products, errors)
+    data["completeness"] = stats
+    print(f"Đầy đủ chi tiết: {stats['total']} biến thể | giá {stats['withPrice']} | "
+          f"khuyến mại {stats['withPromo']} | gói tươi {stats['withPackages']} | "
+          f"ảnh {stats['withImage']} | lỗi theo khâu {stats['errorStages'] or 'không có'} "
+          f"(chi tiết: kiem-tra-du-lieu.md)")
+    full_run = not (a.only or a.limit or a.no_variants or a.no_installment)
+    reason = partial_scan_reason(old_products, products) if full_run else ""
+    if reason and not a.force:
+        write_completeness_report(
+            stats, data["updatedAt"],
+            f"KHÔNG ghi đè dữ liệu đang dùng: bản quét mới hụt ({reason}). "
+            f"Giữ nguyên bản cũ, lịch đồng bộ sẽ tự thử lại; muốn ghi đè "
+            f"bất chấp thì chạy python sync.py --force.")
+        print(f"CHƯA ghi đè dữ liệu: bản quét mới hụt ({reason}). "
+              f"Giữ nguyên bản cũ cho nhân viên dùng, lịch sẽ tự thử lại "
+              f"sau 15 phút. Xem kiem-tra-du-lieu.md.", file=sys.stderr)
+        return 1
+    write_completeness_report(
+        stats, data["updatedAt"],
+        "đã ghi dữ liệu mới" + (" (ghi đè theo --force dù hụt)" if reason else "") + ".")
     data["changes"] = compute_changes(old_products, products)
     write_change_report(data["changes"], data["updatedAt"])
     js_out = write_data(data, out)
