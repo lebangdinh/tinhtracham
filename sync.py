@@ -14,7 +14,7 @@ Cách dùng:
   python sync.py --limit 2       # thử nhanh: 2 danh mục đầu mỗi web
   python sync.py --only tz       # chỉ TopZone (tz|tgdd|dmx)
 """
-import argparse, concurrent.futures, http.cookiejar, json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, urllib.error, uuid
+import argparse, concurrent.futures, html, http.cookiejar, json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, urllib.error, uuid
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -207,6 +207,88 @@ def extract_image(obj, site, _depth=0):
                     return got
     return ""
 
+# Làm sạch chữ khuyến mại (anh báo 31/12/2026 19:37): API 3 web có lúc
+# trả khuyến mại kèm HTML thô, vd 'Phiếu mua hàng ... 50.000đ <A
+# href="https://www.thegioididong.com/tin-tuc/..." target=_blank>(Xem
+# chi tiết tại đây)</EM></A></FONT>' — tool từng in nguyên văn vào ảnh
+# báo giá gửi khách. Làm sạch ngay khi quét: bỏ thẻ HTML/link thô/URL
+# trần, giải mã &amp; &nbsp; &#...;, chữ link chung chung kiểu "(Xem
+# chi tiết tại đây)" bỏ luôn, chữ link có nghĩa thì giữ lại. index.html
+# và webdata.py làm sạch tương tự nên dữ liệu cũ cũng sạch khi hiển
+# thị, không phải quét lại.
+def _is_generic_link_text(text):
+    t = unicodedata.normalize("NFD", str(text or "").lower().replace("đ", "d"))
+    t = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ",
+               t.encode("ascii", "ignore").decode())).strip()
+    return bool(re.fullmatch(
+        r"xem chi tiet( tai day)?|chi tiet( tai day)?|xem tai day|tai day|"
+        r"xem them|(bam|nhan) vao day|click here|here", t))
+
+def _strip_html_text(value):
+    s = str(value or "")
+    for _ in range(3):
+        decoded = html.unescape(s)
+        if decoded == s:
+            break
+        s = decoded
+    s = re.sub(r"\[([^\]]*)\]\((?:https?://|www\.)[^)\s]+\)",
+               lambda m: " " if _is_generic_link_text(m.group(1)) else m.group(1),
+               s, flags=re.I)
+    s = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", " ", s, flags=re.I | re.S)
+    s = re.sub(r"<(script|style)\b[^>]*>.*$", " ", s, flags=re.I | re.S)
+    def _anchor(m):
+        clean = _strip_html_text(m.group(1))
+        return " " if _is_generic_link_text(clean) else f" {clean} "
+    s = re.sub(r"<a\b[^>]*>(.*?)</a\s*>", _anchor, s, flags=re.I | re.S)
+    s = re.sub(r"<\s*br\s*/?\s*>", " ", s, flags=re.I)
+    s = re.sub(r"</\s*(p|li|div|tr|h[1-6])\s*>", "; ", s, flags=re.I)
+    s = re.sub(r"<\s*li\b[^>]*>", " ", s, flags=re.I)
+    s = re.sub(r"</?[a-z][a-z0-9:-]*(?:\s[^<>]*)?/?>", " ", s, flags=re.I)
+    # Thẻ mở dở dang không có dấu đóng (href bị cắt cụt): bỏ tới cuối.
+    s = re.sub(r"</?[a-z][a-z0-9:-]*\b[^<>]*$", " ", s, flags=re.I)
+    # Mảnh thuộc tính sót lại khi thẻ bị vỡ: href="..." target=_blank...
+    s = re.sub(r"\b(?:href|src|target|rel|class|style|id|title|alt|onclick)"
+               r"\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:https?://|www\.)[^\s<>\"')\]]+", " ", s, flags=re.I)
+    s = re.sub(r"\(\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|chi\s+tiết\s+tại\s+đây|"
+               r"xem\s+tại\s+đây|tại\s+đây|xem\s+thêm)\s*\)", " ", s, flags=re.I)
+    s = re.sub(r"(?:^|[\s;,.:\-–—])\(?\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|"
+               r"chi\s+tiết\s+tại\s+đây|xem\s+tại\s+đây)\s*\)?\s*$", " ", s, flags=re.I)
+    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    s = re.sub(r"\s+([,.;:!?%])", r"\1", s)
+    s = re.sub(r"\(\s+", "(", s)
+    s = re.sub(r"\s+\)", ")", s)
+    return s.strip()
+
+def clean_promo_text(value):
+    s = _strip_html_text(value)
+    s = re.sub(r"\(\s*\)", " ", s)
+    s = re.sub(r"\[\s*\]", " ", s)
+    s = re.sub(r"\s*;\s*(?:;\s*)+", "; ", s)
+    s = re.sub(r"^[\s•\-–—+*.,;:]+", "", s)
+    s = re.sub(r"[\s.,;:]+$", "", s)
+    s = re.sub(r"[\s(\[]+$", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+def clean_promos(values, limit=12):
+    out = []
+    for v in values or []:
+        t = clean_promo_text(v)
+        if t and t not in out:
+            out.append(t)
+    return out[:limit] if limit else out
+
+def extract_promos(pp):
+    """Khuyến mại của 1 mức giá, đã làm sạch HTML/link thô, khử trùng."""
+    raw = []
+    pr = (pp or {}).get("promotions") or {}
+    if pr.get("boxTitle"):
+        raw.append(pr["boxTitle"])
+    for g in pr.get("giftPromotions") or []:
+        for it in g.get("lstGift") or []:
+            raw.append(it.get("displayName") or it.get("name") or "")
+    return clean_promos(raw)
+
 def to_product(p, site):
     prices = [x for x in (p.get("productPrices") or []) if x.get("price")]
     if not prices or p.get("hiddenPrice"):
@@ -215,15 +297,7 @@ def to_product(p, site):
     name = p.get("name") or p.get("modelName") or ""
     if not name:
         return None
-    promo = []
-    pr = pp.get("promotions") or {}
-    if pr.get("boxTitle"):
-        promo.append(str(pr["boxTitle"]).strip())
-    for g in pr.get("giftPromotions") or []:
-        for it in g.get("lstGift") or []:
-            t = (it.get("displayName") or it.get("name") or "").strip()
-            if t and t not in promo:
-                promo.append(t)
+    promo = extract_promos(pp)
     url = p.get("url") or ""
     if url and not url.startswith("http"):
         url = SITES[site]["web"] + "/" + url.lstrip("/")
@@ -242,7 +316,7 @@ def to_product(p, site):
         "saleProgramId": pp.get("saleProgramId"), "inventoryStatusId": pp.get("inventoryStatusId") or 1,
         "stock": pp.get("stock"),
         "canBuy": bool(pp.get("isCanBuy")),
-        "promo": promo[:12],
+        "promo": promo,
         "promoEnd": (pp.get("endDate") or "")[:10],
         # Data trả góp toàn quốc từ trường installment API trả kèm sản phẩm;
         # đối tác/kỳ hạn/% trả trước/lãi/phí chỉ ghi khi API nêu rõ, thiếu để trống.
@@ -307,13 +381,7 @@ def box_to_product(box, detail, base, site):
     if not name or not code:
         return None
     row = dict(base)
-    promo = []
-    pr = pp.get("promotions") or {}
-    if pr.get("boxTitle"): promo.append(str(pr["boxTitle"]).strip())
-    for g in pr.get("giftPromotions") or []:
-        for it in g.get("lstGift") or []:
-            t = (it.get("displayName") or it.get("name") or "").strip()
-            if t and t not in promo: promo.append(t)
+    promo = extract_promos(pp)
     url = box.get("url") or ""
     if url and not url.startswith("http"):
         url = SITES[site]["web"] + "/" + url.lstrip("/")
@@ -329,7 +397,7 @@ def box_to_product(box, detail, base, site):
         "saleProgramId": pp.get("saleProgramId"),
         "inventoryStatusId": pp.get("inventoryStatusId") or 1,
         "stock": pp.get("stock"), "canBuy": bool(pp.get("isCanBuy")),
-        "promo": promo[:12] or base.get("promo") or [],
+        "promo": promo or clean_promos(base.get("promo") or []),
         "promoEnd": (pp.get("endDate") or "")[:10],
         "installment": inst, "partners": inst["partners"], "terms": inst["terms"],
         "termsAll": inst["termsAll"], "downPaymentPercent": inst["downPaymentPercent"],

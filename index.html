@@ -85,9 +85,9 @@ input[type=range]{flex:1;accent-color:var(--green);height:32px;cursor:pointer}
 .row-line span{color:var(--muted)}
 .row-line b{text-align:right;white-space:nowrap}
 .row-line .diff{color:var(--red)}
-.pkg-actions{margin-top:16px}
-.pkg-download{width:100%;border:0;border-radius:999px;padding:14px 18px;font-family:inherit;font-size:17px;line-height:1.45;font-weight:850;cursor:pointer;color:#fff;background:linear-gradient(120deg,#0066ff,#00a99d);box-shadow:0 8px 20px rgba(0,102,255,.28);transition:.15s}
-.pkg-download:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 24px rgba(0,102,255,.34)}
+.pkg-actions{margin-top:12px;text-align:right}
+.pkg-download{width:auto;border:0;border-radius:999px;padding:7px 14px;font-family:inherit;font-size:14.5px;line-height:1.4;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(120deg,#0066ff,#00a99d);box-shadow:0 4px 12px rgba(0,102,255,.22);transition:.15s}
+.pkg-download:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,102,255,.28)}
 .pkg-download:disabled{opacity:.7;cursor:wait}
 .pkg-estimate{margin:12px 0 0;color:var(--muted);font-size:15.5px;line-height:1.55}
 .phone-edit-box{margin:16px 0 6px;padding:16px;border:2px solid #ffe082;border-radius:16px;background:#fff8e1}
@@ -105,6 +105,14 @@ input[type=range]{flex:1;accent-color:var(--green);height:32px;cursor:pointer}
 .note{margin-top:18px;background:#f4f9ff;border-radius:13px;padding:12px 15px;color:var(--muted);font-size:16px;line-height:1.65}
 details{margin-top:12px}
 summary{cursor:pointer;color:var(--blue);font-weight:750;padding:8px 0}
+/* Mục phụ gấp lại mặc định (anh chốt 31/12/2026 19:40): khuyến mại,
+   mẫu báo giá, danh sách mấy chục gói... ẩn sẵn, bấm mới hiện để vào
+   trang thấy ngay tìm sản phẩm + tùy chọn + thẻ gói đối tác. */
+.fold{margin-top:12px;border:1.5px solid var(--line);border-radius:14px;background:#fbfdff;padding:0 14px}
+.fold>summary{padding:11px 2px;font-size:16.5px;line-height:1.5;list-style-position:outside}
+.fold[open]{padding-bottom:12px}
+.fold>summary .fold-hint{color:var(--muted);font-weight:600;font-size:15px}
+#quoteFold{margin:10px 0 14px}
 .sync-box{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #syncBtn{border:0;border-radius:999px;padding:13px 24px;font-family:inherit;font-size:18px;font-weight:850;cursor:pointer;color:#3a2b00;background:linear-gradient(120deg,#ffd60a,#ffb800);box-shadow:0 8px 20px rgba(0,0,0,.22);transition:.15s}
 #syncBtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 24px rgba(0,0,0,.26)}
@@ -118,13 +126,25 @@ summary{cursor:pointer;color:var(--blue);font-weight:750;padding:8px 0}
 .btn{border:0;border-radius:999px;padding:13px 20px;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;background:linear-gradient(120deg,#0066ff,#00a99d);color:#fff;margin:6px 6px 6px 0}
 .btn.sun{background:linear-gradient(120deg,#ffd60a,#ffb800);color:#3a2b00}.btn.ghost{background:#eef6ff;color:#0b3b7a;border:2px solid #bcd8ff}
 .chipbtn{border:2px solid var(--line);background:#f4f9ff;border-radius:999px;padding:8px 14px;margin:4px 4px 4px 0;cursor:pointer;font-family:inherit;font-size:15.5px;font-weight:700}
+/* Lịch sử vừa xem/hay tra cứu thu nhỏ (anh chốt 31/12/2026 20:11):
+   mặc định chỉ 1 dòng gọn, bấm mới hiện; chip nhỏ 1 dòng, vuốt ngang
+   trên điện thoại, không còn chiếm nửa màn hình như trước. */
+.history-fold{margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:#fbfdff;padding:0 12px}
+.history-fold>summary{padding:7px 2px;font-size:14.5px;line-height:1.45;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-fold[open]{padding-bottom:9px}
+.history-group{margin-top:7px}
+.history-label{font-size:13px;line-height:1.4;font-weight:800;color:var(--muted);margin:0 0 4px}
+.history-chips{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.history-chip{flex:none;max-width:min(78vw,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid var(--line);background:#f4f9ff;border-radius:999px;padding:5px 10px;margin:0;cursor:pointer;font-family:inherit;font-size:13.5px;line-height:1.45;font-weight:650;color:var(--ink)}
+.history-chip:hover{background:#eef7ff;border-color:#9cc8ff}
+.history-chip .history-price{color:var(--red);font-weight:800}
 #staleBox{display:none;margin-top:12px;background:#fff3cd;color:#664d03;border:2px solid #ffda6a;border-radius:16px;padding:12px 16px;font-weight:700}
 table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,table.cmp td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}table.cmp th:first-child,table.cmp td:first-child{text-align:left}table.cmp tr.best{background:#e7f9ee;font-weight:800}
 .quote-preview{background:linear-gradient(160deg,#082f6b,#0066ff 55%,#00a99d);color:#fff;border-radius:20px;padding:22px;white-space:pre-wrap;line-height:1.65;font-size:17px;overflow-wrap:anywhere}
 .quote-edit{width:100%;margin-top:14px;padding:16px;border:2px solid #bcd8ff;border-radius:16px;background:#fbfdff;color:var(--ink);font-size:17px;line-height:1.65;resize:vertical;outline:none}
 .quote-edit:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,102,255,.14)}
 .quote-edit-note{margin:10px 2px 0;color:var(--muted);font-size:16px;line-height:1.6}
-@media print{body{background:#fff}header,.card{display:none!important}#quoteCard{display:block!important;box-shadow:none;border:0}#quoteCard .btn,#quoteCard .quote-edit,#quoteCard .quote-edit-note,#quoteCard .phone-edit-box,#quoteCard .product-image-box,#quoteCard h3,#quoteStatus{display:none!important}}
+@media print{body{background:#fff}header,.card{display:none!important}#quoteCard{display:block!important;box-shadow:none;border:0}#quoteCard .btn,#quoteCard .quote-edit,#quoteCard .quote-edit-note,#quoteCard .phone-edit-box,#quoteCard .product-image-box,#quoteCard h3,#quoteStatus,#quoteFold>summary{display:none!important}#quoteFold{border:0;padding:0;margin:0}}
 @media(max-width:760px){
  header{padding:20px 16px}
  header h1{font-size:32px}
@@ -179,6 +199,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 </div>
 <div class="card" id="quoteCard">
 <h3>Báo giá gửi khách / room</h3>
+<details class="fold" id="quoteFold"><summary>👀 Hiện mẫu báo giá <span class="fold-hint">(xem trước, sửa nội dung, sửa số điện thoại, chèn ảnh sản phẩm)</span></summary>
 <p class="quote-edit-note">Báo giá và hình ảnh hiển thị <b>đầy đủ khuyến mại</b> của sản phẩm. Anh/chị bấm <b>Sửa nội dung báo giá</b> để chỉnh text tự do trước khi sao chép, xuất hình hoặc in; nội dung đã sửa được dùng cho cả ba.</p>
 <div class="phone-edit-box">
 <label for="shopPhone">📞 Số điện thoại hiển thị khi gửi khách / tải về</label>
@@ -193,6 +214,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 <textarea class="quote-edit" id="quoteEdit" rows="16" hidden aria-label="Sửa nội dung báo giá" oninput="quoteEditInput(this)"></textarea>
 <button type="button" class="btn ghost" id="quoteEditBtn" onclick="toggleQuoteEdit()">✏️ Sửa nội dung báo giá</button>
 <button type="button" class="btn ghost" id="quoteResetBtn" onclick="resetQuoteEdit()" hidden>↺ Lấy lại nội dung tự động</button>
+</details>
 <button type="button" class="btn" onclick="copyQuote()">📋 Sao chép báo giá (Zalo)</button>
 <button type="button" class="btn sun" onclick="exportQuoteImage(false)">🖼️ Xuất hình ảnh báo giá</button>
 <button type="button" class="btn ghost" onclick="exportQuoteImage(true)">📋 Sao chép hình ảnh</button>
@@ -209,6 +231,102 @@ const DEMO=[
 const norm=s=>String(s||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uniq=a=>[...new Set(a.filter(x=>x!==''&&x!=null))];
+// Làm sạch chữ khuyến mại (anh báo 31/12/2026 19:37): API 3 web có
+// lúc trả khuyến mại kèm HTML thô, vd 'Phiếu mua hàng ... 50.000đ
+// <A href="https://www.thegioididong.com/tin-tuc/..." target=_blank>
+// (Xem chi tiết tại đây)</EM></A></FONT>' — tool in nguyên văn vào
+// ảnh báo giá gửi khách. Từ bản này mọi chữ khuyến mại đều qua
+// cleanPromoText() trước khi hiện: bỏ thẻ HTML/link thô/URL trần,
+// giải mã &amp; &nbsp; &#...;, chữ link chung chung kiểu "(Xem chi
+// tiết tại đây)" bỏ luôn (không có link thì vô nghĩa trên ảnh), chữ
+// link có nghĩa thì giữ lại. Áp dụng ở gộp biến thể, chi tiết sản
+// phẩm, xếp hạng khuyến mại, báo giá sao chép/in, ảnh xuất/sao chép
+// hình và ảnh tải ở mỗi gói — dữ liệu cũ đã quét cũng sạch ngay,
+// không phải quét lại. sync.py/webdata.py làm sạch tương tự ở nguồn.
+const HTML_ENTITIES={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',copy:'©',reg:'®',trade:'™',hellip:'…',mdash:'—',ndash:'–',laquo:'«',raquo:'»'};
+function decodeHtmlEntities(s){
+ let out=String(s??'');
+ for(let i=0;i<3;i++){
+  const next=out
+   .replace(/&#x([0-9a-f]+);?/gi,(m,h)=>{try{return String.fromCodePoint(parseInt(h,16))}catch(e){return ' '}})
+   .replace(/&#(\d+);?/g,(m,d)=>{try{return String.fromCodePoint(Number(d))}catch(e){return ' '}})
+   .replace(/&([a-z]+);/gi,(m,n)=>HTML_ENTITIES[n.toLowerCase()]??m);
+  if(next===out)break;
+  out=next;
+ }
+ return out;
+}
+function isGenericLinkText(t){
+ return /^(xem chi tiet( tai day)?|chi tiet( tai day)?|xem tai day|tai day|xem them|(bam|nhan) vao day|click here|here)$/
+  .test(norm(t).replace(/\s+/g,' ').trim());
+}
+function stripHtmlText(value){
+ let s=decodeHtmlEntities(value);
+ s=s.replace(/\[([^\]]*)\]\((?:https?:\/\/|www\.)[^)\s]+\)/gi,
+  (m,t)=>isGenericLinkText(t)?' ':t);
+ s=s.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
+ s=s.replace(/<(script|style)\b[^>]*>[\s\S]*$/gi,' ');
+ s=s.replace(/<a\b[^>]*>([\s\S]*?)<\/a\s*>/gi,(m,t)=>{
+  const clean=stripHtmlText(t);
+  return isGenericLinkText(clean)?' ':' '+clean+' ';
+ });
+ s=s.replace(/<\s*br\s*\/?\s*>/gi,' ');
+ s=s.replace(/<\/\s*(p|li|div|tr|h[1-6])\s*>/gi,'; ');
+ s=s.replace(/<\s*li\b[^>]*>/gi,' ');
+ s=s.replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/gi,' ');
+ // Thẻ mở dở dang không có dấu đóng (href bị cắt cụt): bỏ tới cuối.
+ s=s.replace(/<\/?[a-z][a-z0-9:-]*\b[^<>]*$/gi,' ');
+ // Mảnh thuộc tính sót lại khi thẻ bị vỡ: href="..." target=_blank...
+ s=s.replace(/\b(?:href|src|target|rel|class|style|id|title|alt|onclick)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,' ');
+ s=s.replace(/\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi,' ');
+ s=s.replace(/\(\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|chi\s+tiết\s+tại\s+đây|xem\s+tại\s+đây|tại\s+đây|xem\s+thêm)\s*\)/gi,' ');
+ s=s.replace(/(?:^|[\s;,.:\-–—])\(?\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|chi\s+tiết\s+tại\s+đây|xem\s+tại\s+đây)\s*\)?\s*$/i,' ');
+ return s.replace(/[ \t\r\f\v]+/g,' ')
+  .replace(/\s+([,.;:!?%])/g,'$1')
+  .replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim();
+}
+function cleanPromoText(value){
+ let s=stripHtmlText(value);
+ s=s.replace(/\(\s*\)/g,' ').replace(/\[\s*\]/g,' ')
+  .replace(/\s*;\s*(?:;\s*)+/g,'; ')
+  .replace(/^[\s•\-–—+*.,;:]+/,'')
+  .replace(/[\s.,;:]+$/,'')
+  .replace(/[\s(\[]+$/,'')
+  .replace(/\s+/g,' ').trim();
+ return s;
+}
+function cleanPromos(list){
+ const rows=Array.isArray(list)?list:(list==null?[]:[list]);
+ return uniq(rows.map(cleanPromoText).filter(Boolean));
+}
+// Lớp chặn cuối cho mọi nội dung gửi khách: báo giá tự động, bản sửa
+// tay còn sót HTML của dữ liệu cũ, ảnh vẽ từ text và bản in đều qua
+// đây. Dòng khuyến mại sau khi làm sạch mà rỗng/trùng thì bỏ, tiêu đề
+// "Khuyến mại đầy đủ (N ưu đãi)" đếm lại cho khớp.
+function cleanQuoteText(text){
+ const out=[];let inPromo=false;const seenPromo=new Set();
+ for(const raw of String(text??'').split('\n')){
+  if(!raw.trim()){out.push('');continue}
+  let line=stripHtmlText(raw);
+  if(line.startsWith('🎁'))inPromo=true;
+  else if(line.startsWith('🏪'))inPromo=false;
+  if(inPromo&&line.startsWith('•')){
+   const promo=cleanPromoText(line.slice(1));
+   if(!promo||seenPromo.has(promo))continue;
+   seenPromo.add(promo);line='• '+promo;
+  }
+  if(!line||line==='•')continue;
+  out.push(line);
+ }
+ const headI=out.findIndex(l=>l.startsWith('🎁'));
+ if(headI>=0){
+  let n=0;
+  for(let i=headI+1;i<out.length&&!out[i].startsWith('🏪');i++)
+   if(out[i].startsWith('•'))n++;
+  out[headI]=out[headI].replace(/\(\d+\s*ưu đãi\)/,'('+n+' ưu đãi)');
+ }
+ return out.join('\n');
+}
 // Màu sắc (đã bỏ dấu) chỉ dùng để nhận diện cùng một cấu hình khi gộp hiển thị.
 // Dữ liệu gốc vẫn giữ nguyên từng màu; màu khác giá vẫn tách dòng riêng theo giá.
 const COLOR_PHRASES=['natural titanium','desert titanium','black titanium','white titanium','blue titanium','phantom black','phantom white','phantom silver','phantom gray','phantom grey','sierra blue','alpine green','deep purple','space black','space gray','space grey','product red','xanh duong','xanh la','xanh navy','xanh den','xanh mint','xanh reu','xanh olive','do burgundy','vang dong','vang chanh','hong phan','tim khoi','xam khoi','den titan','trang titan','xam titan','xanh titan','titan tu nhien','burgundy','lavender','graphite','charcoal','champagne','starlight','midnight','phantom','titanium','titan','silver','black','white','cream','beige','coral','navy','teal','bronze','copper','violet','indigo','turquoise','emerald','sapphire','khaki','olive','maroon','ivory','pearl','rose','mint','gold','blue','pink','purple','gray','grey','green','orange','yellow','brown','aqua','cyan','lime','ruby','amber','sand','stone','clay','mocha','den','trang','xanh','do','vang','hong','tim','xam','bac','nau','kem','cam','be','mau'].sort((a,b)=>b.length-a.length);
@@ -291,7 +409,7 @@ function finalizeGroups(map,entries,pricesByConfig){
   g.name=displayNameFor(rows);g._configKey=ck;g._variantCount=rows.length;
   g._variantCodes=uniq(rows.map(p=>p.code));g._variantNames=uniq(rows.map(p=>p.name));
   g.alias=uniq(rows.flatMap(p=>[p.alias||'',p.name||''])).join(' ');
-  g.promo=uniq(rows.flatMap(p=>p.promo||[]));
+  g.promo=cleanPromos(rows.flatMap(p=>p.promo||[]));
   const pkgArrays=[...new Set(rows.map(p=>p.packages).filter(a=>a&&a.length))];
   if(pkgArrays.length<=1){g.packages=pkgArrays[0]?[...pkgArrays[0]]:[]}
   else{
@@ -346,7 +464,7 @@ function search(v){const q=norm(v).replace(/\s+/g,' ').trim();const box=document
  box.innerHTML=rows.slice(0,100).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${(p._basePrice||p.price).toLocaleString('vi-VN')}đ</div></div>`).join('')
   +(rows.length>100?`<div class="more">Còn ${(rows.length-100).toLocaleString('vi-VN')} phiên bản nữa, anh gõ thêm tên/cấu hình để lọc nhé.</div>`:'')
   ||'<div class="empty">Không thấy sản phẩm, thử gõ ngắn hơn ạ</div>'}
-function pick(idx){cur=DATA[idx]||DATA[0];cur.price=cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();syncPct(document.getElementById('pct').value);renderQuick()}
+function pick(idx){cur=DATA[idx]||DATA[0];cur.price=cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick()}
 function fmtEl(el){const n=+(el.value.replace(/[^0-9]/g,''))||0;el.value=n?n.toLocaleString('vi-VN'):'';return n}
 function editPrice(el){cur.price=fmtEl(el);detail();syncPct(document.getElementById('pct').value)}
 function packageScore(x,price,basePrice){
@@ -375,8 +493,8 @@ function packageLine(x){
 // được cộng trọng số cao hơn phiếu mua hàng (phải mua thêm món khác),
 // thu cũ đổi mới và mua kèm là ưu đãi có điều kiện nên trọng số thấp
 // hơn; cùng một loại ưu đãi bị giảm điểm dần để 3 dòng đại diện không
-// toàn phiếu mua hàng giống nhau. Dữ liệu gốc giữ nguyên, không sửa chữ
-// khuyến mại của web.
+// toàn phiếu mua hàng giống nhau. Chữ khuyến mại chỉ làm sạch HTML/
+// link thô (cleanPromoText ở trên), nội dung ưu đãi giữ nguyên của web.
 const PROMO_TOP=3;
 function promoMoneyValue(t){
  // t đã bỏ dấu (norm): "1,500,000d", "1.500.000d", "3,5 trieu", "500k".
@@ -429,7 +547,7 @@ function promoRank(text,price){
  return{cat,value,score:value?value*weight:base};
 }
 function rankedPromos(promos,price){
- const rows=uniq((promos||[]).map(x=>String(x||'').trim()))
+ const rows=cleanPromos(promos)
   .map((text,index)=>({text,index,...promoRank(text,price)}));
  const picked=[],rest=[...rows];
  while(rest.length){
@@ -448,18 +566,24 @@ function topPromos(promos,limit,price){
  return rankedPromos(promos,price).slice(0,limit||PROMO_TOP).map(r=>r.text);
 }
 function promoHtml(){
- const all=uniq((cur.promo||[]).map(x=>String(x||'').trim()));
- if(!all.length)return '<h4>Khuyến mại</h4><p class=muted>Chưa có dữ liệu khuyến mại từ web.</p>';
+ // Khuyến mại ẩn mặc định (anh chốt 31/12/2026 19:40): chỉ hiện dòng
+ // tóm tắt, bấm mới mở 3 ưu đãi nổi bật + xem thêm phần còn lại.
+ // Báo giá/ảnh gửi khách vẫn đầy đủ khuyến mại như cũ.
+ const all=cleanPromos(cur.promo);
+ if(!all.length)return '<p class="muted" style="margin:12px 0 0">🎁 Khuyến mại: chưa có dữ liệu từ web.</p>';
  const ranked=rankedPromos(all,cur.price),top=ranked.slice(0,PROMO_TOP),rest=ranked.slice(PROMO_TOP);
  const li=rows=>'<ul>'+rows.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
- if(!rest.length)return '<h4>Khuyến mại</h4>'+li(top);
- return '<h4>Khuyến mại nổi bật</h4>'
+ return '<details class="fold" id="promoFold"><summary>🎁 Khuyến mại ('+all.length+' ưu đãi) <span class="fold-hint">— bấm để hiện</span></summary>'
   +'<p class="promo-note">Đã chọn '+top.length+' ưu đãi đại diện hấp dẫn nhất trong '+all.length+' khuyến mại của web.</p>'
   +li(top)
-  +'<details id="promoMore"><summary>Xem thêm '+rest.length+' khuyến mại khác</summary>'+li(rest)+'</details>';
+  +(rest.length?'<details id="promoMore"><summary>Xem thêm '+rest.length+' khuyến mại khác</summary>'+li(rest)+'</details>':'')
+  +'</details>';
 }
-function detail(){
- const promoWasOpen=!!(document.getElementById('promoMore')||{}).open;
+function detail(resetFolds){
+ const keep=id=>!resetFolds&&!!(document.getElementById(id)||{}).open;
+ const promoWasOpen=keep('promoFold'),promoMoreWasOpen=keep('promoMore'),
+  packagesWasOpen=keep('packagesFold'),allPackagesWasOpen=keep('allPackages'),
+  storeWasOpen=keep('storeFold');
  const pe=document.getElementById('priceEdit');
  if(document.activeElement!==pe)pe.value=cur.price.toLocaleString('vi-VN');
  const best=bestPackages(cur.packages,cur.price,cur._basePrice);
@@ -470,11 +594,14 @@ function detail(){
  +promoHtml()
  +`${cur.installment&&cur.installment.zeroPercent?'<p>✅ Web ghi: <b>Trả chậm 0%</b></p>':''}`
  +`${cur.partners&&cur.partners.length?'<p>Đối tác trả góp: <b>'+cur.partners.map(esc).join(', ')+'</b></p>':'<p class=muted>Chưa có gói chi tiết cho sản phẩm này — chạy chay-dong-bo.bat bản mới trên máy Việt Nam.</p>'}`
- +`${best.length?'<h4>Gói đại diện tốt nhất theo đối tác ('+best.length+' gói)</h4><p class="muted">Tiêu chí chọn: ưu tiên lãi thấp nhất (0% trước), chênh lệch/tổng trả thấp, tiền mỗi tháng thấp, kỳ hạn dài và trả trước thấp.</p><ul>'+best.map(packageLine).join('')+'</ul><details><summary>Xem tất cả '+(cur.packages||[]).length+' gói trả góp trên web</summary><ul>'+[...(cur.packages||[])].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0)).map(packageLine).join('')+'</ul></details>':''}`
+ +`${best.length?'<details class="fold" id="packagesFold"><summary>📦 Gói đại diện theo đối tác ('+best.length+' gói) + tất cả '+(cur.packages||[]).length+' gói trả góp <span class="fold-hint">— bấm để hiện</span></summary><h4>Gói đại diện tốt nhất theo đối tác ('+best.length+' gói)</h4><p class="muted">Tiêu chí chọn: ưu tiên lãi thấp nhất (0% trước), chênh lệch/tổng trả thấp, tiền mỗi tháng thấp, kỳ hạn dài và trả trước thấp.</p><ul>'+best.map(packageLine).join('')+'</ul><details id="allPackages"><summary>Xem tất cả '+(cur.packages||[]).length+' gói trả góp trên web</summary><ul>'+[...(cur.packages||[])].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0)).map(packageLine).join('')+'</ul></details></details>':''}`
  +`${cur.downPaymentPercent!=null?'<p>Trả trước tối thiểu: <b>'+esc(cur.downPaymentPercent)+'%</b></p>':''}`
  +stockHtml()+storeNoteHtml()
  +`${cur.url?'<p><a href="'+esc(cur.url)+'" target="_blank" rel="noopener">Xem nguồn trên web</a></p>':''}`;
- if(promoWasOpen){const pm=document.getElementById('promoMore');if(pm)pm.open=true}
+ const reopen=(id,was)=>{const el=document.getElementById(id);if(el&&was)el.open=true};
+ reopen('promoFold',promoWasOpen);reopen('promoMore',promoMoreWasOpen);
+ reopen('packagesFold',packagesWasOpen);reopen('allPackages',allPackagesWasOpen);
+ reopen('storeFold',storeWasOpen);
 }
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPkgs()}
 function downInput(el){const d=fmtEl(el);const pct=cur.price?Math.round(d/cur.price*100):0;document.getElementById('pct').value=Math.min(pct,90);document.getElementById('pctv').textContent=fmtPct(cur.price?d/cur.price*100:0)+'%';document.getElementById('downPct').textContent='≈ '+fmtPct(cur.price?d/cur.price*100:0)+'% giá máy';renderPkgs()} function roundDown(step){const el=document.getElementById('down');el.value=Math.round((+el.value||0)/step)*step;downInput(el.value)} let selMonth=12;
@@ -487,7 +614,7 @@ function renderPkgs(){
  document.getElementById('pkgs').innerHTML=partners.map(p=>{
   const r=partnerCalc(p),interest=r.interest??0;
   const badge=interest>0?'Lãi '+fmtInterest(interest)+'%':'Trả chậm 0%';
-  return `<div class="pkg"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div><div class="chips"><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Giá trả chậm</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Trả trước</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div>${r.real?'':'<p class="pkg-estimate">Gói ước tính theo kỳ hạn đang chọn (web chưa trả gói chi tiết cho đối tác này).</p>'}<div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" onclick="downloadPackageImage(this)">⬇️ Tải ảnh gói ${esc(p)}</button></div></div></div>`;
+  return `<div class="pkg"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div><div class="chips"><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Giá trả chậm</span><b>${cur.price.toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Trả trước</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div>${r.real?'':'<p class="pkg-estimate">Gói ước tính theo kỳ hạn đang chọn (web chưa trả gói chi tiết cho đối tác này).</p>'}<div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
  }).join('');
  renderCompare();renderQuote();
 }
@@ -670,21 +797,34 @@ function prodKey(p){return (p.code||'')+'|'+(p._configKey||p.name)}
 function recordView(p){let r=store.get('tool_recent',[]).filter(x=>x.key!==prodKey(p));r.unshift({key:prodKey(p),name:p.name,price:p._basePrice||p.price});store.set('tool_recent',r.slice(0,8));
  let c=store.get('tool_counts',{});c[prodKey(p)]={name:p.name,price:p._basePrice||p.price,n:(c[prodKey(p)]?.n||0)+1};store.set('tool_counts',c)}
 function pickByKey(key){const i=DATA.findIndex(p=>prodKey(p)===key);if(i>=0)pick(i)}
-function renderQuick(){const box=document.getElementById('quickBox');if(!box)return;const r=store.get('tool_recent',[]);
- const pop=Object.entries(store.get('tool_counts',{})).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
- const chip=x=>`<button type="button" class="chipbtn" onclick="pickByKey('${esc(x.key).replace(/'/g,"\\'")}')">${esc(x.name)} — ${Number(x.price).toLocaleString('vi-VN')}đ</button>`;
- box.innerHTML=(r.length?'<p class="muted" style="margin:12px 0 2px"><b>Vừa xem:</b></p>'+r.slice(0,5).map(chip).join(''):'')
-  +(pop.length?'<p class="muted" style="margin:10px 0 2px"><b>Hay tra cứu trên máy này:</b></p>'+pop.map(([key,v])=>chip({key,...v})).join(''):'')}
+function renderQuick(){const box=document.getElementById('quickBox');if(!box)return;
+ const recent=store.get('tool_recent',[]).filter(x=>x&&x.key&&x.name).slice(0,5);
+ const recentKeys=new Set(recent.map(x=>x.key));
+ // Hay tra cứu không lặp lại sản phẩm đã có ở Vừa xem (trước đây 2 mục
+ // trùng nhau chiếm gấp đôi chỗ trên điện thoại).
+ const pop=Object.entries(store.get('tool_counts',{}))
+  .filter(([key,v])=>v&&v.name&&!recentKeys.has(key))
+  .sort((a,b)=>(b[1].n||0)-(a[1].n||0)).slice(0,5)
+  .map(([key,v])=>({key,...v}));
+ if(!recent.length&&!pop.length){box.innerHTML='';return}
+ const shortName=n=>String(n).replace(/^Điện thoại\s+/i,'');
+ const chip=x=>`<button type="button" class="history-chip" title="${esc(x.name)}" onclick="pickByKey('${esc(x.key).replace(/'/g,"\\'")}')">${esc(shortName(x.name))} — <span class="history-price">${Number(x.price||0).toLocaleString('vi-VN')}đ</span></button>`;
+ const group=(label,items)=>items.length?`<div class="history-group"><p class="history-label">${label}</p><div class="history-chips">${items.map(chip).join('')}</div></div>`:'';
+ const counts=[recent.length?'vừa xem '+recent.length:'',pop.length?'hay tra cứu '+pop.length:''].filter(Boolean).join(' • ');
+ // Mặc định gấp còn đúng 1 dòng; chọn sản phẩm xong renderQuick chạy
+ // lại nên lịch sử tự gấp gọn, không chiếm màn hình điện thoại.
+ box.innerHTML=`<details class="history-fold" id="historyFold"><summary>🕘 Lịch sử (${counts}) <span class="fold-hint">— bấm để hiện</span></summary>`
+  +group('Vừa xem',recent)+group('Hay tra cứu trên máy này',pop)+'</details>'}
 function stockHtml(){const st=Number(cur.stock);
  if(Number.isFinite(st)&&st>0)return `<p>📦 Tồn kho API trả (Đà Nẵng): <b>${st.toLocaleString('vi-VN')}</b>${cur.canBuy?' • Web ghi: <b>có thể mua</b>':''}</p>`;
  if(cur.canBuy)return '<p>📦 Web ghi: <b>có thể mua</b>. API không trả số tồn chi tiết theo từng shop/gần shop — anh kiểm tra tồn tại shop trên hệ thống trước khi chốt nhé.</p>';
  return '<p class="muted">📦 API không trả tồn kho chi tiết theo shop/shop gần cho sản phẩm này — anh kiểm tra tồn trên hệ thống shop nhé (tool không tự bịa tồn).</p>'}
 function getStoreNote(p){return store.get('tool_store_notes',{})[prodKey(p)]}
 function storeNoteHtml(){const sn=getStoreNote(cur)||{};
- return `<h4>Giá / ghi chú tại cửa hàng</h4>${sn.price?`<p>🏪 Giá tại shop đã lưu: <b>${Number(sn.price).toLocaleString('vi-VN')}đ</b>${sn.note?' — '+esc(sn.note):''} (tự áp khi chọn lại sản phẩm)</p>`:''}
+ return `<details class="fold" id="storeFold"><summary>🏪 Giá / ghi chú tại cửa hàng${sn.price?' <span class="fold-hint">(đã lưu '+Number(sn.price).toLocaleString('vi-VN')+'đ)</span>':' <span class="fold-hint">— bấm để hiện</span>'}</summary>${sn.price?`<p>Giá tại shop đã lưu: <b>${Number(sn.price).toLocaleString('vi-VN')}đ</b>${sn.note?' — '+esc(sn.note):''} (tự áp khi chọn lại sản phẩm)</p>`:''}
  <div class="controls"><div class="field"><label>Giá tại shop (đ)</label><input id="storePrice" type="text" inputmode="numeric" value="${sn.price?Number(sn.price).toLocaleString('vi-VN'):''}" oninput="fmtEl(this)"></div>
  <div class="field"><label>Ghi chú</label><input id="storeNote" type="text" value="${esc(sn.note||'')}" placeholder="VD: còn 2 máy, giá áp đến hết tuần"></div></div>
- <button type="button" class="btn ghost" onclick="saveStoreNote()">💾 Lưu giá/ghi chú shop</button><button type="button" class="btn ghost" onclick="clearStoreNote()">Xóa ghi chú</button>`}
+ <button type="button" class="btn ghost" onclick="saveStoreNote()">💾 Lưu giá/ghi chú shop</button><button type="button" class="btn ghost" onclick="clearStoreNote()">Xóa ghi chú</button></details>`}
 function saveStoreNote(){const price=+(document.getElementById('storePrice').value.replace(/[^0-9]/g,''))||0;
  const all=store.get('tool_store_notes',{});all[prodKey(cur)]={price,note:document.getElementById('storeNote').value.trim()};store.set('tool_store_notes',all);
  if(price){cur.price=price;detail();syncPct(document.getElementById('pct').value)}else detail()}
@@ -790,7 +930,7 @@ function applyShopPhone(text){
 }
 function quoteText(){const rows=compareRows(),best=rows[0],fee=document.getElementById('fee').checked;
  const sn=getStoreNote(cur);
- const promoAll=uniq((cur.promo||[]).map(x=>String(x||'').trim()));
+ const promoAll=cleanPromos(cur.promo);
  return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
  +`💳 Gói tốt nhất: ${best.partner} — ${best.months} tháng, lãi ${fmtInterest(best.interest??0)}%\n`
  +`• Trả trước: ${Number(best.downAmount).toLocaleString('vi-VN')}đ${best.downPercent!=null?' ('+fmtPct(best.downPercent)+'%)':''}\n`
@@ -798,7 +938,7 @@ function quoteText(){const rows=compareRows(),best=rows[0],fee=document.getEleme
  +(rows.length>1?'• So sánh: '+rows.map(r=>r.partner+' '+Number(r.monthly).toLocaleString('vi-VN')+'đ/tháng').join(' | ')+'\n':'')
  +(promoAll.length?'🎁 Khuyến mại đầy đủ ('+promoAll.length+' ưu đãi):\n'+promoAll.map(t=>'• '+t).join('\n')+'\n':'')
  +`🏪 Thế Giới Di Động Topzone\n📍 351 Nguyễn Hữu Thọ\n📞 ${getShopPhone()}\n* Giá/gói theo dữ liệu đồng bộ, anh/chị xác nhận lại tại cửa hàng nhé.`}
-function currentQuoteText(){return applyShopPhone(quoteCustom!=null?quoteCustom:quoteText())}
+function currentQuoteText(){return cleanQuoteText(applyShopPhone(quoteCustom!=null?quoteCustom:quoteText()))}
 function renderQuote(){const text=currentQuoteText();
  const el=document.getElementById('quotePreview');if(el)el.textContent=text;
  updateProductImagePreview();
@@ -810,7 +950,7 @@ function toggleQuoteEdit(){const ta=document.getElementById('quoteEdit'),btn=doc
  if(ta.hidden){ta.value=currentQuoteText();ta.hidden=false;if(btn)btn.textContent='✏️ Ẩn ô sửa nội dung';ta.focus()}
  else{ta.hidden=true;if(btn)btn.textContent='✏️ Sửa nội dung báo giá'}}
 function quoteEditInput(el){quoteCustom=el.value;
- const pv=document.getElementById('quotePreview');if(pv)pv.textContent=applyShopPhone(el.value);
+ const pv=document.getElementById('quotePreview');if(pv)pv.textContent=cleanQuoteText(applyShopPhone(el.value));
  const rb=document.getElementById('quoteResetBtn');if(rb)rb.hidden=false;
  const st=document.getElementById('quoteStatus');
  if(st)st.textContent='✏️ Đang dùng nội dung báo giá đã sửa — sao chép, xuất hình và in đều dùng bản này. Bấm “Lấy lại nội dung tự động” để quay về bản gốc.'}
@@ -924,6 +1064,7 @@ function productImageNote(status){
  return '';
 }
 async function renderQuoteImageBlob(text){
+ text=cleanQuoteText(text);
  const productImage=await loadCanvasProductImage();
  const c=document.createElement('canvas');c.width=1080;let x=c.getContext('2d');
  const blocks=quoteImageBlocks(x,text);
@@ -972,7 +1113,7 @@ async function exportQuoteImage(copyOnly){const st=document.getElementById('quot
 // thoại đang lưu trên trình duyệt (mặc định 0909936989).
 function packageQuoteText(partner){
  const r=partnerCalc(partner),sn=getStoreNote(cur);
- const promoAll=uniq((cur.promo||[]).map(x=>String(x||'').trim()));
+ const promoAll=cleanPromos(cur.promo);
  return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
  +`💳 ${r.partner} — ${r.months} tháng, lãi ${fmtInterest(r.interest??0)}%${r.real?'':' (ước tính)'}\n`
  +`• Trả trước: ${Number(r.downAmount).toLocaleString('vi-VN')}đ (${fmtPct(r.downPercent)}%)\n`
@@ -987,16 +1128,16 @@ async function downloadPackageImage(btn){
  const partner=(btn&&btn.dataset&&btn.dataset.partner)||'';
  if(!partner)return;
  const oldText=btn.textContent,st=document.getElementById('quoteStatus');
- btn.disabled=true;btn.textContent='⏳ Đang tạo ảnh gói '+partner+'…';
+ btn.disabled=true;btn.textContent='⏳ Đang tạo ảnh…';
  try{
   const{blob,productImage}=await renderQuoteImageBlob(packageQuoteText(partner));
   if(!blob)throw new Error('no blob');
   const filename='bao-gia-'+fileSlug(partner)+'-'+fileSlug(cur.name)+'.png';
   downloadBlob(blob,filename);
-  btn.textContent='✅ Đã tải ảnh gói '+partner;
+  btn.textContent='✅ Đã tải ảnh';
   if(st)st.textContent='✅ Đã tải ảnh gói '+partner+' ('+filename+') — gửi khách/room được ạ.'+productImageNote(productImage);
  }catch(e){
-  btn.textContent='⚠️ Không tải được ảnh, bấm thử lại nhé';
+  btn.textContent='⚠️ Thử lại nhé';
   if(st)st.textContent='⚠️ Chưa tải được ảnh gói '+partner+', anh/chị bấm nút tải ảnh thử lại giúp em nhé.';
  }
  setTimeout(()=>{btn.disabled=false;btn.textContent=oldText},2600);
@@ -1013,11 +1154,13 @@ function renderChanges(ch){const card=document.getElementById('changesCard');if(
  if(!ch||(!ch.priceChanges&&!ch.packageChanges&&!ch.newProducts&&!ch.removedProducts)){card.hidden=true;return}
  card.hidden=false;
  const li=a=>(a||[]).slice(0,10).map(x=>'<li>'+esc(x)+'</li>').join('');
- card.innerHTML=`<h3>🔔 Thay đổi ở lần đồng bộ gần nhất</h3><p>Đổi giá: <b>${(ch.priceChanges||0).toLocaleString('vi-VN')}</b> • Đổi gói trả góp: <b>${(ch.packageChanges||0).toLocaleString('vi-VN')}</b> sản phẩm • Mới: <b>${(ch.newProducts||0).toLocaleString('vi-VN')}</b> • Ngừng/hết: <b>${(ch.removedProducts||0).toLocaleString('vi-VN')}</b></p>`
+ card.innerHTML=`<details class="fold" style="margin-top:0"><summary>🔔 Thay đổi ở lần đồng bộ gần nhất <span class="fold-hint">— đổi giá ${(ch.priceChanges||0).toLocaleString('vi-VN')} • đổi gói ${(ch.packageChanges||0).toLocaleString('vi-VN')} • mới ${(ch.newProducts||0).toLocaleString('vi-VN')} • ngừng/hết ${(ch.removedProducts||0).toLocaleString('vi-VN')} — bấm để hiện</span></summary><p>Đổi giá: <b>${(ch.priceChanges||0).toLocaleString('vi-VN')}</b> • Đổi gói trả góp: <b>${(ch.packageChanges||0).toLocaleString('vi-VN')}</b> sản phẩm • Mới: <b>${(ch.newProducts||0).toLocaleString('vi-VN')}</b> • Ngừng/hết: <b>${(ch.removedProducts||0).toLocaleString('vi-VN')}</b></p>`
  +((ch.priceExamples||[]).length?'<details><summary>Ví dụ đổi giá</summary><ul>'+li(ch.priceExamples)+'</ul></details>':'')
  +((ch.packageExamples||[]).length?'<details><summary>Ví dụ đổi gói (gói mới mở/bị tắt)</summary><ul>'+li(ch.packageExamples)+'</ul></details>':'')
- +'<p class="muted">Chi tiết đầy đủ trong file thay-doi-gan-nhat.md cạnh tool (trên máy shop).</p>'}
-window.addEventListener('beforeprint',()=>{try{renderQuote()}catch(e){}});
+ +'<p class="muted">Chi tiết đầy đủ trong file thay-doi-gan-nhat.md cạnh tool (trên máy shop).</p></details>'}
+let _quoteFoldWasOpen=false;
+window.addEventListener('beforeprint',()=>{try{renderQuote();const f=document.getElementById('quoteFold');_quoteFoldWasOpen=!!(f&&f.open);if(f)f.open=true}catch(e){}});
+window.addEventListener('afterprint',()=>{const f=document.getElementById('quoteFold');if(f)f.open=_quoteFoldWasOpen});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
 try{initShopPhone();detail();renderMonths();syncPct(20);renderQuick()}catch(e){console.error(e)}

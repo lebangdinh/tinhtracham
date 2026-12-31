@@ -192,3 +192,56 @@ Anh gửi ảnh thẻ gói FE Credit và dặn thêm mục tải ảnh ở mỗi
 - **Chèn ảnh sản phẩm:** trong thẻ Báo giá có ô tick **Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói**, **mặc định không chèn**. Anh tick bật thì ảnh báo giá, sao chép hình, ảnh tải ở mỗi gói và bản xem trước/in đều có thêm ảnh sản phẩm, lấy từ dữ liệu đã quét của **topzone.vn / thegioididong.com / dienmayxanh.com**. Cần **đồng bộ 1 lần bằng bản mới** (07:30/15:00 hoặc bấm đồng bộ) để dữ liệu có ảnh sản phẩm; sản phẩm chưa có ảnh trong dữ liệu quét thì tool báo rõ và vẫn xuất ảnh bình thường, chỉ không có ảnh sản phẩm.
 
 **Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại để dùng nút tải ảnh/sửa số; riêng ảnh sản phẩm cần lần đồng bộ kế tiếp bằng bản mới mới có trong dữ liệu.
+
+## Cập nhật 31/12/2026 19:37 — bỏ mã HTML thô lòi trong khuyến mại
+Anh gửi ảnh báo giá Home Credit Samsung Galaxy S26 Ultra và hỏi "Cái gì thế này @@": dòng phiếu mua hàng thẻ nhớ lòi nguyên mã `<A href="https://www.thegioididong.com/tin-tuc/..." target=_blank>(Xem chi tiết tại đây)</EM></A></FONT>` vì web trả khuyến mại kèm thẻ link mà tool in nguyên văn.
+
+- Bản này **làm sạch chữ khuyến mại ở mọi nơi**: chi tiết sản phẩm, báo giá sao chép gửi Zalo, xem trước/in thẻ, xuất hình, sao chép hình và ảnh tải ở mỗi gói đều bỏ hết thẻ HTML, link thô và dòng "(Xem chi tiết tại đây)" vô nghĩa trên ảnh; nội dung ưu đãi và số tiền giữ nguyên.
+- **Không phải quét lại dữ liệu:** dữ liệu đã quét trên máy/GitHub hiển thị sạch ngay; lần đồng bộ sau dữ liệu mới cũng sạch từ nguồn.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần — xuất lại ảnh gói Home Credit sẽ không còn mã HTML nữa.
+
+## Cập nhật 31/12/2026 19:40 — giao diện gọn, mục phụ ẩn mặc định
+Anh dặn bỏ nút tải ảnh to tướng ở dưới mỗi gói, để nút tải nhỏ thôi;
+ẩn khuyến mại, ẩn mẫu báo giá, ẩn danh sách mấy chục gói trả góp, bấm
+hiện thì hiện; vào trang thấy ngay mục cần:
+
+- **Nút tải ảnh mỗi gói nhỏ gọn:** cuối mỗi thẻ đối tác chỉ còn nút
+  **⬇️ Tải ảnh** nhỏ ở góc phải, không còn nút to hết chiều ngang thẻ.
+  Ảnh tải về giữ nguyên nội dung (khuyến mại đầy đủ, địa chỉ, số điện
+  thoại đang lưu).
+- **Khuyến mại ẩn mặc định:** chi tiết sản phẩm chỉ hiện dòng
+  **🎁 Khuyến mại (N ưu đãi) — bấm để hiện**; bấm vào mới mở 3 ưu đãi
+  nổi bật + "Xem thêm … khuyến mại khác". Báo giá/ảnh gửi khách vẫn
+  đầy đủ khuyến mại như cũ.
+- **Mẫu báo giá ẩn mặc định:** thẻ **Báo giá gửi khách / room** chỉ
+  hiện dòng **👀 Hiện mẫu báo giá** và các nút sao chép/xuất hình/in
+  dùng ngay; bấm hiện mới mở bản xem trước, ô sửa nội dung, sửa số
+  điện thoại và chèn ảnh sản phẩm. In thẻ vẫn in được mẫu báo giá dù
+  đang ẩn (tool tự mở khi in, in xong gấp lại như cũ).
+- **Danh sách gói ẩn mặc định:** gói đại diện theo đối tác và tất cả
+  mấy chục gói trả góp trên web nằm trong dòng **📦 Gói đại diện…
+  — bấm để hiện**. Giá/ghi chú tại cửa hàng và thẻ thay đổi ở lần
+  đồng bộ gần nhất cũng gấp lại tương tự.
+- Vào trang thấy ngay: tìm sản phẩm → tên/giá sản phẩm → tùy chọn trả
+  góp → thẻ gói từng đối tác + so sánh → nút gửi khách. Mục phụ nào
+  đã bấm mở thì sửa giá vẫn giữ mở; chọn sản phẩm khác thì gấp lại
+  gọn như ban đầu. `sw.js` tăng cache v11.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 20:11 — thu nhỏ lịch sử vừa xem / hay tra cứu
+Anh gửi ảnh điện thoại: phần **Vừa xem** và **Hay tra cứu trên máy này**
+chiếm nhiều chỗ (mỗi sản phẩm một nút to 2 dòng, 2 mục còn trùng nhau),
+dặn "Cái lịch sử này thu nhỏ lại e":
+
+- Lịch sử mặc định **gấp còn đúng 1 dòng** nhỏ
+  **🕘 Lịch sử (vừa xem N • hay tra cứu M) — bấm để hiện** ngay dưới ô
+  tìm sản phẩm; bấm vào mới mở danh sách, chọn sản phẩm xong tự gấp lại.
+- Chip sản phẩm **nhỏ, 1 dòng** (chữ 13,5px), tên dài tự cắt gọn, vuốt
+  ngang để xem tiếp; bỏ tiền tố "Điện thoại" cho ngắn (tên đầy đủ vẫn
+  hiện khi giữ/chạm lâu vào chip).
+- **Hay tra cứu không lặp lại** sản phẩm đã có ở Vừa xem nữa.
+- Chưa có lịch sử thì không hiện gì. `sw.js` tăng cache v12.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.

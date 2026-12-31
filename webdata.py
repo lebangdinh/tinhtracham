@@ -16,10 +16,85 @@ Bản web rút gọn giữ đúng mọi thông tin tool hiển thị/tính toán
 index.html tự mở rộng bản rút gọn (v=2) thành đúng cấu trúc cũ, và vẫn
 đọc được data.js/data.json bản đầy đủ cũ.
 """
+import html
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+# Làm sạch chữ khuyến mại khi đóng gói bản web (anh báo 31/12/2026
+# 19:37): dữ liệu đã quét có thể chứa HTML thô kiểu '<A href="https://
+# www.thegioididong.com/tin-tuc/..." target=_blank>(Xem chi tiết tại
+# đây)</EM></A></FONT>'. Bản rút gọn đẩy GitHub phải sạch thẻ/link thô;
+# sync.py làm sạch ở nguồn quét và index.html làm sạch khi hiển thị
+# nên dữ liệu cũ cũng sạch ngay, không phải quét lại.
+def _is_generic_link_text(text):
+    t = unicodedata.normalize("NFD", str(text or "").lower().replace("đ", "d"))
+    t = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ",
+               t.encode("ascii", "ignore").decode())).strip()
+    return bool(re.fullmatch(
+        r"xem chi tiet( tai day)?|chi tiet( tai day)?|xem tai day|tai day|"
+        r"xem them|(bam|nhan) vao day|click here|here", t))
+
+
+def _strip_html_text(value):
+    s = str(value or "")
+    for _ in range(3):
+        decoded = html.unescape(s)
+        if decoded == s:
+            break
+        s = decoded
+    s = re.sub(r"\[([^\]]*)\]\((?:https?://|www\.)[^)\s]+\)",
+               lambda m: " " if _is_generic_link_text(m.group(1)) else m.group(1),
+               s, flags=re.I)
+    s = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", " ", s, flags=re.I | re.S)
+    s = re.sub(r"<(script|style)\b[^>]*>.*$", " ", s, flags=re.I | re.S)
+
+    def _anchor(m):
+        clean = _strip_html_text(m.group(1))
+        return " " if _is_generic_link_text(clean) else f" {clean} "
+
+    s = re.sub(r"<a\b[^>]*>(.*?)</a\s*>", _anchor, s, flags=re.I | re.S)
+    s = re.sub(r"<\s*br\s*/?\s*>", " ", s, flags=re.I)
+    s = re.sub(r"</\s*(p|li|div|tr|h[1-6])\s*>", "; ", s, flags=re.I)
+    s = re.sub(r"<\s*li\b[^>]*>", " ", s, flags=re.I)
+    s = re.sub(r"</?[a-z][a-z0-9:-]*(?:\s[^<>]*)?/?>", " ", s, flags=re.I)
+    s = re.sub(r"</?[a-z][a-z0-9:-]*\b[^<>]*$", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:href|src|target|rel|class|style|id|title|alt|onclick)"
+               r"\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:https?://|www\.)[^\s<>\"')\]]+", " ", s, flags=re.I)
+    s = re.sub(r"\(\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|chi\s+tiết\s+tại\s+đây|"
+               r"xem\s+tại\s+đây|tại\s+đây|xem\s+thêm)\s*\)", " ", s, flags=re.I)
+    s = re.sub(r"(?:^|[\s;,.:\-–—])\(?\s*(?:xem\s+chi\s+tiết(?:\s+tại\s+đây)?|"
+               r"chi\s+tiết\s+tại\s+đây|xem\s+tại\s+đây)\s*\)?\s*$", " ", s, flags=re.I)
+    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    s = re.sub(r"\s+([,.;:!?%])", r"\1", s)
+    s = re.sub(r"\(\s+", "(", s)
+    s = re.sub(r"\s+\)", ")", s)
+    return s.strip()
+
+
+def clean_promo_text(value):
+    s = _strip_html_text(value)
+    s = re.sub(r"\(\s*\)", " ", s)
+    s = re.sub(r"\[\s*\]", " ", s)
+    s = re.sub(r"\s*;\s*(?:;\s*)+", "; ", s)
+    s = re.sub(r"^[\s•\-–—+*.,;:]+", "", s)
+    s = re.sub(r"[\s.,;:]+$", "", s)
+    s = re.sub(r"[\s(\[]+$", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def clean_promos(values):
+    out = []
+    for v in values or []:
+        t = clean_promo_text(v)
+        if t and t not in out:
+            out.append(t)
+    return out
 
 
 def build_web_data(data):
@@ -41,7 +116,7 @@ def build_web_data(data):
         source = p.get("source") or ""
         if source not in sources:
             sources.append(source)
-        promo = [str(x) for x in (p.get("promo") or [])]
+        promo = clean_promos(p.get("promo") or [])
         pkey = json.dumps(promo, ensure_ascii=False)
         if pkey not in promo_idx:
             promo_idx[pkey] = len(promo_sets)

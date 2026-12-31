@@ -230,3 +230,54 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
 - Mỗi thẻ gói đối tác (FE Credit, Home Credit...) có nút **⬇️ Tải ảnh gói …** riêng: ảnh PNG gồm sản phẩm, giá, đúng đối tác/kỳ hạn/lãi/trả trước/tiền mỗi tháng của gói đó, **khuyến mại đầy đủ**, tên **Thế Giới Di Động Topzone**, địa chỉ **351 Nguyễn Hữu Thọ** và số điện thoại đang lưu. Thẻ gói, bảng so sánh, báo giá và ảnh dùng chung `partnerCalc()` nên số khớp nhau; lãi giữ đúng dạng 0,99% (`fmtInterest`), đối tác chưa có gói chi tiết cho kỳ hạn đang chọn thì ghi rõ "ước tính".
 - **Sửa số điện thoại:** ô trong thẻ Báo giá, mặc định **0909936989**, sửa xong tự **lưu mặc định trên trình duyệt của người dùng** (`localStorage` khóa `tool_shop_phone`), lần sau mở tool tự dùng số đó; có nút về số mặc định. Áp dụng cho mọi mục gửi khách/tải về: ảnh mỗi gói, ảnh báo giá, sao chép báo giá, sao chép hình, in thẻ (kể cả bản báo giá đã sửa tay còn số cũ/thiếu số cũng bị ép số đang lưu). Mỗi trình duyệt/máy lưu riêng.
 - **Chèn ảnh sản phẩm:** tùy chọn trong thẻ Báo giá, **mặc định không chèn** (không lưu trạng thái bật). Bật lên thì ảnh báo giá, sao chép hình, ảnh tải ở mỗi gói và xem trước/in thẻ có thêm ảnh sản phẩm. Ảnh chỉ lấy từ dữ liệu đã quét của topzone.vn/thegioididong.com/dienmayxanh.com và CDN ảnh của hệ thống đó: `sync.py:extract_image()` lấy trường ảnh API trả (avatar/image/thumbnail/images...), chặn miền ngoài và ảnh quà tặng/banner; `webdata.py` gộp trùng qua `imageSets` (vị trí 13, dữ liệu cũ chưa có ảnh vẫn đọc được). Thiếu ảnh/tải lỗi thì vẫn xuất ảnh bình thường kèm ghi chú. Cần đồng bộ 1 lần bằng bản mới để dữ liệu có ảnh sản phẩm. `sw.js` cache v9.
+
+## Làm sạch HTML thô trong khuyến mại (31/12/2026 19:37)
+- Anh gửi ảnh báo giá Home Credit Samsung Galaxy S26 Ultra 5G
+  12GB/512GB: dòng "Phiếu mua hàng mua thẻ nhớ tại TGĐĐ/ĐMX trị giá
+  50.000đ" lòi mã HTML thô `<A href="https://www.thegioididong.com/
+  tin-tuc/..." target=_blank>(Xem chi tiết tại đây)</EM></A></FONT>`
+  vì API trả khuyến mại kèm thẻ link và tool in nguyên văn.
+- Làm sạch ở cả 3 lớp: `sync.py:extract_promos()`/`clean_promo_text()`
+  khi quét, `webdata.py:clean_promos()` khi đóng gói bản web rút gọn,
+  và `index.html:cleanPromoText()`/`cleanPromos()`/`cleanQuoteText()`
+  khi hiển thị. Bỏ mọi thẻ HTML, link thô, URL trần, mảnh thuộc tính
+  `href=`/`target=` sót lại; giải mã `&amp;` `&nbsp;` `&#...;` kể cả
+  thẻ bị mã hóa `&lt;A ...&gt;`; chữ link chung chung "(Xem chi tiết
+  tại đây)" bỏ luôn, chữ link có nghĩa (vd "mua iPad") giữ lại; dòng
+  sau khi sạch mà rỗng/trùng thì bỏ và tiêu đề "Khuyến mại đầy đủ
+  (N ưu đãi)" đếm lại cho khớp.
+- Áp dụng mọi nơi: chi tiết sản phẩm (3 nổi bật + Xem thêm), xếp hạng
+  khuyến mại, gộp biến thể, báo giá sao chép Zalo, xem trước/in thẻ,
+  xuất hình, sao chép hình, ảnh tải ở mỗi gói, kể cả bản báo giá đã
+  sửa tay còn sót HTML của dữ liệu cũ. **Dữ liệu đã quét sạch ngay khi
+  hiển thị, không phải quét lại.** `sw.js` cache v10.
+
+## Giao diện gọn, mục phụ ẩn mặc định (31/12/2026 19:40)
+- Anh dặn: bỏ nút tải ảnh to tướng dưới mỗi gói, để nút tải nhỏ; ẩn
+  khuyến mại, ẩn mẫu báo giá, ẩn danh sách mấy chục gói trả góp, bấm
+  hiện thì hiện; vào trang thấy ngay mục cần.
+- `index.html`: `.pkg-download` thu nhỏ (width auto, padding 7px 14px,
+  chữ 14.5px, căn phải, nhãn "⬇️ Tải ảnh"). Thêm lớp `.fold`
+  (details/summary) gấp mặc định: `#promoFold` khuyến mại (3 nổi bật +
+  xem thêm ở trong), `#packagesFold` gói đại diện + `#allPackages` tất
+  cả gói, `#quoteFold` mẫu báo giá + sửa nội dung/số điện thoại/chèn
+  ảnh sản phẩm (nút sao chép/xuất/in vẫn hiện ngay ngoài fold),
+  `#storeFold` giá/ghi chú shop, thẻ thay đổi đồng bộ gấp với tóm tắt
+  ở summary. `detail(resetFolds)`: sửa giá giữ trạng thái mở, `pick()`
+  gọi `detail(true)` gấp lại khi chọn sản phẩm khác. In thẻ:
+  beforeprint tự mở `#quoteFold`, afterprint gấp lại như cũ; CSS print
+  ẩn summary của fold. Báo giá/ảnh vẫn đầy đủ khuyến mại.
+- `sw.js` cache v11. Zip chép đè không chứa dữ liệu, không quét lại.
+
+## Thu nhỏ lịch sử vừa xem / hay tra cứu (31/12/2026 20:11)
+- Anh gửi ảnh điện thoại: Vừa xem + Hay tra cứu chiếm nhiều chỗ, chip to
+  2 dòng và 2 mục trùng sản phẩm; dặn thu nhỏ lịch sử lại.
+- `index.html:renderQuick()` nay render 1 `<details class="history-fold">`
+  gấp mặc định, summary 1 dòng "🕘 Lịch sử (vừa xem N • hay tra cứu M)
+  — bấm để hiện"; trong fold mỗi nhóm 1 hàng chip nhỏ
+  (`.history-chip` 13,5px, nowrap + ellipsis, `.history-chips` vuốt
+  ngang), bỏ tiền tố "Điện thoại" khi hiển thị, tên đầy đủ ở `title`.
+  Hay tra cứu lọc bỏ key đã có trong Vừa xem rồi mới lấy top 5 theo số
+  lần tra. Rỗng cả hai thì `quickBox` trống. `pick()` gọi lại
+  `renderQuick()` nên chọn xong lịch sử tự gấp gọn.
+- `sw.js` cache v12. Zip chép đè không chứa dữ liệu, không quét lại.
