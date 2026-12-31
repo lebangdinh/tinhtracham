@@ -28,6 +28,7 @@ def build_web_data(data):
     partners, partner_idx = [], {}
     promo_sets, promo_idx = [], {}
     pkg_sets, pkg_idx = [], {}
+    image_sets, image_idx = [], {}
     products = []
 
     def pidx(name):
@@ -86,13 +87,21 @@ def build_web_data(data):
                               if x.get("months")})
         if sorted(p.get("termsAll") or []) != derived_all:
             extras["termsAll"] = p.get("termsAll") or []
-        if extras:
-            row.append(extras)
+        # Ảnh sản phẩm từ 3 web (sync.py extract_image), gộp trùng qua
+        # imageSets cho nhẹ. Luôn ghi extras (hoặc None) ở vị trí 12 rồi
+        # chỉ số ảnh ở vị trí 13: bản index.html cũ vẫn đọc được extras,
+        # bản mới đọc thêm ảnh; dữ liệu cũ chưa có ảnh thì -1.
+        image = str(p.get("image") or "")
+        if image and image not in image_idx:
+            image_idx[image] = len(image_sets)
+            image_sets.append(image)
+        row.append(extras or None)
+        row.append(image_idx[image] if image else -1)
         products.append(row)
 
     return {"v": 2, "updatedAt": data.get("updatedAt"),
             "sources": sources, "changes": data.get("changes"),
-            "partners": partners, "promoSets": promo_sets,
+            "partners": partners, "promoSets": promo_sets, "imageSets": image_sets,
             "pkgSets": pkg_sets, "products": products}
 
 

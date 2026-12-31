@@ -146,6 +146,67 @@ def parse_installment(pp):
             "partners": partners, "terms": terms, "termsAll": terms_all,
             "downPaymentPercent": down_pct, "interest": interest, "fee": fee}
 
+# Ảnh sản phẩm (anh chốt 31/12/2026 19:28): tùy chọn chèn ảnh vào ảnh
+# báo giá/ảnh mỗi gói, mặc định không chèn. Ảnh chỉ lấy từ dữ liệu API
+# của đúng 3 web (topzone.vn/thegioididong.com/dienmayxanh.com) và CDN
+# ảnh của hệ thống đó (cdn.tgdd.vn...), không lấy nguồn ngoài. API các
+# web này trả ảnh ở nhiều trường tùy danh mục/biến thể (avatar, image,
+# thumbnail, images...) nên quét đệ quy theo thứ tự ưu tiên khóa ảnh,
+# chỉ nhận URL thuộc miền được phép và trông giống file ảnh.
+IMAGE_HOSTS = ("topzone.vn", "thegioididong.com", "dienmayxanh.com", "tgdd.vn")
+IMAGE_KEYS = ("avatar", "image", "imageurl", "image_url", "mainimage",
+              "productimage", "thumbnail", "thumb", "picture", "photo",
+              "images", "lstimage", "gallery", "medias", "media", "img", "src", "url")
+
+def _valid_image_url(url, site):
+    u = str(url or "").strip()
+    if not u:
+        return ""
+    if u.startswith("//"):
+        u = "https:" + u
+    elif u.startswith("/"):
+        u = SITES[site]["web"] + u
+    if not u.lower().startswith(("http://", "https://")):
+        return ""
+    host = (urllib.parse.urlparse(u).hostname or "").lower()
+    if not any(host == h or host.endswith("." + h) for h in IMAGE_HOSTS):
+        return ""
+    path = urllib.parse.urlparse(u).path.lower()
+    if not (path.endswith((".jpg", ".jpeg", ".png", ".webp"))
+            or "/products/images/" in path or "/product" in path):
+        return ""
+    return u
+
+def extract_image(obj, site, _depth=0):
+    """Ảnh sản phẩm đầu tiên hợp lệ trong object API (đệ quy có giới hạn)."""
+    if _depth > 4 or obj is None:
+        return ""
+    if isinstance(obj, str):
+        return _valid_image_url(obj, site)
+    if isinstance(obj, list):
+        for it in obj:
+            got = extract_image(it, site, _depth + 1)
+            if got:
+                return got
+        return ""
+    if isinstance(obj, dict):
+        lowered = {re.sub(r"[^a-z_]", "", str(k).lower()): v for k, v in obj.items()}
+        for key in IMAGE_KEYS:
+            if key in lowered:
+                got = extract_image(lowered[key], site, _depth + 1)
+                if got:
+                    return got
+        for k, v in obj.items():
+            # Không lấy ảnh quà tặng/banner/logo lẫn trong khuyến mại.
+            if any(bad in str(k).lower() for bad in
+                   ("promo", "gift", "banner", "label", "icon", "logo")):
+                continue
+            if isinstance(v, (dict, list)):
+                got = extract_image(v, site, _depth + 1)
+                if got:
+                    return got
+    return ""
+
 def to_product(p, site):
     prices = [x for x in (p.get("productPrices") or []) if x.get("price")]
     if not prices or p.get("hiddenPrice"):
@@ -174,6 +235,7 @@ def to_product(p, site):
         "discountPercent": int(pp.get("discountPercent") or 0),
         "source": SITES[site]["source"],
         "url": url,
+        "image": extract_image(p, site) or extract_image(pp, site),
         "brand": (p.get("brand") or {}).get("brandName") or "",
         "category": p.get("cateName") or "",
         "code": str(p.get("productPEId") or ""), "modelCode": p.get("id"), "cateCode": p.get("cateId") or p.get("cateCode"),
@@ -262,6 +324,7 @@ def box_to_product(box, detail, base, site):
         "listPrice": int(pp.get("sysPrice") or pp.get("price") or 0),
         "discountPercent": int(pp.get("discountPercent") or 0),
         "url": url or base.get("url") or "", "code": code,
+        "image": extract_image(box, site) or base.get("image") or extract_image(detail, site) or "",
         "modelCode": box.get("modelCode") or box.get("id") or base.get("modelCode"),
         "saleProgramId": pp.get("saleProgramId"),
         "inventoryStatusId": pp.get("inventoryStatusId") or 1,

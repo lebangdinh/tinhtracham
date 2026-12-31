@@ -208,3 +208,25 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
   báo giá/in lấy top 3, hình xuất lấy top 2 mỗi ưu đãi một dòng, kèm
   "+… ưu đãi khác tại cửa hàng". Dữ liệu khuyến mại gốc giữ nguyên.
   `sw.js` cache v6. Zip chép đè không chứa dữ liệu, không quét lại.
+
+## Báo giá đầy đủ khuyến mại + sửa text (31/12/2026 19:22)
+- Anh gửi ảnh báo giá iPhone 18 Pro Max và dặn hiển thị đầy đủ khuyến
+  mại trong ảnh để gửi khách, hoặc có tùy chọn sửa text/ảnh. Bản này
+  làm cả hai: báo giá sao chép/in và hình ảnh xuất/sao chép hiện **toàn
+  bộ khuyến mại** của sản phẩm (mục "Khuyến mại đầy đủ (N ưu đãi)", mỗi
+  ưu đãi một dòng), không còn top 3/top 2 kèm "+… ưu đãi khác". Phần
+  chi tiết sản phẩm giữ nguyên 3 ưu đãi nổi bật + "Xem thêm" cho gọn.
+- Hình ảnh bỏ khổ cố định 1080x1350: đo từng dòng rồi chốt chiều cao
+  theo nội dung (rộng vẫn 1080), thẻ trắng ôm sát, không trống thừa;
+  ít khuyến mại ảnh thấp gọn, nhiều khuyến mại ảnh cao lên.
+- Thêm nút **Sửa nội dung báo giá**: ô text tự do chứa đúng nội dung
+  báo giá hiện tại; sửa xong sao chép Zalo, xuất/sao chép hình và in
+  đều dùng bản đã sửa (hình vẽ lại từ text đã sửa). Bản sửa giữ nguyên
+  khi đổi giá/trả trước/kỳ hạn/phí; bấm **Lấy lại nội dung tự động**
+  để quay về bản gốc, chọn sản phẩm khác thì tự lấy bản tự động của
+  sản phẩm mới. `sw.js` cache v7.
+
+## Tải ảnh mỗi gói + sửa sđt + chèn ảnh sản phẩm (31/12/2026 19:25–19:28)
+- Mỗi thẻ gói đối tác (FE Credit, Home Credit...) có nút **⬇️ Tải ảnh gói …** riêng: ảnh PNG gồm sản phẩm, giá, đúng đối tác/kỳ hạn/lãi/trả trước/tiền mỗi tháng của gói đó, **khuyến mại đầy đủ**, tên **Thế Giới Di Động Topzone**, địa chỉ **351 Nguyễn Hữu Thọ** và số điện thoại đang lưu. Thẻ gói, bảng so sánh, báo giá và ảnh dùng chung `partnerCalc()` nên số khớp nhau; lãi giữ đúng dạng 0,99% (`fmtInterest`), đối tác chưa có gói chi tiết cho kỳ hạn đang chọn thì ghi rõ "ước tính".
+- **Sửa số điện thoại:** ô trong thẻ Báo giá, mặc định **0909936989**, sửa xong tự **lưu mặc định trên trình duyệt của người dùng** (`localStorage` khóa `tool_shop_phone`), lần sau mở tool tự dùng số đó; có nút về số mặc định. Áp dụng cho mọi mục gửi khách/tải về: ảnh mỗi gói, ảnh báo giá, sao chép báo giá, sao chép hình, in thẻ (kể cả bản báo giá đã sửa tay còn số cũ/thiếu số cũng bị ép số đang lưu). Mỗi trình duyệt/máy lưu riêng.
+- **Chèn ảnh sản phẩm:** tùy chọn trong thẻ Báo giá, **mặc định không chèn** (không lưu trạng thái bật). Bật lên thì ảnh báo giá, sao chép hình, ảnh tải ở mỗi gói và xem trước/in thẻ có thêm ảnh sản phẩm. Ảnh chỉ lấy từ dữ liệu đã quét của topzone.vn/thegioididong.com/dienmayxanh.com và CDN ảnh của hệ thống đó: `sync.py:extract_image()` lấy trường ảnh API trả (avatar/image/thumbnail/images...), chặn miền ngoài và ảnh quà tặng/banner; `webdata.py` gộp trùng qua `imageSets` (vị trí 13, dữ liệu cũ chưa có ảnh vẫn đọc được). Thiếu ảnh/tải lỗi thì vẫn xuất ảnh bình thường kèm ghi chú. Cần đồng bộ 1 lần bằng bản mới để dữ liệu có ảnh sản phẩm. `sw.js` cache v9.

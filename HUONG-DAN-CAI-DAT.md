@@ -158,3 +158,37 @@ Anh gửi ảnh điện thoại phần **Khuyến mại** liệt kê rất dài 
 - `sw.js` tăng cache v6 để trình duyệt bỏ bản trang cũ.
 
 **Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 19:22 — ảnh báo giá đầy đủ khuyến mại, sửa được text
+Anh gửi ảnh báo giá iPhone 18 Pro Max 256GB (chỉ hiện 2 phiếu mua hàng,
+phần dưới trống nhiều) và dặn hiển thị đầy đủ khuyến mại trong ảnh để
+gửi khách, hoặc có tùy chọn sửa text, ảnh:
+
+- **Báo giá và hình ảnh đầy đủ khuyến mại:** báo giá sao chép gửi
+  Zalo/room, thẻ in và hình ảnh xuất/sao chép đều liệt kê **toàn bộ
+  khuyến mại** của sản phẩm dưới mục "Khuyến mại đầy đủ (N ưu đãi)",
+  mỗi ưu đãi một dòng, không còn rút gọn "+… ưu đãi khác tại cửa
+  hàng". Phần chi tiết sản phẩm phía trên giữ nguyên **3 ưu đãi nổi
+  bật** + "Xem thêm … khuyến mại khác" cho gọn như anh vừa chốt.
+- **Ảnh tự giãn chiều cao:** bỏ khổ cố định 1080×1350 gây trống thừa;
+  ảnh rộng 1080, cao theo đúng nội dung — ít khuyến mại thì thấp gọn,
+  nhiều khuyến mại thì cao lên, thẻ trắng ôm sát chữ.
+- **Sửa nội dung báo giá tự do:** bấm **Sửa nội dung báo giá** để mở ô
+  text, chỉnh bất cứ dòng nào (thêm ghi chú, sửa khuyến mại, đổi lời
+  chào…) trước khi gửi. Sao chép báo giá, xuất hình, sao chép hình và
+  in đều dùng bản đã sửa; hình được vẽ lại từ text đã sửa. Nội dung đã
+  sửa giữ nguyên khi anh đổi giá/trả trước/kỳ hạn/phí thu hộ; muốn quay
+  về bản gốc bấm **Lấy lại nội dung tự động**, chọn sản phẩm khác thì
+  tool tự lấy báo giá tự động của sản phẩm mới.
+- `sw.js` tăng cache v7 để trình duyệt bỏ bản trang cũ.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 19:25–19:28 — tải ảnh mỗi gói, sửa sđt, chèn ảnh sản phẩm
+Anh gửi ảnh thẻ gói FE Credit và dặn thêm mục tải ảnh ở mỗi gói, thêm địa chỉ và số điện thoại, có tùy chọn sửa số điện thoại lưu mặc định trên trình duyệt, áp dụng mọi mục gửi khách/tải về, và tùy chọn chèn thêm ảnh sản phẩm (mặc định không chèn, ảnh lấy từ nguồn 3 web):
+
+- **Tải ảnh ở mỗi gói:** mỗi thẻ đối tác có nút **⬇️ Tải ảnh gói FE Credit / Home Credit…** ở cuối thẻ. Bấm là tải file PNG riêng của gói đó gồm sản phẩm, giá, đối tác, kỳ hạn, lãi suất, trả trước, tiền mỗi tháng, **khuyến mại đầy đủ**, **Thế Giới Di Động Topzone — 351 Nguyễn Hữu Thọ** và số điện thoại đang lưu, gửi khách/room ngay. Số trên thẻ, bảng so sánh, báo giá và ảnh luôn khớp nhau; gói nào web chưa trả chi tiết cho kỳ hạn đang chọn sẽ ghi rõ "ước tính".
+- **Sửa số điện thoại:** trong thẻ **Báo giá gửi khách / room** có ô **Số điện thoại hiển thị khi gửi khách / tải về**, mặc định **0909936989**. Anh sửa số nào thì số đó tự **lưu mặc định trên trình duyệt của máy đang dùng**, lần sau mở tool tự hiện số đó, không phải nhập lại. Số đã sửa dùng cho **mọi mục**: ảnh tải ở mỗi gói, ảnh báo giá, sao chép báo giá gửi Zalo, sao chép hình và in thẻ. Muốn quay về số shop bấm **↺ Về 0909936989**. Lưu ý mỗi trình duyệt/máy lưu riêng một số (máy nhân viên nào sửa thì máy đó nhớ), xóa dữ liệu trình duyệt thì về 0909936989.
+- **Chèn ảnh sản phẩm:** trong thẻ Báo giá có ô tick **Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói**, **mặc định không chèn**. Anh tick bật thì ảnh báo giá, sao chép hình, ảnh tải ở mỗi gói và bản xem trước/in đều có thêm ảnh sản phẩm, lấy từ dữ liệu đã quét của **topzone.vn / thegioididong.com / dienmayxanh.com**. Cần **đồng bộ 1 lần bằng bản mới** (07:30/15:00 hoặc bấm đồng bộ) để dữ liệu có ảnh sản phẩm; sản phẩm chưa có ảnh trong dữ liệu quét thì tool báo rõ và vẫn xuất ảnh bình thường, chỉ không có ảnh sản phẩm.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại để dùng nút tải ảnh/sửa số; riêng ảnh sản phẩm cần lần đồng bộ kế tiếp bằng bản mới mới có trong dữ liệu.
