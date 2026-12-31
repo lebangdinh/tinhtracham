@@ -164,7 +164,6 @@ table.cmp{width:100%;border-collapse:collapse;font-size:16.5px}table.cmp th,tabl
 <div id="quoteStatus" class="muted"></div>
 </div>
 </main>
-<script src="data.js"></script>
 <script>
 const DEMO=[
 {name:"iPhone 18 Pro Max 256GB Đỏ Burgundy",alias:"ip18pm iphone18promax ip 18 pm",price:40490000,source:"topzone.vn",url:"https://topzone.vn/iphone/iphone-18-pro-max?code=0131491005411",promo:["PMH iPad 1.500.000đ","PMH Apple Watch S11/S10/Ultra 3 1.500.000đ","PMH MacBook Air/Pro/iMac 1.500.000đ","PMH Apple Watch SE 800.000đ","PMH MacBook Neo 1.000.000đ","PMH sim data 500.000đ","PMH AirPods 500.000đ","Giảm thêm 100.000đ khi mua trả chậm","Thu cũ đổi mới giảm đến 2.000.000đ"],partners:["Home Credit","FE Credit","Mcredit","Shinhan Finance"],terms:{"Home Credit":[6,8,9,10,12],"FE Credit":[6,9,12,15,18],"Mcredit":[6,9,12],"Shinhan Finance":[6,9,12]}},
@@ -177,11 +176,14 @@ const uniq=a=>[...new Set(a.filter(x=>x!==''&&x!=null))];
 // Màu sắc (đã bỏ dấu) chỉ dùng để nhận diện cùng một cấu hình khi gộp hiển thị.
 // Dữ liệu gốc vẫn giữ nguyên từng màu; màu khác giá vẫn tách dòng riêng theo giá.
 const COLOR_PHRASES=['natural titanium','desert titanium','black titanium','white titanium','blue titanium','phantom black','phantom white','phantom silver','phantom gray','phantom grey','sierra blue','alpine green','deep purple','space black','space gray','space grey','product red','xanh duong','xanh la','xanh navy','xanh den','xanh mint','xanh reu','xanh olive','do burgundy','vang dong','vang chanh','hong phan','tim khoi','xam khoi','den titan','trang titan','xam titan','xanh titan','titan tu nhien','burgundy','lavender','graphite','charcoal','champagne','starlight','midnight','phantom','titanium','titan','silver','black','white','cream','beige','coral','navy','teal','bronze','copper','violet','indigo','turquoise','emerald','sapphire','khaki','olive','maroon','ivory','pearl','rose','mint','gold','blue','pink','purple','gray','grey','green','orange','yellow','brown','aqua','cyan','lime','ruby','amber','sand','stone','clay','mocha','den','trang','xanh','do','vang','hong','tim','xam','bac','nau','kem','cam','be','mau'].sort((a,b)=>b.length-a.length);
+const COLOR_RE=new RegExp('\\b(?:'+COLOR_PHRASES.map(c=>c.replace(/ /g,'\\s+')).join('|')+')\\b','g');
+const _configKeyCache=new Map();
 function configKey(p){
- let x=' '+norm(p.name).replace(/\s+/g,' ').trim()+' ';
- for(let pass=0;pass<2;pass++)for(const c of COLOR_PHRASES)x=x.split(' '+c+' ').join(' ');
- x=x.trim().replace(/^(dien thoai|may tinh bang|dong ho thong minh|tivi|tu lanh|may giat|may lanh|may say quan ao|may loc nuoc|may nuoc nong|tu dong|robot hut bui)\s+/,'');
- return x.replace(/\s+/g,' ').trim();
+ const name=p.name||'';
+ if(_configKeyCache.has(name))return _configKeyCache.get(name);
+ let x=norm(name).replace(/\s+/g,' ').trim().replace(COLOR_RE,' ').replace(/\s+/g,' ').trim();
+ x=x.replace(/^(dien thoai|may tinh bang|dong ho thong minh|tivi|tu lanh|may giat|may lanh|may say quan ao|may loc nuoc|may nuoc nong|tu dong|robot hut bui)\s+/,'');
+ _configKeyCache.set(name,x);return x;
 }
 function displayNameFor(rows){
  const names=uniq(rows.map(p=>p.name));
@@ -196,26 +198,35 @@ function displayNameFor(rows){
  }
  return prefix;
 }
-function groupProducts(list){
- const map=new Map();
+function groupProducts(list){return finalizeGroups(collectGroups(list))}
+function collectGroups(list,map){
+ map=map||new Map();
  for(const p of list){
   const ck=configKey(p),key=[p.source||'',ck,p.price||0].join('|');
   if(!map.has(key))map.set(key,{ck,rows:[]});
   map.get(key).rows.push(p);
  }
- const groups=[...map.values()].map(({ck,rows})=>{
+ return map;
+}
+function finalizeGroups(map,entries,pricesByConfig){
+ const groups=(entries||[...map.values()]).map(({ck,rows})=>{
   const rep=[...rows].sort((a,b)=>((b.packages||[]).length-(a.packages||[]).length)||((b.promo||[]).length-(a.promo||[]).length)||((b.canBuy?1:0)-(a.canBuy?1:0)))[0];
   const g={...rep};
   g.name=displayNameFor(rows);g._configKey=ck;g._variantCount=rows.length;
   g._variantCodes=uniq(rows.map(p=>p.code));g._variantNames=uniq(rows.map(p=>p.name));
   g.alias=uniq(rows.flatMap(p=>[p.alias||'',p.name||''])).join(' ');
   g.promo=uniq(rows.flatMap(p=>p.promo||[]));
-  const pkgMap=new Map();
-  for(const p of rows)for(const x of p.packages||[]){
-   const k=[x.partner,x.months,x.downPercent,x.interest,x.monthly,x.downAmount,x.packageId,x.totalPay,x.diffAmount].join('|');
-   if(!pkgMap.has(k))pkgMap.set(k,x);
+  const pkgArrays=[...new Set(rows.map(p=>p.packages).filter(a=>a&&a.length))];
+  if(pkgArrays.length<=1){g.packages=pkgArrays[0]?[...pkgArrays[0]]:[]}
+  else{
+   const pkgMap=new Map();
+   for(const arr of pkgArrays)for(const x of arr){
+    const k=[x.partner,x.months,x.downPercent,x.interest,x.monthly,x.downAmount,x.packageId,x.totalPay,x.diffAmount].join('|');
+    if(!pkgMap.has(k))pkgMap.set(k,x);
+   }
+   g.packages=[...pkgMap.values()];
   }
-  g.packages=[...pkgMap.values()].sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0));
+  g.packages.sort((a,b)=>String(a.partner).localeCompare(String(b.partner))||a.months-b.months||(a.downPercent||0)-(b.downPercent||0));
   g.partners=uniq([...rows.flatMap(p=>p.partners||[]),...g.packages.map(x=>x.partner)]);
   g.terms={};
   for(const p of rows)for(const [partner,months] of Object.entries(p.terms||{}))g.terms[partner]=uniq([...(g.terms[partner]||[]),...(months||[]).map(Number)]).sort((a,b)=>a-b);
@@ -231,12 +242,12 @@ function groupProducts(list){
   g._searchText=norm(g.name+' '+g.alias+' '+g._variantNames.join(' ')).replace(/\s+/g,' ');
   return g;
  });
- const pricesByConfig=new Map();
- for(const g of groups){
-  const k=(g.source||'')+'|'+g._configKey;
-  if(!pricesByConfig.has(k))pricesByConfig.set(k,new Set());
-  pricesByConfig.get(k).add(g.price||0);
- }
+ if(!pricesByConfig){pricesByConfig=new Map();
+  for(const g of groups){
+   const k=(g.source||'')+'|'+g._configKey;
+   if(!pricesByConfig.has(k))pricesByConfig.set(k,new Set());
+   pricesByConfig.get(k).add(g.price||0);
+  }}
  for(const g of groups)g._otherPrices=[...(pricesByConfig.get((g.source||'')+'|'+g._configKey)||[])].filter(x=>x!==(g.price||0)).sort((a,b)=>a-b);
  return groups;
 }
@@ -301,10 +312,9 @@ function aliasOf(name){let a=String(name||'').toLowerCase();for(const[k,v]of Obj
 // Mở rộng bản dữ liệu web rút gọn (v=2, webdata.py): bộ gói/khuyến mại
 // trùng đã gộp dùng chung để file dưới giới hạn GitHub và tải nhanh.
 // Bản đầy đủ cũ (products là object) vẫn đọc nguyên như trước.
-function expandData(d){
- if(!d||d.v!==2||!Array.isArray(d.products))return d;
- const pkgSets=(d.pkgSets||[]).map(set=>(set||[]).map(x=>({partner:(d.partners||[])[x[0]]||'',months:x[1],downPercent:x[2],interest:x[3],monthly:x[4],downAmount:x[5],diffAmount:x[6]})));
- const products=d.products.map(r=>{
+const _yieldUI=()=>new Promise(r=>setTimeout(r,0));
+function setLoadStatus(t){const el=document.getElementById('dataInfo');if(el)el.innerHTML=t}
+function expandRow(d,pkgSets,r){
   const source=(d.sources||[])[r[2]]||'',packages=pkgSets[r[6]]||[];
   const partners=[...new Set(packages.map(x=>x.partner).filter(Boolean))].sort();
   const terms={};for(const x of packages){if(x.partner&&x.months){terms[x.partner]=terms[x.partner]||[];if(!terms[x.partner].includes(x.months))terms[x.partner].push(x.months)}}
@@ -317,21 +327,78 @@ function expandData(d){
    termsAll:ex.termsAll||[...new Set(packages.map(x=>x.months).filter(Boolean))].sort((a,b)=>a-b),
    installment:{zeroPercent:!!r[7],labels:[]},stock:r[8],canBuy:!!r[9],
    downPaymentPercent:r[10],fee:r[11]};
- });
+}
+async function expandDataAsync(d){
+ if(!d||d.v!==2||!Array.isArray(d.products))return d;
+ const pkgSets=(d.pkgSets||[]).map(set=>(set||[]).map(x=>({partner:(d.partners||[])[x[0]]||'',months:x[1],downPercent:x[2],interest:x[3],monthly:x[4],downAmount:x[5],diffAmount:x[6]})));
+ const products=new Array(d.products.length);
+ for(let i=0;i<d.products.length;i++){
+  products[i]=expandRow(d,pkgSets,d.products[i]);
+  if(i%1500===1499){setLoadStatus('⏳ Đang chuẩn bị dữ liệu… '+Math.round((i+1)/d.products.length*100)+'%');await _yieldUI()}
+ }
  return{...d,products};
 }
-function applyData(d0){const d=expandData(d0);if(!d||!d.products||!d.products.length)return false;
- const raw=d.products.map(p=>({promo:[],partners:[],terms:{},...p}));DATA=groupProducts(raw);cur=DATA[0];
- document.getElementById('dataInfo').innerHTML='<span class="label">Cập nhật lúc:</span> <b class="time">'+esc(fmtSyncTime(d.updatedAt))+'</b><br><b>'+DATA.length.toLocaleString('vi-VN')+'</b> <span class="label">phiên bản hiển thị</span><span class="sep">•</span><b>'+raw.length.toLocaleString('vi-VN')+'</b> <span class="label">biến thể gốc</span>'+((d.sources||[]).length?'<br><span class="label">Nguồn:</span> '+esc(d.sources.join(' • ')):'');
- detail();renderMonths();syncPct(20);renderStale(d.updatedAt);renderChanges(d.changes);renderQuick();return true}
-// Ưu tiên data.js (window.TOOL_DATA, bản rút gọn) để mở trực tiếp file://
-// trên Windows vẫn đọc được data thật; qua web/GitHub Pages dự phòng
-// fetch data-web.json (bản rút gọn), cuối cùng mới data.json đầy đủ.
-if(!applyData(window.TOOL_DATA)){
- fetch('data-web.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(!applyData(d))throw 0})
- .catch(()=>fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(!applyData(d))throw 0}))
- .catch(()=>{document.getElementById('dataInfo').innerHTML='<b>Chưa có dữ liệu đồng bộ</b> — đang dùng dữ liệu mẫu (demo).<br>Anh chạy chay-dong-bo.bat trong cùng thư mục rồi mở lại index.html nhé.'});
+async function groupProductsAsync(list){
+ const map=new Map();
+ for(let i=0;i<list.length;i+=1500){
+  collectGroups(list.slice(i,i+1500),map);
+  setLoadStatus('⏳ Đang gộp phiên bản sản phẩm… '+Math.min(100,Math.round((i+1500)/list.length*100))+'%');await _yieldUI();
+ }
+ const entries=[...map.values()],prices=new Map();
+ for(const e of entries){const r=e.rows[0],k=(r.source||'')+'|'+e.ck;
+  if(!prices.has(k))prices.set(k,new Set());prices.get(k).add(r.price||0)}
+ let groups=[];
+ for(let i=0;i<entries.length;i+=800){
+  groups=groups.concat(finalizeGroups(map,entries.slice(i,i+800),prices));
+  setLoadStatus('⏳ Đang hoàn thiện danh sách… '+Math.min(100,Math.round((i+800)/entries.length*100))+'%');await _yieldUI();
+ }
+ return groups;
 }
+async function applyData(d0){
+ const d=await expandDataAsync(d0);
+ if(!d||!d.products||!d.products.length)return false;
+ const raw=d.products.map(p=>({promo:[],partners:[],terms:{},...p}));
+ DATA=await groupProductsAsync(raw);cur=DATA[0];
+ document.getElementById('dataInfo').innerHTML='<span class="label">Cập nhật lúc:</span> <b class="time">'+esc(fmtSyncTime(d.updatedAt))+'</b><br><b>'+DATA.length.toLocaleString('vi-VN')+'</b> <span class="label">phiên bản hiển thị</span><span class="sep">•</span><b>'+raw.length.toLocaleString('vi-VN')+'</b> <span class="label">biến thể gốc</span>'+((d.sources||[]).length?'<br><span class="label">Nguồn:</span> '+esc(d.sources.join(' • ')):'');
+ detail();renderMonths();syncPct(20);renderStale(d.updatedAt);renderChanges(d.changes);renderQuick();return true;
+}
+async function fetchJsonProgress(url){
+ const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+ const total=+r.headers.get('content-length')||0;
+ if(!r.body||!r.body.getReader)return r.json();
+ const reader=r.body.getReader(),chunks=[];let got=0;
+ while(true){const{done,value}=await reader.read();if(done)break;
+  chunks.push(value);got+=value.length;
+  setLoadStatus('⏳ Đang tải dữ liệu… '+(total?Math.round(got/total*100)+'% ('+(got/1048576).toFixed(1)+' MB)':(got/1048576).toFixed(1)+' MB'));}
+ setLoadStatus('⏳ Đang đọc dữ liệu…');await _yieldUI();
+ const buf=new Uint8Array(got);let off=0;for(const c of chunks){buf.set(c,off);off+=c.length}
+ return JSON.parse(new TextDecoder().decode(buf));
+}
+function loadDataJs(){
+ return new Promise((resolve,reject)=>{
+  const sc=document.createElement('script');sc.src='data.js';
+  sc.onload=()=>window.TOOL_DATA?resolve(window.TOOL_DATA):reject(new Error('data.js trống'));
+  sc.onerror=()=>reject(new Error('không tải được data.js'));
+  document.head.appendChild(sc);
+ });
+}
+// Trên web/GitHub Pages chỉ tải data-web.json (1 file, có % tiến độ),
+// không tải trùng data.js. Mở trực tiếp file:// mới dùng data.js.
+async function loadInitialData(){
+ setLoadStatus('⏳ Đang tải dữ liệu…');
+ try{
+  let d;
+  if(location.protocol==='file:'){d=await loadDataJs()}
+  else{
+   try{d=await fetchJsonProgress('data-web.json')}
+   catch(e){try{d=await loadDataJs()}catch(e2){d=await fetchJsonProgress('data.json')}}
+  }
+  if(!await applyData(d))throw new Error('dữ liệu trống');
+ }catch(e){
+  document.getElementById('dataInfo').innerHTML='<b>Chưa có dữ liệu đồng bộ</b> — đang dùng dữ liệu mẫu (demo).<br>Anh chạy chay-dong-bo.bat trong cùng thư mục rồi mở lại index.html nhé.';
+ }
+}
+loadInitialData();
 // --- Nút Đồng bộ dữ liệu ---
 // Trình duyệt chỉ gọi được sync.py khi tool mở qua máy chủ cục bộ
 // (chay-may-chu.bat -> http://127.0.0.1:8765). Mở trực tiếp file:// hay
@@ -355,7 +422,7 @@ async function refreshDataAfterSync(){
  let r=await fetch('data-web.json?t='+Date.now(),{cache:'no-store'});
  if(!r.ok)r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
  if(!r.ok)throw new Error('chưa đọc được dữ liệu mới');
- const d=await r.json();if(!applyData(d))throw new Error('dữ liệu mới chưa có sản phẩm');
+ const d=await r.json();if(!await applyData(d))throw new Error('dữ liệu mới chưa có sản phẩm');
  const idx=DATA.findIndex(p=>p.name===keepName||(keepKey&&p._configKey===keepKey));
  if(idx>=0){cur=DATA[idx];detail();renderMonths();syncPct(document.getElementById('pct').value)}
  if(keepQ)search(keepQ);
