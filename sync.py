@@ -427,6 +427,11 @@ class CartSession:
     Test 31/12/2026 bỏ qua bước POST này nên server trả errorCode 8036."""
     def __init__(self, site, product_code):
         self.site, self.code = site, str(product_code or "")
+        # DeviceId riêng cho từng web+mã sản phẩm (ổn định theo máy):
+        # quét song song nhiều luồng mà dùng chung 1 deviceid thì giỏ
+        # trả góp phía server lẫn nhau, gói của máy này dính sang máy kia.
+        self.device_id = str(uuid.uuid5(
+            uuid.NAMESPACE_URL, f"{device_id()}|{site}|{self.code}"))
         self.jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.jar))
@@ -443,7 +448,7 @@ class CartSession:
              # server trả errorCode 1008 "SiteId không hợp lệ".
              "siteid": SITES[self.site]["siteId"],
              "x-site-id": SITES[self.site]["siteId"],
-             "os": SITES[self.site]["os"], "deviceid": device_id(), "devicetoken": "", "accesstoken": ""}
+             "os": SITES[self.site]["os"], "deviceid": self.device_id, "devicetoken": "", "accesstoken": ""}
         if json_body: h["Content-Type"] = "application/json; charset=utf-8"
         return h
     def request(self, url, body=None, timeout=30):
@@ -582,7 +587,8 @@ def company_ids(site, product_code="", session=None):
 
 _GRID_CACHE = {}
 def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
-                   inventory_status_id=1, session=None, steps=None):
+                   inventory_status_id=1, session=None, steps=None,
+                   product_price=None):
     """Luồng đúng JS trang trả chậm (chốt 31/12/2026):
     initCart -> feature (gói nổi bật thật, nguồn chính) + prepaid + months,
     rồi getlistcompanyresult theo TỪNG kỳ hạn/% trả trước cụ thể:
@@ -623,9 +629,13 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
     # % trả trước + danh sách kỳ hạn hiện tại. Gói/%/tháng bị off qua
     # ngày/tháng sẽ làm khóa đổi -> lấy lưới mới, không giữ gói đã off.
     price_key = pkgs[0]["installmentPrice"] if pkgs else None
+    # Số tiền trong lưới (trả trước/tiền tháng) tính theo giá sản phẩm,
+    # nên khóa cache bắt buộc gồm giá; thiếu giá thì không dùng cache,
+    # tránh lấy lưới của sản phẩm khác giá (lẫn số tiền).
     cache_key = (site, tuple(sorted(str(x["packageId"]) for x in pkgs)),
-                 price_key, tuple(percents), tuple(months))
-    if cache_key in _GRID_CACHE and pkgs:
+                 price_key, product_price, tuple(percents), tuple(months))
+    use_cache = bool(pkgs and (product_price or price_key))
+    if use_cache and cache_key in _GRID_CACHE:
         grid, mode, calls = _GRID_CACHE[cache_key], "cache", 0
     else:
         ids = company_ids(site, product_code, session=sess)
@@ -661,7 +671,7 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
             else:
                 for m, pc in rest:
                     calls += 1; grid += company_result(m, pc, mode)
-        if pkgs: _GRID_CACHE[cache_key] = grid
+        if use_cache: _GRID_CACHE[cache_key] = grid
     seen = {(x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"]) for x in pkgs}
     for x in grid:
         k = (x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"])
@@ -675,7 +685,37 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
 
 SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
 
+def _valid_package(x, price):
+    """Gói có khớp giá sản phẩm không: trả trước ≈ % x giá và tiền
+    tháng ≈ vay*(1+lãi phẳng%/tháng*số tháng)/số tháng (làm tròn 500).
+    Lệch hẳn = gói của sản phẩm khác lẫn vào, loại bỏ."""
+    import math
+    if not x.get("partner") or not (1 <= (x.get("months") or 0) <= 60):
+        return False
+    if not price:
+        return True
+    pct = x.get("downPercent")
+    if pct is None and x.get("downAmount") is not None:
+        pct = x["downAmount"] / price * 100
+    if pct is None:
+        return not (x.get("downAmount") or 0) > price
+    if pct < 0 or pct > 95:
+        return False
+    if x.get("downAmount") is not None and abs(
+            x["downAmount"] - price * pct / 100) > max(10000, price * 0.02):
+        return False
+    if x.get("monthly") is not None and x.get("interest") is not None:
+        down = round(price * pct / 100 / 1000) * 1000
+        loan = max(price - down, 0)
+        expected = math.ceil(
+            loan * (1 + x["interest"] / 100 * x["months"])
+            / x["months"] / 500) * 500
+        if abs(x["monthly"] - expected) > max(2000, expected * 0.04):
+            return False
+    return True
+
 def _apply_packages(p, pkgs):
+    pkgs = [x for x in (pkgs or []) if _valid_package(x, p.get("price"))]
     if not pkgs:
         return
     p["packages"] = [dict(x) for x in pkgs]
@@ -736,7 +776,8 @@ def enrich_installment(products, errors, workers=8):
         try:
             pkgs, _ = fetch_packages(site, p["code"], p.get("modelCode"),
                                      p.get("saleProgramId"),
-                                     p.get("inventoryStatusId") or 1)
+                                     p.get("inventoryStatusId") or 1,
+                                     product_price=p.get("price"))
             return group, pkgs, None
         except Exception as e:
             return group, [], str(e)[:300]

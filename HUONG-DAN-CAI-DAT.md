@@ -140,3 +140,21 @@ Lần đẩy đầu GitHub từ chối vì `data.json` và `data.js` mỗi file 
 
 **Cập nhật kiểu chép đè:** zip có thêm `webdata.py`, không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`**.
 > Cập nhật 31/12/2026 tối: sửa lỗi trang GitHub Pages kẹt "Đang tải dữ liệu…" (script dừng trước khi tải dữ liệu thật). Chép đè gói mới, chạy day-len-github.bat đẩy lại, mở trang bấm Ctrl+F5 một lần.
+
+## Cập nhật 31/12/2026 tối — sửa lẫn số tiền gói giữa các sản phẩm
+- Lỗi đã thấy trên bản live: sản phẩm mặc định Apple Watch SE 3 giá 8.190.000đ nhưng bảng so sánh/gói đại diện/báo giá hiện trả trước 12.147.000đ/8.098.000đ của máy khoảng 40,49 triệu; đổi sản phẩm vẫn lẫn số cũ.
+- Nguyên nhân: khi quét song song, các phiên lấy gói dùng chung một mã thiết bị nên giỏ trả góp phía server có thể lẫn giữa các sản phẩm; giao diện lại tin số tiền tuyệt đối lưu trong gói. Bản này sửa cả hai: mỗi sản phẩm một mã thiết bị riêng khi quét, cache lưới gói bắt buộc theo giá, gói không khớp giá sản phẩm bị loại; giao diện tính lại trả trước/tiền tháng từ giá hiện tại + % trả trước/kỳ hạn/lãi của gói, nên **dữ liệu đã quét hiển thị đúng ngay, không phải quét lại**.
+- Bảng so sánh, gói đại diện, báo giá sao chép, hình ảnh xuất và thẻ in đều cập nhật ngay khi đổi sản phẩm, sửa giá, đổi số tiền/% trả trước, đổi kỳ hạn hoặc bật/tắt phí thu hộ.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào `D:\Tool Trả Góp`, chọn Replace, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.
+
+## Cập nhật 31/12/2026 19:18 — khuyến mại chỉ để mấy cái đại diện hấp dẫn nhất
+Anh gửi ảnh điện thoại phần **Khuyến mại** liệt kê rất dài nhiều phiếu mua hàng và dặn chỉ để mấy cái đại diện hấp dẫn nhất:
+
+- **Chi tiết sản phẩm:** mục đổi thành **Khuyến mại nổi bật**, chỉ hiện **3 ưu đãi đại diện hấp dẫn nhất** kèm dòng ghi đã chọn 3 trong tổng số khuyến mại của web; phần còn lại nằm trong **Xem thêm … khuyến mại khác**, bấm mới mở ra. Sản phẩm có từ 3 khuyến mại trở xuống thì hiện hết như cũ, không có nút xem thêm.
+- **Cách chọn:** ưu tiên giá trị tiền lớn và **giảm trực tiếp/hoàn tiền** (trọng số cao hơn phiếu mua hàng vì phiếu phải mua thêm món khác mới dùng được); thu cũ đổi mới, mua kèm là ưu đãi có điều kiện nên xếp sau giảm trực tiếp cùng giá trị; cùng một loại ưu đãi bị giảm điểm dần để 3 dòng đại diện không toàn phiếu mua hàng giống nhau. Số tiền ngưỡng kiểu "mua … từ 500.000đ" không bị tính nhầm thành giá trị ưu đãi. Chữ khuyến mại giữ nguyên của web, dữ liệu gốc không bị cắt — chỉ rút gọn cách hiển thị.
+- **Báo giá sao chép/in:** dòng **Khuyến mại nổi bật** lấy đúng 3 ưu đãi trên, còn lại ghi "+… ưu đãi khác tại cửa hàng".
+- **Hình ảnh xuất/sao chép hình:** chỉ để **2 khuyến mại đại diện hấp dẫn nhất**, mỗi ưu đãi một dòng cho dễ đọc trên điện thoại, kèm "+… ưu đãi khác tại cửa hàng" nếu còn.
+- `sw.js` tăng cache v6 để trình duyệt bỏ bản trang cũ.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần. Không phải quét lại dữ liệu.

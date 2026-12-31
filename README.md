@@ -179,3 +179,32 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
   xóa clone cũ có xử lý file .git chỉ đọc trên Windows (WinError 5),
   không xóa được thì đổi tên github-repo-cu-<thời gian> rồi clone sạch.
 > Cập nhật 31/12/2026 tối: sửa lỗi trang GitHub Pages kẹt "Đang tải dữ liệu…" (script dừng trước khi tải dữ liệu thật). Chép đè gói mới, chạy day-len-github.bat đẩy lại, mở trang bấm Ctrl+F5 một lần.
+
+## Sửa lẫn số tiền gói giữa sản phẩm (31/12/2026 tối)
+- `sync.py`: `CartSession` dùng deviceid riêng theo web+mã sản phẩm
+  (ổn định theo máy) — trước đây 8 luồng quét dùng chung deviceid nên
+  giỏ trả góp server-side lẫn nhau, gói máy 40,49tr dính sang máy
+  8,19tr. Cache lưới `_GRID_CACHE` khóa gồm giá sản phẩm, thiếu giá
+  thì không dùng cache. `_valid_package()` lọc gói không khớp giá
+  (trả trước ≈ %×giá; tiền tháng ≈ vay×(1+lãi%/tháng×tháng)/tháng,
+  làm tròn 500) trước `_apply_packages()`.
+- `index.html`: `validPackage()` loại gói lẫn khi gộp biến thể, đối
+  tác/kỳ hạn suy từ gói hợp lệ; `pkgCalc()` tính lại mọi số tiền hiển
+  thị (gói đại diện, tất cả gói, so sánh, báo giá, xuất ảnh, in) từ
+  giá hiện tại + điều khoản gói, nên dữ liệu cũ đúng ngay không cần
+  quét lại và sửa giá/trả trước/kỳ hạn/phí đều cập nhật đồng bộ.
+  So sánh dùng đúng số tiền trả trước đang nhập. `sw.js` cache v5.
+- Zip chép đè không chứa data.json/data.js/data-web.json; chép đè
+  vào D:\Tool Trả Góp, chạy day-len-github.bat, Ctrl+F5 trang Pages.
+
+## Khuyến mại đại diện (31/12/2026 19:18)
+- `index.html`: `promoRank()`/`rankedPromos()`/`topPromos()` xếp hạng
+  khuyến mại theo giá trị tiền (đọc được `1,500,000đ`, `3,5 triệu`,
+  `500k`, giảm/hoàn theo % ước theo giá máy chỉ để xếp hạng), trọng số
+  giảm trực tiếp/hoàn tiền > phiếu mua hàng > thu cũ/mua kèm có điều
+  kiện, giảm điểm dần cùng loại để đa dạng; số tiền ngưỡng "từ …"
+  không tính là giá trị. Chi tiết hiện 3 ưu đãi nổi bật + `details`
+  "Xem thêm … khuyến mại khác" (giữ trạng thái mở khi sửa giá);
+  báo giá/in lấy top 3, hình xuất lấy top 2 mỗi ưu đãi một dòng, kèm
+  "+… ưu đãi khác tại cửa hàng". Dữ liệu khuyến mại gốc giữ nguyên.
+  `sw.js` cache v6. Zip chép đè không chứa dữ liệu, không quét lại.
