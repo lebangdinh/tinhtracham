@@ -63,6 +63,20 @@ SITES = {
 ENABLED_SITES = ("tz", "tgdd")
 DISABLED_SITES = ("dmx",)
 ENABLED_SOURCES = tuple(SITES[s]["source"] for s in ENABLED_SITES)
+# Chỉ giữ sản phẩm CÓ ÍT NHẤT 1 GÓI 0% LÃI SUẤT và bỏ mọi gói có lãi
+# khỏi dữ liệu ghi ra (anh chốt 01/01/2027 11:13, thay phạm vi 11:09
+# chỉ giữ sản phẩm có gói). Cách an toàn: vẫn kiểm tra tươi gói cho
+# toàn bộ sản phẩm chính mới biết gói nào thật sự 0% — không lọc
+# trước theo nhãn/trường trả chậm 0% ở danh mục vì tín hiệu đó có
+# thể sót/thừa so với lưới gói thật. Gói thiếu lãi suất (interest
+# rỗng) KHÔNG được coi là 0% (không suy đoán) nên cũng bị bỏ.
+# Lợi ích: dữ liệu nhẹ hơn, nhân viên chỉ thấy sản phẩm/gói 0%;
+# thời gian kiểm tra gói không giảm nhờ bước lọc này (phần chậm vẫn
+# là kiểm tra từng mẫu/mức giá). Báo cáo đầy đủ ghi đối chiếu tín
+# hiệu 0% ở danh mục với gói 0% thật để sau này có số liệu thật mới
+# xét lọc trước.
+ONLY_WITH_PACKAGES = True
+ONLY_ZERO_INTEREST_PACKAGES = True
 DISABLED_SOURCES = tuple(SITES[s]["source"] for s in DISABLED_SITES)
 SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
 ALIASES = {"iphone": "ip", "pro max": "pm", "samsung": "ss", "galaxy": "glx",
@@ -749,6 +763,48 @@ def http_get_json(url, site, product_code="", timeout=30, session=None):
 def _num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
+
+def _is_zero_interest_package(x):
+    """Gói 0% thật: lãi suất API trả là số 0. Thiếu lãi suất không
+    phải 0% (không suy đoán), gói lãi >0 bị bỏ theo anh chốt
+    01/01/2027 11:13."""
+    rate = (x or {}).get("interest")
+    return (isinstance(rate, (int, float)) and not isinstance(rate, bool)
+            and abs(rate) <= 1e-9)
+
+
+def _zero_interest_packages(p):
+    return [x for x in ((p or {}).get("packages") or [])
+            if _is_zero_interest_package(x)]
+
+
+def _only_zero_interest_product(p):
+    """Bản sao sản phẩm chỉ còn gói 0% (đối tác/kỳ hạn/trả trước tối
+    thiểu tính lại từ gói 0%); không còn gói 0% thì trả None."""
+    pkgs = _zero_interest_packages(p)
+    if not pkgs:
+        return None
+    out = dict(p)
+    out["packages"] = [dict(x) for x in pkgs]
+    out["partners"] = sorted({x["partner"] for x in pkgs if x.get("partner")})
+    terms = {}
+    for x in pkgs:
+        if x.get("partner") and x.get("months"):
+            terms.setdefault(x["partner"], [])
+            if x["months"] not in terms[x["partner"]]:
+                terms[x["partner"]].append(x["months"])
+    out["terms"] = {k: sorted(v) for k, v in terms.items()}
+    out["termsAll"] = sorted({x["months"] for x in pkgs if x.get("months")})
+    downs = [x["downPercent"] for x in pkgs
+             if x.get("downPercent") is not None]
+    if downs:
+        out["downPaymentPercent"] = min(downs)
+    else:
+        out.pop("downPaymentPercent", None)
+    out["interest"] = 0
+    return out
+
+
 def parse_packages(payload):
     """Trích gói theo đúng tên trường thật web trả (test 31/12/2026 14:47:
     feature trả packageId/packageName/companyId/companyName/paymentMonth/
@@ -894,12 +950,21 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
     pst, prepaid = get("prepaid")
     mst, months_payload = get("months", {"InventoryStatusId": 1,
                                          "IsSpecialBrief": -1, "CateCode": -1})
-    percents = _options(prepaid, {"percent", "prepaidpercent"}, 0, 90)
-    months = _options(months_payload, {"month", "months", "paymentmonth", "value"}, 3, 36)
+    raw_percents = _options(prepaid, {"percent", "prepaidpercent"}, 0, 90)
+    raw_months = _options(months_payload, {"month", "months", "paymentmonth", "value"}, 3, 36)
+    percents = raw_percents
+    months = raw_months
     if not percents:
         percents = sorted({int(x["downPercent"]) for x in pkgs if x["downPercent"]}) or [20]
     if not months:
         months = sorted({x["months"] for x in pkgs}) or [12]
+    # Xác nhận không có chương trình: cả 3 lượt gọi tươi đều thành
+    # công (200) và đều rỗng (không gói nổi bật, không % trả trước,
+    # không kỳ hạn) thì khỏi gọi lưới kỳ hạn x % nữa — lưới không thể
+    # có gói khi web không trả chương trình nào. Chỉ cần 1 lượt lỗi
+    # hoặc còn %/kỳ hạn là vẫn gọi lưới như cũ, không suy đoán.
+    no_program = (fst == 200 and pst == 200 and mst == 200
+                  and not pkgs and not raw_percents and not raw_months)
     if steps is not None:
         steps["feature"] = {"status": fst, "count": len(pkgs),
                             "packages": pkgs[:8], "rawHead": str(feature)[:3000]}
@@ -919,7 +984,9 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
     cache_key = (site, tuple(sorted(str(x["packageId"]) for x in pkgs)),
                  price_key, product_price, tuple(percents), tuple(months))
     use_cache = bool(pkgs and (product_price or price_key))
-    if use_cache and cache_key in _GRID_CACHE:
+    if no_program:
+        grid, mode, calls = [], "skip-no-program", 0
+    elif use_cache and cache_key in _GRID_CACHE:
         grid, mode, calls = _GRID_CACHE[cache_key], "cache", 0
     else:
         ids = company_ids(site, product_code, session=sess)
@@ -1177,7 +1244,9 @@ def enrich_installment(products, errors, workers=8):
                                    "stage": "installment",
                                    "error": err or "web không trả gói đang chạy (đã thử lại)"})
     got = sum(1 for p in todo if p.get("packages"))
+    got_zero = sum(1 for p in todo if _zero_interest_packages(p))
     print(f"Gói trả góp chi tiết: {got}/{len(todo)} sản phẩm có gói đang chạy "
+          f"({got_zero} sản phẩm có gói 0% lãi suất) "
           f"từ API ({stats['full']} lần lấy lưới đầy đủ, "
           f"{stats['reused']} mức giá dùng chung chương trình tính lại theo giá, "
           f"{stats['diff']} mức giá chương trình khác phải lấy riêng, "
@@ -1299,8 +1368,10 @@ def probe_installment():
 
 
 def _pkg_set(p):
+    # Chỉ so gói 0%: gói có lãi đã bỏ khỏi phạm vi từ 01/01/2027
+    # 11:13, dữ liệu cũ còn gói có lãi không bị báo là "bị tắt".
     return {(x.get("partner"), x.get("months"), x.get("downPercent"),
-             x.get("interest")) for x in p.get("packages") or []}
+             x.get("interest")) for x in _zero_interest_packages(p)}
 
 
 def compute_changes(old_products, new_products):
@@ -1310,10 +1381,15 @@ def compute_changes(old_products, new_products):
     sản phẩm DMX trong dữ liệu cũ không bị báo thành hàng loạt
     "ngừng/hết" ở lần đồng bộ đầu tiên sau khi bỏ mảng này.
     """
+    # Chỉ so sản phẩm có gói 0%: từ 01/01/2027 11:13 dữ liệu ghi ra
+    # chỉ giữ sản phẩm có gói 0%, dữ liệu cũ còn sản phẩm không gói/
+    # chỉ có gói lãi không bị báo thành hàng loạt "ngừng/hết".
     old_products = [p for p in old_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES]
+                    if (p.get("source") or "") in ENABLED_SOURCES
+                    and _zero_interest_packages(p)]
     new_products = [p for p in new_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES]
+                    if (p.get("source") or "") in ENABLED_SOURCES
+                    and _zero_interest_packages(p)]
     def key(p):
         return p.get("code") or (p.get("source", "") + "|" + (p.get("name") or "").lower())
     old = {key(p): p for p in old_products or []}
@@ -1368,11 +1444,13 @@ def completeness_stats(products, errors):
     by_source = {}
     for p in products or []:
         s = by_source.setdefault(p.get("source") or "?", {
-            "total": 0, "price": 0, "promo": 0, "packages": 0, "image": 0})
+            "total": 0, "price": 0, "promo": 0, "packages": 0,
+            "zeroPackages": 0, "image": 0})
         s["total"] += 1
         if p.get("price"): s["price"] += 1
         if p.get("promo"): s["promo"] += 1
         if p.get("packages"): s["packages"] += 1
+        if _zero_interest_packages(p): s["zeroPackages"] += 1
         if p.get("image"): s["image"] += 1
     def examples(pred, limit=20):
         return [f"{p.get('name')} ({p.get('source')}, mã {p.get('code')})"
@@ -1380,15 +1458,36 @@ def completeness_stats(products, errors):
     stages = {}
     for e in errors or []:
         stages[e.get("stage") or "?"] = stages.get(e.get("stage") or "?", 0) + 1
+    # Đối chiếu tín hiệu trả chậm 0% ở danh mục với gói 0% thật lấy
+    # tươi: số "không tín hiệu nhưng có gói 0%" là số sẽ bị sót nếu
+    # lọc trước theo nhãn — ghi ra để có số liệu thật, chưa lọc
+    # trước khi chưa chứng minh được tín hiệu không sót.
+    def zero_signal(p):
+        inst = p.get("installment") or {}
+        return bool(inst.get("zeroPercent"))
+    signal = {
+        "signalWithPackages": sum(1 for p in products or []
+                                  if zero_signal(p) and _zero_interest_packages(p)),
+        "signalNoPackages": sum(1 for p in products or []
+                                if zero_signal(p) and not _zero_interest_packages(p)),
+        "noSignalWithPackages": sum(1 for p in products or []
+                                    if not zero_signal(p) and _zero_interest_packages(p)),
+        "noSignalNoPackages": sum(1 for p in products or []
+                                  if not zero_signal(p) and not _zero_interest_packages(p)),
+    }
     return {
         "total": len(products or []),
         "bySource": by_source,
         "withPrice": sum(1 for p in products or [] if p.get("price")),
         "withPromo": sum(1 for p in products or [] if p.get("promo")),
         "withPackages": sum(1 for p in products or [] if p.get("packages")),
+        "withZeroInterestPackages": sum(
+            1 for p in products or [] if _zero_interest_packages(p)),
         "withImage": sum(1 for p in products or [] if p.get("image")),
         "errorStages": stages,
-        "missingPackagesExamples": examples(lambda p: not p.get("packages")),
+        "zeroPercentSignal": signal,
+        "missingPackagesExamples": examples(
+            lambda p: not _zero_interest_packages(p)),
         "missingImageExamples": examples(lambda p: not p.get("image")),
         "missingPromoExamples": examples(lambda p: not p.get("promo")),
     }
@@ -1400,6 +1499,21 @@ def write_completeness_report(stats, updated_at, verdict):
              f"- Có giá: {stats['withPrice']}/{stats['total']}",
              f"- Có khuyến mại: {stats['withPromo']}/{stats['total']}",
              f"- Có gói trả góp tươi: {stats['withPackages']}/{stats['total']}",
+             f"- Có gói 0% lãi suất: "
+             f"{stats.get('withZeroInterestPackages', 0)}/{stats['total']}",
+             f"- Giữ lại trong dữ liệu (chỉ sản phẩm có gói 0%): "
+             f"{stats.get('keptWithPackages', stats.get('withZeroInterestPackages', 0))}; "
+             f"bỏ sản phẩm không có gói 0% (không gói/chỉ gói có lãi/"
+             f"lỗi sau thử lại): {stats.get('droppedNoPackages', 0)}",
+             "- Đối chiếu tín hiệu trả chậm 0% ở danh mục với gói 0% thật: "
+             + (lambda s: f"có tín hiệu+có gói 0% {s['signalWithPackages']}, "
+                f"có tín hiệu+không gói 0% {s['signalNoPackages']}, "
+                f"không tín hiệu nhưng có gói 0% {s['noSignalWithPackages']} "
+                f"(lọc trước theo nhãn sẽ sót số này), "
+                f"không tín hiệu+không gói 0% {s['noSignalNoPackages']}.")(
+                    stats.get("zeroPercentSignal") or {
+                        "signalWithPackages": 0, "signalNoPackages": 0,
+                        "noSignalWithPackages": 0, "noSignalNoPackages": 0}),
              f"- Có ảnh sản phẩm: {stats['withImage']}/{stats['total']}",
              f"- Lỗi theo khâu: {stats['errorStages'] or 'không có'}",
              "- Phạm vi hiện tại: TopZone + Thế Giới Di Động; "
@@ -1407,8 +1521,9 @@ def write_completeness_report(stats, updated_at, verdict):
              "## Theo từng web"]
     for src, s in sorted(stats["bySource"].items()):
         lines.append(f"- {src}: {s['total']} biến thể, giá {s['price']}, "
-                     f"khuyến mại {s['promo']}, gói {s['packages']}, ảnh {s['image']}")
-    for title, key in (("Ví dụ chưa có gói trả góp", "missingPackagesExamples"),
+                     f"khuyến mại {s['promo']}, gói {s['packages']}, "
+                     f"gói 0% {s.get('zeroPackages', 0)}, ảnh {s['image']}")
+    for title, key in (("Ví dụ chưa có gói 0% lãi suất", "missingPackagesExamples"),
                        ("Ví dụ chưa có ảnh sản phẩm", "missingImageExamples"),
                        ("Ví dụ chưa có khuyến mại", "missingPromoExamples")):
         lines += ["", f"## {title}"] + [f"- {x}" for x in stats[key]]
@@ -1421,18 +1536,23 @@ def partial_scan_reason(old_products, new_products):
     dữ liệu thiếu. Ngưỡng rộng để thay đổi danh mục thật không bị chặn:
     tổng giảm >15% hoặc 1 web giảm >40% trong nửa ngày là bất thường.
 
-    Chỉ so các nguồn đang bật. Điện Máy Xanh tạm bỏ từ 01/01/2027 nên
-    dữ liệu cũ còn DMX không làm lần quét TopZone + TGDD đầu tiên bị
-    chặn nhầm vì tổng số biến thể giảm mạnh theo đúng phạm vi mới.
+    Chỉ so các nguồn đang bật và chỉ đếm biến thể CÓ GÓI 0%: Điện
+    Máy Xanh tạm bỏ từ 01/01/2027 và từ 01/01/2027 11:13 dữ liệu
+    chỉ giữ sản phẩm có gói 0%, nên dữ liệu cũ còn DMX/sản phẩm
+    không gói/chỉ gói có lãi không làm lần quét đầu tiên theo phạm
+    vi mới bị chặn nhầm. Ngược lại, nếu web lỗi làm số sản phẩm có
+    gói 0% hụt hẳn thì vẫn chặn ghi đè, giữ dữ liệu cũ.
     """
     old_products = [p for p in old_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES]
+                    if (p.get("source") or "") in ENABLED_SOURCES
+                    and _zero_interest_packages(p)]
     new_products = [p for p in new_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES]
+                    if (p.get("source") or "") in ENABLED_SOURCES
+                    and _zero_interest_packages(p)]
     if not old_products or not new_products:
         return ""
     if len(new_products) < len(old_products) * 0.85:
-        return (f"tổng biến thể giảm từ {len(old_products)} xuống "
+        return (f"tổng biến thể có gói 0% giảm từ {len(old_products)} xuống "
                 f"{len(new_products)} (>15%)")
     def counts(rows):
         c = {}
@@ -1442,7 +1562,7 @@ def partial_scan_reason(old_products, new_products):
     old_c, new_c = counts(old_products), counts(new_products)
     for src, n in old_c.items():
         if n >= 50 and new_c.get(src, 0) < n * 0.6:
-            return f"{src} giảm từ {n} xuống {new_c.get(src, 0)} biến thể (>40%)"
+            return f"{src} giảm từ {n} xuống {new_c.get(src, 0)} biến thể có gói 0% (>40%)"
     return ""
 
 def write_data(data, out):
@@ -1501,15 +1621,34 @@ def main():
     if products and not a.no_variants:
         products = expand_variants(products, errors)
         products.sort(key=lambda r: (r["source"] != "topzone.vn", r["name"]))
+    scanned_products = products
     if products and not a.no_installment:
         # Mỗi lần đồng bộ lấy gói tươi đang chạy, không dùng lại gói cũ
         # trong data.json (gói có thể bị off qua ngày/tháng dù giá không đổi).
         enrich_installment(products, errors)
+        if ONLY_ZERO_INTEREST_PACKAGES:
+            # Kiểm tra xong (đã thử lại nhóm lỗi/rỗng trong
+            # enrich_installment) mới bỏ gói có lãi và sản phẩm
+            # không còn gói 0% khỏi dữ liệu ghi ra. Sản phẩm lỗi API
+            # sau thử lại cũng bị bỏ lần này; nếu lỗi hàng loạt,
+            # chốt chặn hụt dữ liệu bên dưới sẽ giữ dữ liệu cũ thay
+            # vì ghi bản thiếu.
+            products = [q for q in (_only_zero_interest_product(p)
+                                    for p in products) if q]
+            print(f"Chỉ giữ sản phẩm có gói 0% lãi suất: {len(products)}/"
+                  f"{len(scanned_products)} biến thể (bỏ "
+                  f"{len(scanned_products) - len(products)} biến thể "
+                  f"không có gói 0%/chỉ có gói có lãi/lỗi sau thử lại; "
+                  f"gói có lãi của sản phẩm còn lại cũng đã bỏ).",
+                  flush=True)
     data = {"updatedAt": datetime.now(VN).isoformat(timespec="seconds"),
             "provinceId": PROVINCE,
             "sources": list(ENABLED_SOURCES),
             "disabledSources": list(DISABLED_SOURCES),
-            "note": "Giá/khuyến mại/data trả góp lấy từ API công khai của TopZone và Thế Giới Di Động cho toàn bộ sản phẩm chính; "
+            "onlyWithPackages": bool(ONLY_WITH_PACKAGES and not a.no_installment),
+            "onlyZeroInterestPackages": bool(
+                ONLY_ZERO_INTEREST_PACKAGES and not a.no_installment),
+            "note": "Giá/khuyến mại/data trả góp lấy từ API công khai của TopZone và Thế Giới Di Động cho toàn bộ sản phẩm chính, kiểm tra gói tươi xong chỉ giữ sản phẩm có ít nhất 1 gói 0% lãi suất và bỏ mọi gói có lãi; "
                     "Điện Máy Xanh đang tạm bỏ khỏi phạm vi đồng bộ/hiển thị từ 01/01/2027 để đồng bộ nhanh hơn. "
                     "Tồn kho theo tỉnh Đà Nẵng (1020). Trường trống = API không trả, không suy đoán.",
             "products": products, "errors": errors}
@@ -1520,8 +1659,13 @@ def main():
             if old.get("products"):
                 # Lần quét lỗi không được làm Điện Máy Xanh hiện lại từ
                 # dữ liệu cũ: chỉ giữ các nguồn đang bật khi ghi dự phòng.
-                old["products"] = [p for p in old["products"]
-                                   if (p.get("source") or "") in ENABLED_SOURCES]
+                old["products"] = [q for q in (
+                    _only_zero_interest_product(p)
+                    if ONLY_ZERO_INTEREST_PACKAGES else p
+                    for p in old["products"]
+                    if (p.get("source") or "") in ENABLED_SOURCES) if q]
+                old["onlyWithPackages"] = ONLY_WITH_PACKAGES
+                old["onlyZeroInterestPackages"] = ONLY_ZERO_INTEREST_PACKAGES
                 old["sources"] = list(ENABLED_SOURCES)
                 old["disabledSources"] = list(DISABLED_SOURCES)
                 write_data(old, out)  # tạo lại data.js từ data cũ cho file://
@@ -1536,10 +1680,13 @@ def main():
             old_products = json.loads(out.read_text(encoding="utf-8")).get("products") or []
         except Exception:
             pass
-    stats = completeness_stats(products, errors)
+    stats = completeness_stats(scanned_products, errors)
+    stats["keptWithPackages"] = len(products)
+    stats["droppedNoPackages"] = len(scanned_products) - len(products)
     data["completeness"] = stats
-    print(f"Đầy đủ chi tiết: {stats['total']} biến thể | giá {stats['withPrice']} | "
+    print(f"Đầy đủ chi tiết: quét {stats['total']} biến thể, giữ {len(products)} có gói 0% | giá {stats['withPrice']} | "
           f"khuyến mại {stats['withPromo']} | gói tươi {stats['withPackages']} | "
+          f"gói 0% {stats.get('withZeroInterestPackages', 0)} | "
           f"ảnh {stats['withImage']} | lỗi theo khâu {stats['errorStages'] or 'không có'} "
           f"(chi tiết: kiem-tra-du-lieu.md)")
     full_run = not (a.only or a.limit or a.no_variants or a.no_installment)

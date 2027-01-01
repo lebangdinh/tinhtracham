@@ -450,3 +450,53 @@ hiển thị thành **Tính Trả Chậm ICT**:
 `device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên GitHub.
 Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và
 tải lại trang một lần là thấy tên mới.
+
+
+## Cập nhật 01/01/2027 11:09 — chỉ giữ sản phẩm có gói trả góp
+Anh hỏi có cách nào cho tool chỉ lấy data những sản phẩm có gói
+trả góp không:
+
+- Có, và em đã làm theo cách an toàn: máy vẫn kiểm tra tươi gói
+  cho toàn bộ sản phẩm chính như cũ để không sót gói, kiểm tra
+  xong mới bỏ sản phẩm không có gói khỏi dữ liệu. Em không lọc
+  trước theo nhãn trả chậm 0% vì sản phẩm không có nhãn vẫn có
+  thể có gói lãi thường, lọc trước sẽ sót.
+- Nhân viên tìm kiếm sẽ chỉ thấy sản phẩm bán trả góp được, dữ
+  liệu nhẹ và tải nhanh hơn. Thời gian đồng bộ không giảm nhờ
+  bước lọc này vì vẫn phải kiểm tra từng sản phẩm mới biết có
+  gói hay không; phần chậm vẫn là kiểm tra gói chi tiết.
+- Dữ liệu cũ còn sản phẩm không gói cũng ẩn ngay khi đẩy bản
+  mới, không phải chờ quét lại. Nếu web lỗi làm số sản phẩm có
+  gói hụt hẳn, tool giữ dữ liệu cũ cho nhân viên dùng và lịch tự
+  thử lại, không ghi bản thiếu.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên
+GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/
+và tải lại trang một lần là chỉ còn sản phẩm có gói trả góp.
+Không cần cài lại lịch 07:30.
+
+
+## Cập nhật 01/01/2027 11:13 — chỉ giữ gói 0% lãi suất
+Anh chốt bỏ các sản phẩm có lãi, chỉ lấy sản phẩm có gói 0% lãi
+suất:
+
+- Máy vẫn kiểm tra tươi gói cho toàn bộ sản phẩm chính để biết
+  gói nào thật sự 0%, kiểm tra xong mới bỏ gói có lãi và sản
+  phẩm không còn gói 0% khỏi dữ liệu. Gói thiếu lãi suất không
+  được coi là 0%. Nhân viên tìm kiếm, xem thẻ gói, so sánh và
+  gửi báo giá/ảnh cho khách sẽ chỉ thấy gói 0% thật; kỳ hạn chưa
+  có gói 0% thì tool báo rõ, không ước tính gói.
+- Dữ liệu cũ còn gói có lãi cũng ẩn ngay khi đẩy bản mới, không
+  phải chờ quét lại. Thời gian đồng bộ không giảm nhờ bước lọc
+  này vì vẫn phải kiểm tra từng sản phẩm; dữ liệu nhẹ và tải
+  nhanh hơn. Nếu web lỗi làm số sản phẩm có gói 0% hụt hẳn,
+  tool giữ dữ liệu cũ cho nhân viên dùng và lịch tự thử lại.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên
+GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/
+và tải lại trang một lần là chỉ còn sản phẩm có gói 0% lãi suất.
+Không cần cài lại lịch 07:30.

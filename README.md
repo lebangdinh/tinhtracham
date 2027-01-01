@@ -523,3 +523,82 @@ hiển thị "Tool tính trả góp" thành **Tính Trả Chậm ICT**:
 - Zip chép đè không chứa dữ liệu. Anh chép đè + bấm
   `day-len-github.bat`, chờ khoảng 1 phút, tải lại trang là thấy tên
   mới và dòng nguồn 2 web.
+
+
+## Chỉ giữ sản phẩm có gói trả góp (01/01/2027 11:09)
+Anh hỏi có cách nào cho tool chỉ lấy data những sản phẩm CÓ GÓI
+TRẢ GÓP không:
+
+- Cách an toàn đã triển khai: đồng bộ vẫn kiểm tra tươi gói cho
+  toàn bộ sản phẩm chính TopZone + Thế Giới Di Động như cũ (kể cả
+  thử lại nhóm lỗi/rỗng), kiểm tra xong mới bỏ sản phẩm không có
+  gói khỏi `data.json` ghi ra (`ONLY_WITH_PACKAGES` trong
+  `sync.py`). Lọc trước theo nhãn/trường trả chậm 0% ở danh mục
+  KHÔNG an toàn: tín hiệu đó chỉ nói chương trình 0%, sản phẩm
+  không có nhãn vẫn có thể có gói lãi thường, lọc trước sẽ sót
+  gói. Báo cáo `kiem-tra-du-lieu.md` ghi đối chiếu tín hiệu 0% với
+  gói thật (đặc biệt số "không tín hiệu nhưng có gói") để sau này
+  có số liệu thật mới xét lọc trước.
+- Tốc độ: bước lọc không làm giảm thời gian kiểm tra gói (vẫn
+  phải kiểm tra từng mẫu/mức giá mới biết có gói hay không); lợi
+  ích là dữ liệu nhẹ hơn, tải/tìm kiếm nhanh hơn và nhân viên chỉ
+  thấy sản phẩm bán trả góp được. Riêng trường hợp web xác nhận
+  không có chương trình (feature + prepaid + months đều trả 200
+  và đều rỗng) thì `fetch_packages()` bỏ qua lưới kỳ hạn x %
+  (`skip-no-program`); chỉ cần 1 lượt lỗi hoặc còn %/kỳ hạn là
+  vẫn gọi lưới như cũ.
+- `webdata.py` và `index.html` lọc sản phẩm không gói ngay khi
+  đóng gói/nạp dữ liệu, nên dữ liệu cũ còn sản phẩm không gói cũng
+  ẩn ngay khi đẩy bản mới, không phải quét lại. Bản web rút gọn
+  cũ chưa có dấu `onlyWithPackages` sẽ được đóng gói lại từ
+  `data.json` khi đẩy GitHub.
+- Chốt chặn hụt dữ liệu và báo cáo thay đổi chỉ đếm/so biến thể
+  có gói, nên lần đồng bộ đầu tiên theo phạm vi mới không bị chặn
+  nhầm hay báo hàng loạt sản phẩm không gói là "ngừng/hết"; nếu
+  web lỗi làm số sản phẩm có gói hụt >15% tổng hoặc >40% một web
+  thì vẫn giữ dữ liệu cũ, lịch tự thử lại.
+- Sản phẩm lỗi API sau thử lại bị bỏ trong lần dữ liệu đó (không
+  đắp gói cũ). Muốn hiện lại sản phẩm không gói: gỡ
+  `ONLY_WITH_PACKAGES` trong `sync.py`/`webdata.py`/`index.html`
+  rồi đồng bộ lại. `sw.js` cache v21.
+- Zip chép đè không chứa dữ liệu. Anh chép đè + bấm
+  `day-len-github.bat` là web chỉ còn sản phẩm có gói ngay cả
+  trước lần quét mới; không cần cài lại lịch 07:30.
+
+
+## Chỉ giữ gói 0% lãi suất (01/01/2027 11:13)
+Anh chốt bỏ các sản phẩm có lãi, chỉ lấy sản phẩm có gói 0% lãi
+suất (thay phạm vi 11:09 chỉ giữ sản phẩm có gói):
+
+- `sync.py` vẫn kiểm tra tươi gói cho toàn bộ sản phẩm chính
+  TopZone + Thế Giới Di Động, kiểm tra xong mới bỏ mọi gói lãi
+  >0 và sản phẩm không còn gói 0% khỏi `data.json`
+  (`ONLY_ZERO_INTEREST_PACKAGES`). Gói thiếu lãi suất không được
+  coi là 0% (không suy đoán). Đối tác/kỳ hạn/trả trước tối thiểu
+  tính lại chỉ từ gói 0% còn lại. Báo cáo `kiem-tra-du-lieu.md`
+  ghi số sản phẩm có gói, có gói 0%, số bị bỏ và đối chiếu tín
+  hiệu trả chậm 0% ở danh mục với gói 0% thật; không lọc trước
+  theo nhãn ở danh mục. Thời gian kiểm tra gói không giảm nhờ
+  bước lọc; dữ liệu nhẹ hơn và nhân viên chỉ thấy gói 0%.
+- `webdata.py` lọc gói có lãi/sản phẩm không còn gói 0% ngay khi
+  đóng gói bản web và ghi `onlyZeroInterestPackages: true`; bản
+  web cũ chưa có dấu này sẽ được đóng gói lại từ `data.json` khi
+  đẩy GitHub, không phải quét lại. Không lưu extras
+  partners/terms cũ có thể còn đối tác/kỳ hạn chỉ có gói có lãi.
+- `index.html` lọc gói có lãi ngay khi nạp dữ liệu cũ, chỉ hiện
+  sản phẩm có ít nhất 1 gói 0%; kỳ hạn, đối tác, thẻ gói, bảng so
+  sánh, báo giá sao chép/in, ảnh xuất/chia sẻ và ảnh tải ở mỗi
+  gói chỉ dùng gói 0% thật của đúng đối tác/kỳ hạn đang chọn,
+  không còn gói ước tính 0% cho đối tác/kỳ hạn web chưa trả gói.
+  Kỳ hạn chưa có gói 0% thì báo rõ chưa có gói 0%.
+- Chốt chặn hụt dữ liệu và báo cáo thay đổi chỉ đếm/so biến thể
+  có gói 0%, nên lần đồng bộ đầu tiên theo phạm vi mới không bị
+  chặn nhầm hay báo hàng loạt sản phẩm chỉ có gói lãi là
+  "ngừng/hết"; web lỗi làm số sản phẩm có gói 0% hụt >15% tổng
+  hoặc >40% một web thì vẫn giữ dữ liệu cũ, lịch tự thử lại.
+  `sw.js` cache v22.
+- Zip chép đè không chứa dữ liệu. Anh chép đè + bấm
+  `day-len-github.bat` là web chỉ còn sản phẩm/gói 0% ngay cả
+  trước lần quét mới; không cần cài lại lịch 07:30. Muốn hiện lại
+  gói có lãi: gỡ `ONLY_ZERO_INTEREST_PACKAGES` trong
+  `sync.py`/`webdata.py`/`index.html` rồi đồng bộ lại.

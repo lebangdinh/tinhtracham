@@ -31,6 +31,27 @@ HERE = Path(__file__).resolve().parent
 # và index.html).
 DISABLED_SOURCES = {"dienmayxanh.com"}
 
+# Chỉ đóng gói sản phẩm CÓ ÍT NHẤT 1 GÓI 0% LÃI SUẤT và bỏ mọi gói
+# có lãi (anh chốt 01/01/2027 11:13): dữ liệu cũ còn sản phẩm
+# không gói/chỉ gói có lãi cũng bị lọc ngay khi đóng gói bản web,
+# anh không phải quét lại. Gói thiếu lãi suất không phải 0% (không
+# suy đoán). sync.py kiểm tra tươi toàn bộ rồi mới lọc ở data.json;
+# ở đây là lớp lọc thứ hai cho dữ liệu cũ. Muốn hiện lại gói có lãi
+# thì gỡ bộ lọc này cùng lúc với sync.py/index.html rồi đồng bộ lại.
+ONLY_WITH_PACKAGES = True
+ONLY_ZERO_INTEREST_PACKAGES = True
+
+
+def _is_zero_interest_package(x):
+    rate = (x or {}).get("interest")
+    return (isinstance(rate, (int, float)) and not isinstance(rate, bool)
+            and abs(rate) <= 1e-9)
+
+
+def _zero_interest_packages(p):
+    return [x for x in ((p or {}).get("packages") or [])
+            if _is_zero_interest_package(x)]
+
 
 # Làm sạch chữ khuyến mại khi đóng gói bản web (anh báo 31/12/2026
 # 19:37): dữ liệu đã quét có thể chứa HTML thô kiểu '<A href="https://
@@ -124,6 +145,11 @@ def build_web_data(data):
         source = p.get("source") or ""
         if source in DISABLED_SOURCES:
             continue
+        zero_pkgs = _zero_interest_packages(p)
+        if ONLY_ZERO_INTEREST_PACKAGES and not zero_pkgs:
+            continue
+        if ONLY_WITH_PACKAGES and not zero_pkgs:
+            continue
         if source not in sources:
             sources.append(source)
         promo = clean_promos(p.get("promo") or [])
@@ -131,12 +157,12 @@ def build_web_data(data):
         if pkey not in promo_idx:
             promo_idx[pkey] = len(promo_sets)
             promo_sets.append(promo)
-        for x in p.get("packages") or []:
+        for x in zero_pkgs:
             pidx(x.get("partner") or "")
         pkgs = [[partner_idx[x.get("partner") or ""], x.get("months"),
-                 x.get("downPercent"), x.get("interest"), x.get("monthly"),
+                 x.get("downPercent"), 0, x.get("monthly"),
                  x.get("downAmount"), x.get("diffAmount")]
-                for x in (p.get("packages") or [])]
+                for x in zero_pkgs]
         gkey = json.dumps(pkgs, ensure_ascii=False, separators=(",", ":"))
         if gkey not in pkg_idx:
             pkg_idx[gkey] = len(pkg_sets)
@@ -147,31 +173,18 @@ def build_web_data(data):
                 url = url[len(prefix):]
                 break
         inst = p.get("installment") or {}
+        downs = [x["downPercent"] for x in zero_pkgs
+                 if x.get("downPercent") is not None]
         row = [p.get("name") or "", p.get("price") or 0, sources.index(source),
                p.get("code") or "", url, promo_idx[pkey], pkg_idx[gkey],
-               1 if inst.get("zeroPercent") else 0, p.get("stock"),
-               1 if p.get("canBuy") else 0, p.get("downPaymentPercent"),
+               1, p.get("stock"),
+               1 if p.get("canBuy") else 0,
+               min(downs) if downs else None,
                p.get("fee")]
-        # Đối tác/kỳ hạn suy ra được từ gói; chỉ lưu thêm khi API nêu
-        # khác với gói (vd sản phẩm chưa có gói chi tiết).
-        derived_partners = sorted({x.get("partner") for x in p.get("packages") or []
-                                   if x.get("partner")})
-        derived_terms = {}
-        for x in p.get("packages") or []:
-            if x.get("partner") and x.get("months"):
-                derived_terms.setdefault(x["partner"], [])
-                if x["months"] not in derived_terms[x["partner"]]:
-                    derived_terms[x["partner"]].append(x["months"])
-        derived_terms = {k: sorted(v) for k, v in derived_terms.items()}
+        # Đối tác/kỳ hạn suy ra từ gói 0% còn lại; không lưu extras
+        # partners/terms cũ vì có thể còn đối tác/kỳ hạn chỉ có gói
+        # có lãi đã bị bỏ.
         extras = {}
-        if sorted(p.get("partners") or []) != derived_partners:
-            extras["partners"] = p.get("partners") or []
-        if (p.get("terms") or {}) != derived_terms:
-            extras["terms"] = p.get("terms") or {}
-        derived_all = sorted({x.get("months") for x in p.get("packages") or []
-                              if x.get("months")})
-        if sorted(p.get("termsAll") or []) != derived_all:
-            extras["termsAll"] = p.get("termsAll") or []
         # Ảnh sản phẩm từ các web đang bật (sync.py extract_image), gộp trùng qua
         # imageSets cho nhẹ. Luôn ghi extras (hoặc None) ở vị trí 12 rồi
         # chỉ số ảnh ở vị trí 13: bản index.html cũ vẫn đọc được extras,
@@ -185,6 +198,8 @@ def build_web_data(data):
         products.append(row)
 
     return {"v": 2, "updatedAt": data.get("updatedAt"),
+            "onlyWithPackages": ONLY_WITH_PACKAGES,
+            "onlyZeroInterestPackages": ONLY_ZERO_INTEREST_PACKAGES,
             "sources": sources,
             "disabledSources": sorted(DISABLED_SOURCES),
             "changes": data.get("changes"),
@@ -231,10 +246,13 @@ def ensure_web_files(folder=HERE):
             old_web = web_path.read_text(encoding="utf-8", errors="ignore")
         except Exception:
             old_web = ""
-        if not any(src in old_web for src in DISABLED_SOURCES):
+        if (not any(src in old_web for src in DISABLED_SOURCES)
+                and '"onlyZeroInterestPackages":true' in old_web):
             return web_path, js_path, web_path.stat().st_size
-        print("Bản dữ liệu web cũ còn Điện Máy Xanh (đang tạm bỏ) — "
-              "đóng gói lại chỉ TopZone + Thế Giới Di Động, không quét lại...")
+        print("Bản dữ liệu web cũ còn Điện Máy Xanh (đang tạm bỏ) hoặc "
+              "còn sản phẩm/gói không phải 0% lãi suất — đóng gói lại "
+              "chỉ TopZone + Thế Giới Di Động và chỉ gói 0%, "
+              "không quét lại...")
     print("Đang nén dữ liệu cho GitHub (bỏ trường thừa, gộp gói/khuyến mại "
           "trùng) — dữ liệu đầy đủ trên máy giữ nguyên...")
     data = json.loads(full.read_text(encoding="utf-8"))

@@ -17,7 +17,7 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 python --version
-echo Dang quet gia TopZone, The Gioi Di Dong (Da Nang). Dien May Xanh dang tam bo...
+echo Dang quet gia TopZone, The Gioi Di Dong (Da Nang), chi giu goi 0%% lai suat. Dien May Xanh dang tam bo...
 python sync.py %*
 echo.
 if %errorlevel% equ 0 (
