@@ -17,7 +17,7 @@ Cách dùng:
   python sync.py --limit 2       # thử nhanh: 2 danh mục đầu mỗi web đang bật
   python sync.py --only tz       # chỉ TopZone (tz|tgdd; DMX đang tạm bỏ)
 """
-import argparse, concurrent.futures, html, http.cookiejar, json, os, re, sys, time, unicodedata, urllib.request, urllib.parse, urllib.error, uuid
+import argparse, concurrent.futures, html, http.cookiejar, json, os, re, sys, threading, time, unicodedata, urllib.request, urllib.parse, urllib.error, uuid
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -77,6 +77,24 @@ ENABLED_SOURCES = tuple(SITES[s]["source"] for s in ENABLED_SITES)
 # xét lọc trước.
 ONLY_WITH_PACKAGES = True
 ONLY_ZERO_INTEREST_PACKAGES = True
+# Chạy song song trên máy shop (anh hỏi 01/01/2027 11:53: nhiều
+# "agent" cùng chia việc kiểm tra gói). Đây là các luồng trong cùng
+# một tiến trình Python trên máy shop, không phải nhiều máy/agent
+# ngoài: 10 họ sản phẩm được kiểm tra gói cùng lúc; lưới kỳ hạn x %
+# của từng sản phẩm dùng tối đa 3 luồng con, nhưng tổng số lượt gọi
+# giỏ trả góp đang bay bị chặn ở 16 và nhịp bắt đầu lượt gọi bị giãn
+# tối thiểu 40 ms/lượt để tránh dồn tải/bị web chặn. Gặp 429/503 thì
+# toàn bộ luồng nghỉ theo Retry-After/backoff rồi mới thử lại. Có thể
+# chỉnh bằng biến môi trường khi cần, luôn bị kẹp trong khoảng an toàn.
+def _env_int(name, default, lo, hi):
+    try:
+        return max(lo, min(hi, int(os.environ.get(name, default))))
+    except Exception:
+        return default
+PACKAGE_WORKERS = _env_int("SYNC_PACKAGE_WORKERS", 10, 1, 16)
+GRID_WORKERS = _env_int("SYNC_GRID_WORKERS", 3, 1, 4)
+MAX_CART_REQUESTS = _env_int("SYNC_MAX_CART_REQUESTS", 16, 4, 24)
+VARIANT_WORKERS = _env_int("SYNC_VARIANT_WORKERS", 16, 1, 24)
 DISABLED_SOURCES = tuple(SITES[s]["source"] for s in DISABLED_SITES)
 SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
 ALIASES = {"iphone": "ip", "pro max": "pm", "samsung": "ss", "galaxy": "glx",
@@ -500,7 +518,7 @@ def popup_model_codes(detail, base_model):
             add(b.get("modelCode"))
     return out[:8]
 
-def expand_variants(products, errors, workers=16):
+def expand_variants(products, errors, workers=None):
     """Mở rộng đủ biến thể dung lượng/màu như web cho từng mẫu qua
     GetPopup (1 lượt/mẫu). Lỗi/rỗng thì giữ biến thể đại diện từ danh
     mục, ghi errors, không mất sản phẩm."""
@@ -558,12 +576,18 @@ def expand_variants(products, errors, workers=16):
                                      + f"; boxBuys={len(detail.get('boxBuys') or [])} "
                                        f"keys={list(detail)[:10]}")[:500]})
         return rows or [base]
-    out, done = [], 0
+    workers = workers or VARIANT_WORKERS
+    out, done, next_report = [], 0, 500
+    # as_completed: mẫu nào xong trước báo trước. ex.map chờ theo thứ
+    # tự danh sách nên màn hình trông như đứng im dù các luồng vẫn chạy.
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        for rows in ex.map(job, reps):
+        futures = [ex.submit(job, base) for base in reps]
+        for fut in concurrent.futures.as_completed(futures):
+            rows = fut.result()
             out.extend(rows); done += 1
-            if done % 500 == 0:
+            if done >= next_report or done == len(reps):
                 print(f"  biến thể: {done}/{len(reps)} mẫu, {len(out)} biến thể", flush=True)
+                next_report += 500
     uniq = {}
     for r in out:
         uniq.setdefault((r["source"], r["code"]), r)
@@ -657,6 +681,34 @@ FIN_ENDPOINTS = {
 }
 
 _DEVICE_ID=None
+_CART_SEMAPHORE = threading.BoundedSemaphore(MAX_CART_REQUESTS)
+class _RequestGate:
+    """Giãn nhịp bắt đầu lượt gọi và nghỉ chung khi web báo quá tải."""
+    def __init__(self, min_interval=0.04):
+        self.min_interval = min_interval
+        self.lock = threading.Lock()
+        self.next_start = 0.0
+        self.cooldown_until = 0.0
+        self.overload_count = 0
+    def acquire(self):
+        while True:
+            with self.lock:
+                now = time.monotonic()
+                start = max(now, self.next_start, self.cooldown_until)
+                if start <= now + 0.001:
+                    self.next_start = now + self.min_interval
+                    return
+                wait = start - now
+            time.sleep(min(wait, 1.0))
+    def report_overload(self, retry_after=None):
+        with self.lock:
+            self.overload_count += 1
+            delay = retry_after if retry_after else min(60, 5 * (2 ** min(self.overload_count - 1, 4)))
+            self.cooldown_until = max(self.cooldown_until, time.monotonic() + delay)
+            return delay
+_CART_GATE = _RequestGate()
+_CACHE_LOCK = threading.Lock()
+
 def device_id():
     """DeviceId như web: JS đọc cookie tz_deviceId/tgdd_deviceId/dmx_deviceId,
     chưa có thì sinh uuid mới và lưu cookie 1 năm; header deviceid.
@@ -709,22 +761,48 @@ class CartSession:
              "os": SITES[self.site]["os"], "deviceid": self.device_id, "devicetoken": "", "accesstoken": ""}
         if json_body: h["Content-Type"] = "application/json; charset=utf-8"
         return h
-    def request(self, url, body=None, timeout=30):
+    def request(self, url, body=None, timeout=20):
         data = json.dumps(body).encode() if body is not None else None
         last = None
         for attempt in range(3):
             try:
                 req = urllib.request.Request(url, data=data,
                         headers=self.headers(body is not None))
-                try:
-                    with self.opener.open(req, timeout=timeout) as r:
-                        txt = r.read().decode("utf-8", "ignore")
-                        return r.status, json.loads(txt) if txt.strip() else None
-                except urllib.error.HTTPError as e:
-                    return e.code, e.read().decode("utf-8", "ignore")[:3000]
+                # Chặn tổng số lượt gọi giỏ đang bay + giãn nhịp bắt đầu.
+                # Semaphore chỉ giữ trong lúc gọi mạng, không giữ khi ngủ
+                # chờ thử lại nên không khóa các luồng khác.
+                with _CART_SEMAPHORE:
+                    _CART_GATE.acquire()
+                    try:
+                        with self.opener.open(req, timeout=timeout) as r:
+                            txt = r.read().decode("utf-8", "ignore")
+                            return r.status, json.loads(txt) if txt.strip() else None
+                    except urllib.error.HTTPError as e:
+                        body_text = e.read().decode("utf-8", "ignore")[:3000]
+                        if e.code in (429, 503) and attempt < 2:
+                            retry_after = None
+                            try:
+                                retry_after = min(120, float(e.headers.get("Retry-After")))
+                            except Exception:
+                                pass
+                            _CART_GATE.report_overload(retry_after)
+                            last = RuntimeError(f"HTTP {e.code} quá tải")
+                            continue
+                        return e.code, body_text
             except Exception as e:
-                last = e; time.sleep(1.5 * (attempt + 1))
+                last = e
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
         raise last
+    def clone(self):
+        """Phiên con cho lưới kỳ hạn x % của CÙNG sản phẩm: opener/cookie
+        jar riêng để chạy song song an toàn, nhưng cùng deviceId + cookie
+        giỏ đã init nên server vẫn thấy đúng giỏ của sản phẩm này."""
+        other = CartSession(self.site, self.code)
+        other.device_id = self.device_id
+        for cookie in self.jar:
+            other.jar.set_cookie(cookie)
+        return other
     def init_cart(self, model_code, sale_program_id, inventory_status_id=1):
         # Đúng JS trang /tra-cham-tai-chinh: modelCode là CHUỖI (lấy từ
         # searchParams), saleProgramId là SỐ (Number(...)), kèm
@@ -756,7 +834,7 @@ class CartSession:
         body = dict(inner); body["request"] = inner
         return self.request(SITES[self.site]["cart"] + "/installment/Financial/get", body)
 
-def http_get_json(url, site, product_code="", timeout=30, session=None):
+def http_get_json(url, site, product_code="", timeout=20, session=None):
     sess = session or CartSession(site, product_code)
     return sess.request(url, timeout=timeout)
 
@@ -863,7 +941,8 @@ def _options(payload, keys, lo, hi):
 _COMPANY_CACHE = {}
 def company_ids(site, product_code="", session=None):
     """Lấy CompanyId từ financial-partners/get (server đòi CompanyIdList)."""
-    if site in _COMPANY_CACHE: return _COMPANY_CACHE[site]
+    with _CACHE_LOCK:
+        if site in _COMPANY_CACHE: return list(_COMPANY_CACHE[site])
     ids = []
     try:
         st, payload = http_get_json(SITES[site]["cart"] + FIN_ENDPOINTS["partners"], site, product_code, session=session)
@@ -882,8 +961,9 @@ def company_ids(site, product_code="", session=None):
     except Exception:
         pass
     ids = sorted({i for i in ids if i > 0})
-    _COMPANY_CACHE[site] = ids
-    return ids
+    with _CACHE_LOCK:
+        _COMPANY_CACHE.setdefault(site, ids)
+        return list(_COMPANY_CACHE[site])
 
 _GRID_CACHE = {}
 def _program_signature(feature_pkgs, percents, months):
@@ -987,17 +1067,39 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
     if no_program:
         grid, mode, calls = [], "skip-no-program", 0
     elif use_cache and cache_key in _GRID_CACHE:
-        grid, mode, calls = _GRID_CACHE[cache_key], "cache", 0
+        with _CACHE_LOCK:
+            grid = list(_GRID_CACHE.get(cache_key) or [])
+        mode, calls = "cache", 0
     else:
         ids = company_ids(site, product_code, session=sess)
-        def company_result(month, percent, company_list):
+        def company_result(month, percent, company_list, session=None):
             params = {"Month": month, "Percent": percent, "PackageId": -1,
                       "ProductCode": product_code,
                       "InventoryStatusId": inventory_status_id or 1,
                       "CompanyIdList": company_list}
             url = cart + FIN_ENDPOINTS["companyResult"] + "?" + urllib.parse.urlencode(params)
-            status, pl = sess.request(url)
+            status, pl = (session or sess).request(url)
             return parse_packages(pl) if status == 200 else []
+        def company_results_parallel(todo):
+            """todo=[(month,percent,company_list)]: tối đa GRID_WORKERS
+            luồng con, mỗi luồng một phiên clone của cùng sản phẩm.
+            Tổng lượt gọi vẫn bị _CART_SEMAPHORE/_CART_GATE chặn chung."""
+            if not todo:
+                return []
+            if GRID_WORKERS <= 1 or len(todo) == 1:
+                out = []
+                for m, pc, cl in todo:
+                    out += company_result(m, pc, cl)
+                return out
+            def one(item):
+                m, pc, cl = item
+                clone = sess.clone() if hasattr(sess, "clone") else sess
+                return company_result(m, pc, cl, session=clone)
+            out = []
+            with concurrent.futures.ThreadPoolExecutor(max_workers=GRID_WORKERS) as ex:
+                for got in ex.map(one, todo):
+                    out += got
+            return out
         combos = [(m, pc) for m in months for pc in percents]
         grid, mode, calls = [], None, 0
         # Thử combo đầu với -1 (tất cả, mặc định JS), rồi tất cả ID, rồi từng đối tác
@@ -1017,12 +1119,13 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                 # Chỉ 1 đối tác trả gói: phải gọi từng đối tác, giới hạn tổng lượt
                 todo = [(m, pc, str(i)) for (m, pc) in combos for i in ids]
                 todo = [t for t in todo if not (t[0] == combos[0][0] and t[1] == combos[0][1] and t[2] == mode)][:160]
-                for m, pc, cl in todo:
-                    calls += 1; grid += company_result(m, pc, cl)
+                calls += len(todo); grid += company_results_parallel(todo)
             else:
-                for m, pc in rest:
-                    calls += 1; grid += company_result(m, pc, mode)
-        if use_cache: _GRID_CACHE[cache_key] = grid
+                todo = [(m, pc, mode) for m, pc in rest]
+                calls += len(todo); grid += company_results_parallel(todo)
+        if use_cache:
+            with _CACHE_LOCK:
+                _GRID_CACHE[cache_key] = list(grid)
     seen = {(x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"]) for x in pkgs}
     for x in grid:
         k = (x["partner"], x["months"], x["downPercent"], x["monthly"], x["packageId"])
@@ -1114,7 +1217,7 @@ def _recalc_packages(pkgs, price):
         out.append(y)
     return out
 
-def enrich_installment(products, errors, workers=8):
+def enrich_installment(products, errors, workers=None):
     """Lấy gói chi tiết ĐANG CHẠY cho toàn bộ sản phẩm chính có mã.
 
     Cơ chế chốt 31/12/2026 18:31 theo anh dặn: mỗi lần đồng bộ
@@ -1161,7 +1264,15 @@ def enrich_installment(products, errors, workers=8):
           f"({len(family_list)} họ biến thể/chương trình, {price_groups} mức giá; "
           f"mỗi mức giá kiểm tra tươi chương trình, trùng chữ ký thì dùng "
           f"chung gói tính lại theo giá; không dùng lại gói cũ)", flush=True)
+    workers = workers or PACKAGE_WORKERS
+    print(f"  chạy song song: {workers} họ sản phẩm cùng lúc, "
+          f"lưới mỗi sản phẩm tối đa {GRID_WORKERS} luồng con, "
+          f"tổng lượt gọi giỏ đang bay tối đa {MAX_CART_REQUESTS}.", flush=True)
     stats = {"full": 0, "reused": 0, "diff": 0}
+    stats_lock = threading.Lock()
+    def bump(key):
+        with stats_lock:
+            stats[key] += 1
     def full_fetch(group, rep_index=0):
         p = group[min(rep_index, len(group) - 1)]
         site = SITE_BY_SOURCE.get(p["source"], "tgdd")
@@ -1170,7 +1281,7 @@ def enrich_installment(products, errors, workers=8):
                                  p.get("saleProgramId"),
                                  p.get("inventoryStatusId") or 1,
                                  product_price=p.get("price"), meta=meta)
-        stats["full"] += 1
+        bump("full")
         return pkgs, meta.get("signature")
     def job(price_map):
         """Trả [(nhóm cùng giá, gói, lỗi)] cho 1 họ biến thể."""
@@ -1192,30 +1303,36 @@ def enrich_installment(products, errors, workers=8):
                 recalc = (_recalc_packages(rep_pkgs, p.get("price"))
                           if sig == rep_sig else None)
                 if recalc:
-                    stats["reused"] += 1
+                    bump("reused")
                     results.append((group, recalc, None))
                 else:
                     # Chương trình khác theo giá (hoặc không tính lại
                     # được): lấy lưới riêng, không suy đoán.
-                    stats["diff"] += 1
+                    bump("diff")
                     pkgs, _sig = full_fetch(group)
                     results.append((group, pkgs, None))
             except Exception as e:
                 results.append((group, [], str(e)[:300]))
         return results
-    done = [0]
+    done = 0
+    next_report = 250
     failed = []
+    # as_completed thay ex.map: họ nào xong trước xử lý/báo trước,
+    # màn hình không còn đứng im chờ họ đầu danh sách chạy lâu.
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        for results in ex.map(job, family_list):
+        futures = [ex.submit(job, price_map) for price_map in family_list]
+        for fut in concurrent.futures.as_completed(futures):
+            results = fut.result()
             for group, pkgs, err in results:
-                done[0] += len(group)
+                done += len(group)
                 if err or not pkgs:
                     failed.append((group, err))
                 else:
                     for p in group:
                         _apply_packages(p, pkgs)
-            if done[0] % 500 < 50:
-                print(f"  trả góp chi tiết: {done[0]}/{len(todo)} sản phẩm", flush=True)
+            if done >= next_report or done == len(todo):
+                print(f"  trả góp chi tiết: {done}/{len(todo)} sản phẩm", flush=True)
+                next_report += 250
     if failed:
         # Thử lại nhóm lỗi/rỗng bằng biến thể đại diện khác, lấy lưới
         # đầy đủ, vẫn chỉ nhận gói tươi.
@@ -1230,7 +1347,9 @@ def enrich_installment(products, errors, workers=8):
             except Exception as e:
                 return group, [], str(e)[:300]
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-            for group, pkgs, err in ex.map(retry, failed):
+            retry_futures = [ex.submit(retry, item) for item in failed]
+            for fut in concurrent.futures.as_completed(retry_futures):
+                group, pkgs, err = fut.result()
                 if err or not pkgs:
                     still.append((group, err))
                 else:

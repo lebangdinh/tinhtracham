@@ -500,3 +500,32 @@ suất:
 GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/
 và tải lại trang một lần là chỉ còn sản phẩm có gói 0% lãi suất.
 Không cần cài lại lịch 07:30.
+
+
+## Cập nhật 01/01/2027 11:29 — Thông tin thêm hiện tất cả
+Bấm "Thông tin thêm" ở thẻ sản phẩm là hiện tất cả trong mục đó
+luôn: khuyến mại đầy đủ, gói 0% đại diện và tất cả gói 0%, tồn
+kho, giá/ghi chú tại cửa hàng, không phải bấm mở thêm từng mục con.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên
+GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/
+và tải lại trang một lần. Không cần đồng bộ lại hay cài lại lịch
+07:30.
+
+## Cập nhật 01/01/2027 11:53 — chạy song song kiểm tra gói
+Anh hỏi cho nhiều agent cùng chạy chia việc, ví dụ 10 agent. Bản
+mới cho 10 họ sản phẩm kiểm tra gói cùng lúc trên máy shop, lưới
+kỳ hạn x % của từng sản phẩm chạy thêm tối đa 3 luồng con, nhưng
+tổng lượt gọi đang bay bị chặn ở 16 và có giãn nhịp/nghỉ khi web
+báo quá tải (429/503) để tránh bị chặn. Màn hình báo tiến độ theo
+sản phẩm xong trước nên không còn trông như đứng im. Vẫn kiểm tra
+tươi giá/gói 0% từng mức giá như cũ, không dùng lại gói cũ.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`. Lần đồng bộ đang chạy dở cứ để chạy xong hoặc
+tắt rồi chạy lại bằng `chay-dong-bo.bat` để dùng bản song song;
+không cần cài lại lịch 07:30. Quét xong máy tự đẩy GitHub như cũ
+(nếu đã bật), hoặc anh bấm `day-len-github.bat`.

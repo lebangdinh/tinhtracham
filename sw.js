@@ -1,7 +1,7 @@
 // Dùng khi mất mạng (GitHub Pages / localhost): giữ bản tool + dữ liệu gần nhất.
 // Dữ liệu: hiện ngay bản đã lưu (nếu có) và cập nhật bản mới ở nền,
 // tránh chờ mạng mỗi lần mở; mất mạng vẫn dùng bản đã lưu.
-const CACHE = 'tool-tra-gop-v22';
+const CACHE = 'tool-tra-gop-v23';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(
     ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(u => c.add(u).catch(() => {})))));

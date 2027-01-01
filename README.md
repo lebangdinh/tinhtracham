@@ -602,3 +602,33 @@ suất (thay phạm vi 11:09 chỉ giữ sản phẩm có gói):
   trước lần quét mới; không cần cài lại lịch 07:30. Muốn hiện lại
   gói có lãi: gỡ `ONLY_ZERO_INTEREST_PACKAGES` trong
   `sync.py`/`webdata.py`/`index.html` rồi đồng bộ lại.
+
+
+## Thông tin thêm hiện tất cả (01/01/2027 11:29)
+Anh chốt: bấm "Thông tin thêm" thì hiện tất cả trong mục đó ra.
+`index.html`: mở `infoFold` là tự mở luôn mọi mục con bên trong
+(khuyến mại đầy đủ gồm phần "xem thêm", gói 0% đại diện + tất cả
+gói 0%, giá/ghi chú tại cửa hàng), không phải bấm thêm từng mục.
+Đóng rồi mở lại "Thông tin thêm" cũng hiện tất cả như vậy; nhân
+viên vẫn tự gấp từng mục con được nếu muốn. `sw.js` cache v23.
+Zip chép đè không chứa dữ liệu; chép đè + `day-len-github.bat`,
+không cần đồng bộ lại hay cài lại lịch 07:30.
+
+## Chạy song song kiểm tra gói (01/01/2027 11:53)
+Anh hỏi có cho nhiều agent cùng chạy chia việc cho nhanh không,
+ví dụ 10 agent. Thực tế bản trước đã chạy 8 họ sản phẩm song song,
+nhưng báo tiến độ theo thứ tự danh sách (`ex.map`) nên màn hình
+trông như đứng im, và lưới kỳ hạn x % của từng sản phẩm còn gọi
+tuần tự. Bản này: 10 họ sản phẩm kiểm tra gói cùng lúc
+(`SYNC_PACKAGE_WORKERS`, mặc định 10, kẹp 1-16), lưới của mỗi sản
+phẩm tối đa 3 luồng con (`SYNC_GRID_WORKERS`, kẹp 1-4) với phiên
+clone riêng của cùng sản phẩm/cùng deviceId, tổng lượt gọi giỏ
+đang bay tối đa 16 (`SYNC_MAX_CART_REQUESTS`, kẹp 4-24), giãn nhịp
+bắt đầu lượt gọi tối thiểu 40 ms, gặp HTTP 429/503 thì nghỉ chung
+theo Retry-After/backoff rồi thử lại. Tiến độ biến thể/gói dùng
+`as_completed` (xong trước báo trước, mỗi 250 sản phẩm). Đây là
+luồng trong cùng tiến trình trên máy shop, không phải agent/máy
+ngoài và không lách chặn của web; vẫn kiểm tra tươi từng mức giá,
+chỉ giữ gói 0%, không dùng lại gói cũ. Zip chép đè không chứa dữ
+liệu; chép đè xong lần đồng bộ đang chạy dở vẫn là bản cũ, bản
+song song áp dụng từ lần đồng bộ sau, không cần cài lại lịch 07:30.

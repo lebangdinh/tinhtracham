@@ -793,7 +793,7 @@ function detail(resetFolds){
  document.getElementById('detail').innerHTML=`<h2>${esc(cur.name)}</h2><div class="price">${cur.price.toLocaleString('vi-VN')}đ</div>`
  +'<details class="fold" id="infoFold"><summary>ℹ️ Thông tin thêm'
  +(infoHint?' ('+esc(infoHint)+')':'')
- +' <span class="fold-hint">— bấm để hiện</span></summary>'
+ +' <span class="fold-hint">— bấm để hiện tất cả</span></summary>'
  +`<div class="muted" style="margin-top:10px">Nguồn: ${esc(cur.source)}</div>`
  +`${cur._variantCount>1?`<p class="muted">Đã gộp ${cur._variantCount} màu/biến thể cùng cấu hình và giá thành 1 dòng đại diện${codes?' (mã biến thể: '+esc(codes)+')':''}.</p>`:''}`
  +`${cur._otherPrices&&cur._otherPrices.length?`<p>Cấu hình này còn mức giá ${cur._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} ở màu/biến thể khác; tool giữ dòng riêng theo từng giá.</p>`:''}`
@@ -810,6 +810,13 @@ function detail(resetFolds){
  reopen('promoFold',promoWasOpen);reopen('promoMore',promoMoreWasOpen);
  reopen('packagesFold',packagesWasOpen);reopen('allPackages',allPackagesWasOpen);
  reopen('storeFold',storeWasOpen);
+ // Anh chốt 01/01/2027 11:29: bấm "Thông tin thêm" là hiện tất cả
+ // trong mục đó luôn (khuyến mại đầy đủ, gói đại diện + tất cả gói,
+ // giá/ghi chú shop), không phải bấm mở thêm từng mục con nữa.
+ const infoFold=document.getElementById('infoFold');
+ if(infoFold)infoFold.addEventListener('toggle',()=>{
+  if(infoFold.open)infoFold.querySelectorAll('details').forEach(el=>{el.open=true});
+ });
 }
 function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);box.innerHTML=[0,10,20,30,50].map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${v}%</button>`).join('')}
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPctQuick();renderPkgs()}
