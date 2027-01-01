@@ -817,3 +817,78 @@ Nếu chưa cài lịch mới thì bấm đúp `cai-lich-dong-bo.bat` một lầ
 `chay-dong-bo.bat`. Chạy lại cùng ngày sẽ tiếp tục từ checkpoint
 hôm nay nếu còn; muốn kiểm tra lại toàn bộ trong ngày thì chạy
 `python sync.py --no-resume`.
+
+## Cập nhật 01/01/2027 17:41 — vì sao bấm vào nhanh mà đồng bộ lâu, tăng tốc thêm
+
+Anh hỏi vì sao bấm vào 1 sản phẩm trên web thì nhanh mà đồng bộ
+lâu (ảnh 17:39: 90 giây vẫn 0/3.770 mức giá, timeout/lỗi, song
+song giảm còn 2). Bấm vào web chỉ kiểm tra 1 sản phẩm; đồng bộ
+kiểm tra tươi 3.770 mức giá, mỗi mức 4 lượt đầu
+(init/feature/prepaid/months) + lưới kỳ hạn x % trả trước, tổng
+hơn trăm nghìn lượt gọi giỏ, mỗi lượt web trả trung bình khoảng
+1,6 giây trong ảnh. Ba điểm nghẽn đã sửa, không bỏ kỳ hạn/%/đối
+tác nào, không lọc trước theo nhãn 0%, không dùng lại gói cũ,
+không lách chặn của web:
+
+- Họ sản phẩm trước đây xếp TopZone trước nên các luồng đầu toàn
+  họ TopZone, bộ giới hạn TopZone chậm là mọi luồng cùng chờ
+  trong khi Thế Giới Di Động ngồi không. Nay xen kẽ họ hai web
+  theo tỉ lệ để cả hai cùng chạy ngay từ đầu.
+- Timeout/lỗi làm bộ giới hạn giảm mạnh mà hồi rất chậm nên kẹt
+  ở mức song song 2 dù web không báo quá tải 429. Nay timeout/lỗi
+  giảm nhẹ hơn, sàn song song TGDD là 4 và hồi nhanh hơn (25 lượt
+  ok tăng 1); web báo 429/503 vẫn giảm một nửa + nghỉ theo web.
+- Một tổ hợp kỳ hạn/% timeout trước đây làm hỏng cả họ, cuối lần
+  phải lấy lại toàn bộ lưới. Nay lỗi cô lập theo tổ hợp: timeout
+  lưới 8 giây, chỉ thử lại đúng tổ hợp lỗi tối đa 3 vòng; còn lỗi
+  sau các vòng mới vào vòng thử lại cuối lần như cũ, không cache
+  lưới thiếu. Đã nhớ cách gọi lưới đúng thì bỏ lượt lấy danh sách
+  đối tác thừa cho từng sản phẩm.
+- Tiến độ và checkpoint ghi ngay khi từng mức giá xong, không
+  chờ cả họ nhiều mức giá chạy hết mới hiện số; tắt giữa chừng
+  chạy lại cùng ngày tiếp tục đúng phần còn lại.
+
+Chưa đo thời gian thật trên máy shop nên không hứa nhanh hơn bao
+nhiêu phần trăm; dòng tiến độ 30 giây (mức giá/phút, thời gian dự
+kiến, quá tải/timeout, song song tz/tgdd) là tốc độ thật. Muốn
+nhanh hơn nữa về bản chất chỉ còn bỏ bớt nhóm hàng (laptop/máy
+tính bảng/đồng hồ thông minh chiếm phần lớn họ) hoặc giảm số tổ
+hợp kỳ hạn/% kiểm tra — hai việc đó đổi phạm vi/độ đầy đủ nên chờ
+anh chốt, bản này không tự làm.
+
+## Cập nhật 01/01/2027 20:39 — sửa chốt ghi đè chặn oan dữ liệu mới
+
+Anh nói "Sửa đi e" sau khi lần đồng bộ 20:21 quét đủ 5.822 biến
+thể (giá/ảnh 5.822/5.822, chỉ 8 lỗi khâu gói) nhưng số biến thể
+có gói 0% giảm 3.523 -> 1.796 nên chốt cũ (>15% tổng hoặc >40%
+một web là chặn) không ghi đè, trang live kẹt ở dữ liệu
+31/12/2026 18:11. Nguyên nhân: qua tháng nhiều chương trình 0%
+bị off/web xác nhận không còn chương trình, số gói 0% giảm thật
+chứ bản quét không hụt.
+
+- `sync.py`: thay `partial_scan_reason()` bằng
+  `scan_overwrite_assessment()` xét chất lượng bản quét, không
+  chỉ đếm gói 0%. Quét đủ danh mục hai web, giá >=90%, ảnh >=80%,
+  lỗi gói sau thử lại không nhiều thì số gói 0% giảm được coi là
+  chương trình thay đổi thật và vẫn ghi dữ liệu mới; log và
+  `kiem-tra-du-lieu.md` ghi rõ lý do chấp nhận.
+- Vẫn chặn ghi đè (giữ bản cũ, lịch tự thử lại, `--force` để ghi
+  bất chấp) khi quét lỗi/hụt nghiêm trọng: tổng biến thể quét
+  dưới 50% số biến thể có gói 0% của bản cũ hoặc giảm >30% so
+  với tổng quét lần trước, một web mất/hụt danh mục, giá <90%,
+  ảnh <80%, lỗi gói >50 và >5% tổng quét, gói 0% sụt >80% tổng
+  thể/một web, hoặc >70% sản phẩm có tín hiệu trả chậm 0% mà
+  không lấy được gói 0% thật. Bản quét không còn gói 0% nào cũng
+  bị chặn (chốt cũ bỏ sót ca này).
+- Đã test mô phỏng 13 ca: đúng số liệu 20:21 (3.523 -> 1.796,
+  quét 5.822, giá/ảnh 100%, lỗi gói 8, tín hiệu 1.794 có gói +
+  987 không gói) được ghi đè kèm ghi chú; các ca danh mục hụt,
+  mất một web, lỗi gói hàng loạt, giá/ảnh thấp, gói 0% sụt >80%,
+  tín hiệu không gói >70% đều bị chặn.
+
+Zip chép đè không chứa dữ liệu/checkpoint/device-id. Anh chép đè
+vào `D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`/
+`dong-bo-checkpoint.jsonl`, rồi bấm đúp `chay-dong-bo.bat` chạy
+lại — cùng ngày máy tiếp tục từ checkpoint hôm nay, ghi dữ liệu
+mới và tự đẩy GitHub. Không cần cài lại lịch thứ 2 + thứ 6 07:30.

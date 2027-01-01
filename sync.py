@@ -122,6 +122,25 @@ ONLY_ZERO_INTEREST_PACKAGES = True
 #   checkpoint cùng ngày; nhóm lỗi/rỗng chưa chắc chắn vẫn thử lại.
 # Vẫn kiểm tra tươi từng mức giá, chỉ giữ gói 0%, không lách chặn
 # của web. Có thể chỉnh bằng biến môi trường, luôn kẹp khoảng an toàn.
+# Tăng tốc thêm 01/01/2027 17:41 (anh hỏi bấm vào 1 sản phẩm thì
+# nhanh mà đồng bộ lâu; ảnh 17:39: 90 giây vẫn 0/3.770 mức giá,
+# timeout/lỗi, song song giảm còn 2): bấm vào web chỉ kiểm tra
+# 1 sản phẩm, đồng bộ phải kiểm tra tươi 3.770 mức giá, mỗi mức
+# 4 lượt đầu + lưới kỳ hạn x % nên tổng hơn trăm nghìn lượt gọi.
+# Ba điểm nghẽn sửa trong bản này, không bỏ kỳ hạn/%/đối tác nào:
+# - Họ sản phẩm xếp TopZone trước nên 12 luồng đầu toàn TopZone,
+#   bộ giới hạn TopZone sụp xuống 2 trong khi Thế Giới Di Động
+#   ngồi không. Nay xen kẽ họ hai web theo tỉ lệ để cả hai cùng
+#   chạy ngay từ đầu.
+# - Timeout/lỗi làm bộ giới hạn giảm mạnh mà hồi rất chậm (50 lượt
+#   ok mới tăng 1) nên kẹt ở mức 2 dù web không báo 429. Nay giảm
+#   nhẹ hơn, sàn cao hơn cho TGDD và hồi nhanh hơn; 429/503 vẫn
+#   giảm một nửa + nghỉ theo web như cũ.
+# - Một tổ hợp kỳ hạn/% timeout là hỏng cả họ, cuối lần phải lấy
+#   lại toàn bộ lưới. Nay lỗi được cô lập theo tổ hợp: chỉ thử lại
+#   đúng tổ hợp lỗi (timeout lưới ngắn hơn), họ khác không ảnh
+#   hưởng. Tiến độ/checkpoint cũng ghi ngay khi từng mức giá xong,
+#   không chờ cả họ nhiều mức giá chạy hết mới hiện số.
 def _env_int(name, default, lo, hi):
     try:
         return max(lo, min(hi, int(os.environ.get(name, default))))
@@ -141,6 +160,11 @@ CART_START_CONCURRENCY_TZ = _env_int("SYNC_CART_START_TZ", 3, 1, 8)
 CART_MIN_INTERVAL = _env_int("SYNC_CART_MIN_INTERVAL_MS", 20, 0, 100) / 1000.0
 CART_TIMEOUT = _env_int("SYNC_CART_TIMEOUT", 12, 5, 30)
 CART_ATTEMPTS = _env_int("SYNC_CART_ATTEMPTS", 2, 1, 3)
+# Lượt gọi lưới kỳ hạn x %: timeout ngắn hơn + 1 lần thử/lượt, tổ
+# hợp lỗi được thử lại riêng tối đa GRID_COMBO_ROUNDS vòng trong
+# compute_grid thay vì hỏng cả họ rồi lấy lại toàn bộ lưới.
+GRID_TIMEOUT = _env_int("SYNC_GRID_TIMEOUT", 8, 4, 20)
+GRID_COMBO_ROUNDS = _env_int("SYNC_GRID_COMBO_ROUNDS", 3, 1, 4)
 HEARTBEAT_SECONDS = _env_int("SYNC_HEARTBEAT_SECONDS", 30, 5, 300)
 VARIANT_WORKERS = _env_int("SYNC_VARIANT_WORKERS", 16, 1, 24)
 CATEGORY_WORKERS = _env_int("SYNC_CATEGORY_WORKERS", 6, 1, 10)
@@ -157,7 +181,7 @@ ALIASES = {"iphone": "ip", "pro max": "pm", "samsung": "ss", "galaxy": "glx",
 class _AdaptiveLimiter:
     """Giới hạn lượt gọi đang bay, tự thích ứng với từng web.
 
-    - Bắt đầu ở mức start; cứ 50 lượt thành công liên tiếp thì tăng
+    - Bắt đầu ở mức start; cứ 25 lượt thành công liên tiếp thì tăng
       1, tối đa maximum.
     - Gặp 429/503: giảm một nửa mức song song (tối thiểu 2) và nghỉ
       theo Retry-After của web (tôn trọng web, trần 120s) hoặc
@@ -170,10 +194,13 @@ class _AdaptiveLimiter:
     Giãn nhịp bắt đầu lượt gọi tối thiểu min_interval để tránh dồn
     tải; trần đồng thời + phản ứng 429 mới là chốt an toàn chính.
     """
-    def __init__(self, start, maximum, min_interval=0.02):
+    def __init__(self, start, maximum, min_interval=0.02, min_limit=2):
         self.cond = threading.Condition()
         self.limit = float(max(1, min(start, maximum)))
         self.maximum = float(maximum)
+        # Sàn khi timeout/lỗi (không phải 429): TGDD sàn 4 để không
+        # kẹt ở 2 như ảnh 17:39; 429/503 vẫn giảm tới sàn 2 + nghỉ.
+        self.min_limit = float(max(1, min(min_limit, maximum)))
         self.in_flight = 0
         self.min_interval = min_interval
         self.next_start = 0.0
@@ -209,7 +236,7 @@ class _AdaptiveLimiter:
                 self.stats["ok"] += 1
                 self.success_streak += 1
                 self.overload_streak = 0
-                if self.success_streak >= 50 and self.limit < self.maximum:
+                if self.success_streak >= 25 and self.limit < self.maximum:
                     self.limit = min(self.maximum, self.limit + 1)
                     self.success_streak = 0
             elif outcome == "overload":
@@ -227,13 +254,13 @@ class _AdaptiveLimiter:
             elif outcome == "timeout":
                 self.stats["timeout"] += 1
                 self.success_streak = 0
-                self.limit = max(2.0, self.limit * 0.85)
+                self.limit = max(self.min_limit, self.limit * 0.92)
             elif outcome == "http_error":
                 self.stats["http_error"] += 1
             else:
                 self.stats["error"] += 1
                 self.success_streak = 0
-                self.limit = max(2.0, self.limit * 0.9)
+                self.limit = max(self.min_limit, self.limit * 0.95)
             self.cond.notify_all()
     def snapshot(self):
         with self.cond:
@@ -255,9 +282,11 @@ _CART_LIMITERS = {
     "tz": _AdaptiveLimiter(CART_START_CONCURRENCY_TZ,
                            MAX_CART_REQUESTS_TZ, CART_MIN_INTERVAL),
     "tgdd": _AdaptiveLimiter(CART_START_CONCURRENCY,
-                             MAX_CART_REQUESTS, CART_MIN_INTERVAL),
+                             MAX_CART_REQUESTS, CART_MIN_INTERVAL,
+                             min_limit=4),
     "dmx": _AdaptiveLimiter(CART_START_CONCURRENCY,
-                            MAX_CART_REQUESTS, CART_MIN_INTERVAL),
+                            MAX_CART_REQUESTS, CART_MIN_INTERVAL,
+                            min_limit=4),
 }
 _PLAIN_LIMITERS = {
     site: _AdaptiveLimiter(PLAIN_START_CONCURRENCY, PLAIN_MAX_REQUESTS, 0.02)
@@ -1207,7 +1236,7 @@ class CartSession:
         return h
     def cookie_names(self):
         return sorted(self.client.cookies)
-    def request(self, url, body=None, timeout=None):
+    def request(self, url, body=None, timeout=None, attempts=None):
         # Timeout ngắn + ít lần thử/lượt (01/01/2027 16:30): nhóm
         # lỗi/rỗng còn được thử lại ở cuối lần đồng bộ bằng biến thể
         # đại diện khác, nên không cần mỗi lượt gọi tự thử 3 lần x
@@ -1216,8 +1245,9 @@ class CartSession:
         data = json.dumps(body).encode() if body is not None else None
         method = "POST" if body is not None else "GET"
         limiter = _cart_limiter(self.site)
+        attempts = CART_ATTEMPTS if attempts is None else max(1, attempts)
         last = None
-        for attempt in range(CART_ATTEMPTS):
+        for attempt in range(attempts):
             # Chờ chỗ/nghỉ quá tải ở ngoài, chỉ giữ chỗ trong lúc
             # thật sự gọi mạng. Bộ giới hạn tách theo từng web nên
             # web này quá tải không làm web kia đứng theo.
@@ -1233,7 +1263,7 @@ class CartSession:
                     "timeout" if _is_timeout_error(e) else "error",
                     time.monotonic() - started)
                 last = e
-                if attempt + 1 < CART_ATTEMPTS:
+                if attempt + 1 < attempts:
                     time.sleep(1.0 * (attempt + 1))
                     continue
                 raise last
@@ -1241,7 +1271,7 @@ class CartSession:
                 limiter.release("overload", time.monotonic() - started,
                                 retry_after=_retry_after(resp_headers))
                 last = RuntimeError(f"HTTP {status} quá tải")
-                if attempt + 1 < CART_ATTEMPTS:
+                if attempt + 1 < attempts:
                     continue
                 raise last
             if status >= 400:
@@ -1615,7 +1645,14 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
         cache_key = None
 
     def compute_grid():
-        ids = company_ids(site, product_code, session=sess)
+        # Danh sách đối tác chỉ lấy khi thật cần (chưa biết cách gọi
+        # hoặc cách gọi là từng đối tác); đã nhớ cách gọi "-1"/danh
+        # sách ID thì khỏi tốn 1 lượt gọi cho mỗi sản phẩm.
+        _ids = [None]
+        def get_ids():
+            if _ids[0] is None:
+                _ids[0] = company_ids(site, product_code, session=sess)
+            return _ids[0]
         def company_result(month, percent, company_list, session=None):
             params = {"Month": month, "Percent": percent, "PackageId": -1,
                       "ProductCode": product_code,
@@ -1623,28 +1660,61 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                       "CompanyIdList": company_list}
             url = (cart + FIN_ENDPOINTS["companyResult"] + "?"
                    + urllib.parse.urlencode(params))
-            status, pl = (session or sess).request(url)
+            # Lưới: timeout ngắn + 1 lần thử/lượt; tổ hợp lỗi được
+            # thử lại riêng ở company_results_parallel, không hỏng
+            # cả họ như bản trước (1 timeout = lấy lại toàn bộ lưới).
+            status, pl = (session or sess).request(
+                url, timeout=GRID_TIMEOUT, attempts=1)
             return parse_packages(pl) if status == 200 else []
+        def company_result_retry(month, percent, company_list):
+            """Dò cách gọi: lỗi mạng thử lại 1 lần rồi mới báo lỗi,
+            tránh kết luận nhầm cách gọi/lưới rỗng vì 1 lượt timeout."""
+            last = None
+            for _round in range(2):
+                try:
+                    return company_result(month, percent, company_list)
+                except Exception as e:
+                    last = e
+            raise last
         def company_results_parallel(todo):
             """todo=[(month,percent,company_list)]: tối đa GRID_WORKERS
             luồng con, mỗi luồng một phiên clone của cùng sản phẩm.
-            Tổng lượt gọi vẫn bị bộ giới hạn thích ứng của web chặn."""
-            if not todo:
-                return []
-            if GRID_WORKERS <= 1 or len(todo) == 1:
-                out = []
-                for m, pc, cl in todo:
-                    out += company_result(m, pc, cl)
-                return out
-            def one(item):
-                m, pc, cl = item
-                clone = sess.clone() if hasattr(sess, "clone") else sess
-                return company_result(m, pc, cl, session=clone)
-            out = []
-            with concurrent.futures.ThreadPoolExecutor(
-                    max_workers=GRID_WORKERS) as ex:
-                for got in ex.map(one, todo):
-                    out += got
+            Tổng lượt gọi vẫn bị bộ giới hạn thích ứng của web chặn.
+            Tổ hợp lỗi được cô lập và chỉ thử lại đúng tổ hợp đó tối
+            đa GRID_COMBO_ROUNDS vòng; còn lỗi sau các vòng thì báo
+            lỗi để họ vào vòng thử lại cuối lần như cũ (không kết
+            luận thiếu gói, không cache lưới thiếu)."""
+            pending = list(todo)
+            out, last_err = [], None
+            for _round in range(GRID_COMBO_ROUNDS):
+                if not pending:
+                    break
+                failed = []
+                def one(item):
+                    m, pc, cl = item
+                    clone = sess.clone() if hasattr(sess, "clone") else sess
+                    try:
+                        return item, company_result(m, pc, cl,
+                                                    session=clone), None
+                    except Exception as e:
+                        return item, [], e
+                if GRID_WORKERS <= 1 or len(pending) == 1:
+                    results = [one(item) for item in pending]
+                else:
+                    with concurrent.futures.ThreadPoolExecutor(
+                            max_workers=GRID_WORKERS) as ex:
+                        results = list(ex.map(one, pending))
+                for item, got, err in results:
+                    if err is None:
+                        out += got
+                    else:
+                        failed.append(item)
+                        last_err = err
+                pending = failed
+            if pending:
+                raise RuntimeError(
+                    f"{len(pending)} tổ hợp kỳ hạn/% lỗi sau "
+                    f"{GRID_COMBO_ROUNDS} vòng thử lại: {last_err}")
             return out
         grid, mode, calls = [], None, 0
         # Thử cách gọi đã thành công ở sản phẩm trước cùng web trước
@@ -1656,9 +1726,6 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
         if remembered:
             candidates.append(remembered)
         candidates.append("-1")
-        if ids:
-            candidates.append(",".join(str(i) for i in ids))
-            candidates.extend(str(i) for i in ids)
         # Dò cách gọi ở tổ hợp dễ có gói nhất (gần 12 tháng/trả
         # trước 20%) thay vì tổ hợp đầu lưới (thường kỳ hạn ngắn/
         # trả trước 0% có thể thật sự không có gói): tìm đúng cách
@@ -1667,15 +1734,30 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
             combos,
             key=lambda c: (abs(c[0] - 12) * 10 + abs(c[1] - 20), c))
         tried = set()
-        for company_list in candidates:
-            if not company_list or company_list in tried:
-                continue
-            tried.add(company_list)
-            calls += 1
-            got = company_result(done_combo[0], done_combo[1],
-                                 company_list)
-            if got:
-                mode = company_list; grid += got; break
+        def probe_candidates(cands, combo):
+            nonlocal calls
+            for company_list in cands:
+                if not company_list or company_list in tried:
+                    continue
+                tried.add(company_list)
+                calls += 1
+                got = company_result_retry(combo[0], combo[1],
+                                           company_list)
+                if got:
+                    return company_list, got
+            return None, []
+        mode, got = probe_candidates(candidates, done_combo)
+        grid += got
+        if not mode:
+            # Cách gọi đã nhớ/-1 đều rỗng: mới lấy danh sách đối tác
+            # để dò tiếp tất cả ID rồi từng đối tác.
+            ids = get_ids()
+            more = []
+            if ids:
+                more.append(",".join(str(i) for i in ids))
+                more.extend(str(i) for i in ids)
+            mode, got = probe_candidates(more, done_combo)
+            grid += got
         if not mode and len(combos) > 1:
             # Tổ hợp dò đầu có thể thật sự không có gói trong khi tổ
             # hợp khác có: thử thêm hai đầu lưới bằng cách gọi đã
@@ -1687,8 +1769,9 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                     if not company_list:
                         continue
                     calls += 1
-                    got = company_result(probe_combo[0], probe_combo[1],
-                                         company_list)
+                    got = company_result_retry(probe_combo[0],
+                                               probe_combo[1],
+                                               company_list)
                     if got:
                         mode = company_list; grid += got
                         done_combo = probe_combo
@@ -1700,6 +1783,7 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                 _MODE_CACHE[site] = mode
             if mode not in ("-1",) and "," not in mode:
                 # Chỉ 1 đối tác trả gói: phải gọi từng đối tác, giới hạn tổng lượt
+                ids = get_ids()
                 todo = [(m, pc, str(i)) for (m, pc) in combos for i in ids]
                 todo = [t for t in todo
                         if not (t[0] == done_combo[0]
@@ -1906,6 +1990,27 @@ def clear_checkpoint(path=None):
     except Exception:
         pass
 
+def _interleave_by_site(pending_items):
+    """Xen kẽ họ sản phẩm của các web theo tỉ lệ số họ mỗi web.
+
+    Danh sách gốc xếp TopZone trước Thế Giới Di Động nên các luồng
+    đầu toàn họ TopZone: bộ giới hạn TopZone chậm/xuống thấp thì
+    mọi luồng cùng chờ, trong khi Thế Giới Di Động ngồi không
+    (ảnh 17:39 ngày 01/01/2027: 90 giây vẫn 0 mức giá xong). Xen
+    kẽ theo tỉ lệ để cả hai web cùng chạy ngay từ đầu, thứ tự
+    trong từng web giữ nguyên."""
+    by_site = {}
+    for item in pending_items:
+        by_site.setdefault(item[0][0], []).append(item)
+    if len(by_site) <= 1:
+        return list(pending_items)
+    ranked = []
+    for site, items in by_site.items():
+        for i, item in enumerate(items):
+            ranked.append(((i + 0.5) / len(items), site, i, item))
+    ranked.sort(key=lambda x: (x[0], x[1], x[2]))
+    return [item for _r, _s, _i, item in ranked]
+
 def enrich_installment(products, errors, workers=None, resume=True,
                        checkpoint_path=None):
     """Lấy gói chi tiết ĐANG CHẠY cho toàn bộ sản phẩm chính có mã.
@@ -2014,24 +2119,28 @@ def enrich_installment(products, errors, workers=None, resume=True,
               f"chỉ kiểm tra phần còn lại.", flush=True)
     ckpt_fh = None
     ckpt_warned = [False]
+    ckpt_lock = threading.Lock()
     def checkpoint_group(key, group, pkgs, confirmed_empty=False):
         nonlocal ckpt_fh
         if not pkgs and not confirmed_empty:
             return
-        try:
-            if ckpt_fh is None:
-                ckpt_fh = open(checkpoint_path, "a", encoding="utf-8")
-            rec = {"date": _checkpoint_today(), "key": list(key),
-                   "codes": [p["code"] for p in group],
-                   "price": group[0].get("price"), "packages": pkgs,
-                   "confirmedEmpty": bool(confirmed_empty)}
-            ckpt_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            ckpt_fh.flush()
-        except Exception as e:
-            if not ckpt_warned[0]:
-                ckpt_warned[0] = True
-                print(f"  cảnh báo: không ghi được checkpoint ({e}); "
-                      f"đồng bộ vẫn chạy tiếp.", flush=True)
+        # Ghi ngay khi từng mức giá xong (nhiều luồng cùng gọi):
+        # khóa để các dòng checkpoint không lẫn nhau.
+        with ckpt_lock:
+            try:
+                if ckpt_fh is None:
+                    ckpt_fh = open(checkpoint_path, "a", encoding="utf-8")
+                rec = {"date": _checkpoint_today(), "key": list(key),
+                       "codes": [p["code"] for p in group],
+                       "price": group[0].get("price"), "packages": pkgs,
+                       "confirmedEmpty": bool(confirmed_empty)}
+                ckpt_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                ckpt_fh.flush()
+            except Exception as e:
+                if not ckpt_warned[0]:
+                    ckpt_warned[0] = True
+                    print(f"  cảnh báo: không ghi được checkpoint ({e}); "
+                          f"đồng bộ vẫn chạy tiếp.", flush=True)
     # --- Báo tiến độ định kỳ (heartbeat) ---
     heartbeat_stop = threading.Event()
     def heartbeat():
@@ -2094,20 +2203,25 @@ def enrich_installment(products, errors, workers=None, resume=True,
         bump("grid_calls", int(meta.get("gridCalls") or 0))
         bump("grid_combos", int(meta.get("gridCombos") or 0))
         return pkgs, meta.get("signature"), meta
-    def job(key, price_map):
-        """Trả [(nhóm, gói, lỗi, xác nhận không chương trình)]."""
+    def job(key, price_map, on_result=None):
+        """Xử lý 1 họ; mỗi mức giá xong báo ngay qua on_result để
+        tiến độ/checkpoint cập nhật tức thì, không chờ cả họ."""
         subgroups = sorted(price_map.values(), key=len, reverse=True)
         label = (subgroups[0][0].get("name") or subgroups[0][0].get("code")
                  or "?")[:60] if subgroups else "?"
         with progress_lock:
             in_flight[id(price_map)] = (time.monotonic(), label)
         try:
-            return _job_inner(subgroups)
+            return _job_inner(key, subgroups, on_result)
         finally:
             with progress_lock:
                 in_flight.pop(id(price_map), None)
-    def _job_inner(subgroups):
+    def _job_inner(key, subgroups, on_result=None):
         results, rep_pkgs, rep_sig = [], None, None
+        def emit(group, pkgs, err, confirmed_empty):
+            results.append((group, pkgs, err, confirmed_empty))
+            if on_result is not None:
+                on_result(key, group, pkgs, err, confirmed_empty)
         for i, group in enumerate(subgroups):
             p = group[0]
             try:
@@ -2115,8 +2229,8 @@ def enrich_installment(products, errors, workers=None, resume=True,
                     pkgs, sig, meta = full_fetch(group)
                     if pkgs and rep_pkgs is None:
                         rep_pkgs, rep_sig = pkgs, sig
-                    results.append((group, pkgs, None,
-                                    bool(meta.get("confirmedEmpty"))))
+                    emit(group, pkgs, None,
+                         bool(meta.get("confirmedEmpty")))
                     continue
                 site = SITE_BY_SOURCE.get(p["source"], "tgdd")
                 state = _fetch_program_state(
@@ -2127,12 +2241,12 @@ def enrich_installment(products, errors, workers=None, resume=True,
                           if state["signature"] == rep_sig else None)
                 if recalc:
                     bump("reused")
-                    results.append((group, recalc, None, False))
+                    emit(group, recalc, None, False)
                 elif state["noProgram"]:
                     # Web xác nhận mức giá này không có chương trình:
                     # không lấy lưới/thử lại, ghi checkpoint cùng ngày.
                     bump("confirmed_empty")
-                    results.append((group, [], None, True))
+                    emit(group, [], None, True)
                 else:
                     # Chương trình khác theo giá (hoặc không tính lại
                     # được): lấy lưới riêng trong cùng phiên probe,
@@ -2140,35 +2254,39 @@ def enrich_installment(products, errors, workers=None, resume=True,
                     # không suy đoán gói.
                     bump("diff")
                     pkgs, _sig, meta = full_fetch(group, prepared=state)
-                    results.append((group, pkgs, None,
-                                    bool(meta.get("confirmedEmpty"))))
+                    emit(group, pkgs, None,
+                         bool(meta.get("confirmedEmpty")))
             except Exception as e:
-                results.append((group, [], str(e)[:300], False))
+                emit(group, [], str(e)[:300], False)
         return results
     failed = []
+    failed_lock = threading.Lock()
+    def handle_result(key, group, pkgs, err, confirmed_empty):
+        # Chạy trong luồng họ sản phẩm ngay khi 1 mức giá xong:
+        # tiến độ nhảy số và checkpoint ghi ngay, tắt giữa chừng
+        # không mất phần vừa xong của họ đang chạy dở.
+        with progress_lock:
+            progress["groups_done"] += 1
+            progress["groups_this_run"] += 1
+            progress["products_done"] += len(group)
+        valid_pkgs = [x for x in pkgs or []
+                      if _valid_package(x, group[0].get("price"))]
+        if err or (not valid_pkgs and not confirmed_empty):
+            with failed_lock:
+                failed.append((key, group, err))
+        else:
+            for p in group:
+                _apply_packages(p, pkgs)
+            checkpoint_group(key, group, pkgs, confirmed_empty)
     try:
-        # as_completed: họ nào xong trước xử lý/ghi checkpoint trước,
-        # màn hình không đứng im chờ họ đầu danh sách chạy lâu.
+        # Xen kẽ họ hai web theo tỉ lệ để cả TopZone lẫn Thế Giới
+        # Di Động cùng chạy ngay từ đầu (xem _interleave_by_site).
+        pending_items = _interleave_by_site(pending_items)
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-            futures = {ex.submit(job, key, price_map): key
-                       for key, price_map in pending_items}
+            futures = [ex.submit(job, key, price_map, handle_result)
+                       for key, price_map in pending_items]
             for fut in concurrent.futures.as_completed(futures):
-                key = futures[fut]
-                for group, pkgs, err, confirmed_empty in fut.result():
-                    with progress_lock:
-                        progress["groups_done"] += 1
-                        progress["groups_this_run"] += 1
-                        progress["products_done"] += len(group)
-                    valid_pkgs = [x for x in pkgs or []
-                                  if _valid_package(
-                                      x, group[0].get("price"))]
-                    if err or (not valid_pkgs and not confirmed_empty):
-                        failed.append((key, group, err))
-                    else:
-                        for p in group:
-                            _apply_packages(p, pkgs)
-                        checkpoint_group(key, group, pkgs,
-                                         confirmed_empty)
+                fut.result()
         if failed:
             # Chỉ thử lại nhóm lỗi/rỗng CHƯA chắc chắn bằng biến thể
             # đại diện khác, lấy lưới đầy đủ, vẫn chỉ nhận gói tươi.
@@ -2517,40 +2635,160 @@ def write_completeness_report(stats, updated_at, verdict):
     (HERE / "kiem-tra-du-lieu.md").write_text("\n".join(lines) + "\n",
                                               encoding="utf-8")
 
-def partial_scan_reason(old_products, new_products):
-    """Chốt chặn ghi đè: bản quét mới hụt hẳn so với bản đang dùng thì
-    giữ bản cũ (lịch tự thử lại sau 15 phút), không để nhân viên dùng
-    dữ liệu thiếu. Ngưỡng rộng để thay đổi danh mục thật không bị chặn:
-    tổng giảm >15% hoặc 1 web giảm >40% trong nửa ngày là bất thường.
+def scan_overwrite_assessment(old_products, new_products,
+                              scanned_products=None, errors=None,
+                              stats=None, old_stats=None):
+    """Đánh giá có ghi đè dữ liệu đang dùng bằng bản quét mới không.
 
-    Chỉ so các nguồn đang bật và chỉ đếm biến thể CÓ GÓI 0%: Điện
-    Máy Xanh tạm bỏ từ 01/01/2027 và từ 01/01/2027 11:13 dữ liệu
-    chỉ giữ sản phẩm có gói 0%, nên dữ liệu cũ còn DMX/sản phẩm
-    không gói/chỉ gói có lãi không làm lần quét đầu tiên theo phạm
-    vi mới bị chặn nhầm. Ngược lại, nếu web lỗi làm số sản phẩm có
-    gói 0% hụt hẳn thì vẫn chặn ghi đè, giữ dữ liệu cũ.
+    Trả (reason, note): reason khác rỗng = chặn ghi đè vì bản quét
+    lỗi/hụt NGHIÊM TRỌNG; note khác rỗng = vẫn ghi đè nhưng ghi rõ
+    vì sao (đưa vào log + kiem-tra-du-lieu.md).
+
+    Sửa 01/01/2027 20:39 (anh nói "Sửa đi e"): lần đồng bộ 20:21
+    quét đủ 5.822 biến thể, giá/ảnh 5.822/5.822, chỉ 8 lỗi khâu gói,
+    nhưng số biến thể có gói 0% giảm 3.523 -> 1.796 (qua tháng,
+    nhiều chương trình 0% bị off/web xác nhận không còn chương
+    trình). Chốt cũ chỉ so số gói 0% (>15% tổng hoặc >40% một web
+    là chặn) nên chặn oan dữ liệu mới hợp lệ, trang live kẹt ở bản
+    31/12/2026 18:11. Từ nay số gói 0% giảm một mình KHÔNG còn là
+    lý do chặn: phải xét chất lượng bản quét. Quét đủ danh mục hai
+    web, giá/ảnh gần đủ, lỗi gói ít thì giảm gói 0% được coi là
+    thay đổi chương trình thật và ghi đè. Chỉ chặn khi có dấu hiệu
+    quét lỗi/hụt nghiêm trọng:
+    - tổng biến thể quét được hụt hẳn (dưới 50% số biến thể có gói
+      0% của bản cũ, hoặc giảm >30% so với tổng quét lần trước nếu
+      bản cũ có lưu completeness), hoặc một web mất/hụt danh mục;
+    - tỉ lệ có giá <90% hoặc có ảnh <80%;
+    - lỗi khâu gói sau thử lại nhiều (>50 và >5% biến thể quét);
+    - số gói 0% sụt >80% tổng thể hoặc >80% ở một web (API gói
+      hỏng hàng loạt), hoặc >70% sản phẩm có tín hiệu trả chậm 0%
+      ở danh mục mà không lấy được gói 0% thật.
+    Muốn ghi đè bất chấp cả các trường hợp trên: --force.
+    Chỉ so các nguồn đang bật (Điện Máy Xanh đang tạm bỏ) và chỉ
+    đếm biến thể có gói 0% ở bản cũ/mới như trước, để dữ liệu cũ
+    còn DMX/gói có lãi không gây chặn nhầm.
     """
-    old_products = [p for p in old_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES
-                    and _zero_interest_packages(p)]
-    new_products = [p for p in new_products or []
-                    if (p.get("source") or "") in ENABLED_SOURCES
-                    and _zero_interest_packages(p)]
-    if not old_products or not new_products:
-        return ""
-    if len(new_products) < len(old_products) * 0.85:
-        return (f"tổng biến thể có gói 0% giảm từ {len(old_products)} xuống "
-                f"{len(new_products)} (>15%)")
+    def zero_rows(rows):
+        return [p for p in rows or []
+                if (p.get("source") or "") in ENABLED_SOURCES
+                and _zero_interest_packages(p)]
     def counts(rows):
         c = {}
-        for p in rows:
-            c[p.get("source") or "?"] = c.get(p.get("source") or "?", 0) + 1
+        for p in rows or []:
+            src = p.get("source") or "?"
+            c[src] = c.get(src, 0) + 1
         return c
-    old_c, new_c = counts(old_products), counts(new_products)
+    old_zero = zero_rows(old_products)
+    new_zero = zero_rows(new_products)
+    if not old_zero:
+        return "", ""
+    if not new_zero:
+        return (f"bản quét mới không còn biến thể có gói 0% nào "
+                f"(bản cũ có {len(old_zero)})"), ""
+    scanned = [p for p in (scanned_products
+                           if scanned_products is not None
+                           else new_products) or []
+               if (p.get("source") or "") in ENABLED_SOURCES]
+    scanned_total = len(scanned)
+    scanned_c = counts(scanned)
+    old_c, new_c = counts(old_zero), counts(new_zero)
+    stats = stats or {}
+    if stats.get("errorStages") is not None:
+        installment_errors = int(
+            (stats.get("errorStages") or {}).get("installment") or 0)
+    else:
+        installment_errors = sum(
+            1 for e in errors or [] if e.get("stage") == "installment")
+    price_cov = (sum(1 for p in scanned if p.get("price"))
+                 / scanned_total) if scanned_total else 0.0
+    image_cov = (sum(1 for p in scanned if p.get("image"))
+                 / scanned_total) if scanned_total else 0.0
+    signal = stats.get("zeroPercentSignal") or {}
+    if not signal and scanned:
+        def _sig(p):
+            return bool((p.get("installment") or {}).get("zeroPercent"))
+        signal = {
+            "signalWithPackages": sum(
+                1 for p in scanned
+                if _sig(p) and _zero_interest_packages(p)),
+            "signalNoPackages": sum(
+                1 for p in scanned
+                if _sig(p) and not _zero_interest_packages(p)),
+        }
+    severe = []
+    if scanned_total < len(old_zero) * 0.5:
+        severe.append(
+            f"tổng biến thể quét được chỉ {scanned_total}, dưới 50% số "
+            f"biến thể có gói 0% của bản cũ ({len(old_zero)}) — danh "
+            f"mục hụt nghiêm trọng")
+    old_scanned_total = 0
+    if isinstance(old_stats, dict):
+        try:
+            old_scanned_total = int(old_stats.get("total") or 0)
+        except (TypeError, ValueError):
+            old_scanned_total = 0
+    if old_scanned_total and scanned_total < old_scanned_total * 0.7:
+        severe.append(
+            f"tổng biến thể quét giảm từ {old_scanned_total} xuống "
+            f"{scanned_total} (>30%)")
     for src, n in old_c.items():
-        if n >= 50 and new_c.get(src, 0) < n * 0.6:
-            return f"{src} giảm từ {n} xuống {new_c.get(src, 0)} biến thể có gói 0% (>40%)"
-    return ""
+        if n >= 50 and scanned_c.get(src, 0) < n * 0.6:
+            severe.append(
+                f"{src} chỉ quét được {scanned_c.get(src, 0)} biến thể, "
+                f"dưới 60% số biến thể có gói 0% của bản cũ ({n}) — "
+                f"danh mục web này hụt nghiêm trọng")
+    if scanned_total and price_cov < 0.90:
+        severe.append(f"chỉ {price_cov:.0%} biến thể quét được có giá "
+                      f"(<90%)")
+    if scanned_total and image_cov < 0.80:
+        severe.append(f"chỉ {image_cov:.0%} biến thể quét được có ảnh "
+                      f"(<80%)")
+    if installment_errors > max(50, scanned_total * 0.05):
+        severe.append(
+            f"lỗi khâu gói sau thử lại {installment_errors} biến thể "
+            f"(>50 và >5% tổng quét {scanned_total})")
+    if len(new_zero) < len(old_zero) * 0.20:
+        severe.append(
+            f"tổng biến thể có gói 0% sụt từ {len(old_zero)} xuống "
+            f"{len(new_zero)} (>80%) — nghi API gói hỏng hàng loạt")
+    for src, n in old_c.items():
+        if n >= 50 and new_c.get(src, 0) < n * 0.20:
+            severe.append(
+                f"{src} biến thể có gói 0% sụt từ {n} xuống "
+                f"{new_c.get(src, 0)} (>80%) — nghi API gói của web "
+                f"này hỏng")
+    signal_total = (int(signal.get("signalWithPackages") or 0)
+                    + int(signal.get("signalNoPackages") or 0))
+    signal_missing = int(signal.get("signalNoPackages") or 0)
+    if (signal_total >= 100 and signal_missing > signal_total * 0.70
+            and len(new_zero) < len(old_zero) * 0.85):
+        severe.append(
+            f"{signal_missing}/{signal_total} sản phẩm có tín hiệu trả "
+            f"chậm 0% ở danh mục mà không lấy được gói 0% thật (>70%)")
+    if severe:
+        return "; ".join(severe), ""
+    drop_total = len(new_zero) < len(old_zero) * 0.85
+    drop_sources = [src for src, n in old_c.items()
+                    if n >= 50 and new_c.get(src, 0) < n * 0.6]
+    if not drop_total and not drop_sources:
+        return "", ""
+    note = (
+        f"số biến thể có gói 0% giảm từ {len(old_zero)} xuống "
+        f"{len(new_zero)}"
+        + (f" ({', '.join(drop_sources)} giảm >40%)"
+           if drop_sources else "")
+        + f" nhưng bản quét đủ chất lượng: quét {scanned_total} biến "
+          f"thể hai web, có giá {price_cov:.0%}, có ảnh "
+          f"{image_cov:.0%}, lỗi khâu gói sau thử lại "
+          f"{installment_errors}; coi là chương trình 0% thay đổi/"
+          f"bị off thật (web xác nhận không còn gói), không phải "
+          f"quét hụt, nên vẫn ghi dữ liệu mới")
+    return "", note
+
+def partial_scan_reason(old_products, new_products, **kwargs):
+    """Tương thích ngược: chỉ trả lý do chặn (rỗng = ghi đè)."""
+    return scan_overwrite_assessment(
+        old_products, new_products, **kwargs)[0]
 
 def write_data(data, out):
     """Ghi data.json đầy đủ trên máy shop + bản web rút gọn cạnh nhau.
@@ -2583,7 +2821,7 @@ def main():
     ap.add_argument("--no-installment", action="store_true", help="bỏ qua lấy gói trả góp chi tiết (quét nhanh)")
     ap.add_argument("--no-variants", action="store_true", help="không mở rộng biến thể dung lượng/màu (quét nhanh, mỗi mẫu 1 bản)")
     ap.add_argument("--test-variants", action="store_true", help="thử mở rộng biến thể S26 Ultra, ghi test-bien-the.json")
-    ap.add_argument("--force", action="store_true", help="ghi đè dữ liệu kể cả khi bản quét mới hụt hẳn so với bản cũ (bỏ chốt chặn đầy đủ)")
+    ap.add_argument("--force", action="store_true", help="ghi đè dữ liệu kể cả khi bản quét mới lỗi/hụt nghiêm trọng (bỏ chốt chặn chất lượng quét)")
     ap.add_argument("--no-resume", action="store_true", help="không tiếp tục từ checkpoint gói hôm nay, kiểm tra lại toàn bộ từ đầu")
     ap.add_argument("--probe-installment", action="store_true",
                     help="dò endpoint trả chậm: tải trang /tra-cham-tai-chinh mẫu + JS, trích chuỗi API, ghi probe-tra-cham.json")
@@ -2674,9 +2912,12 @@ def main():
         except Exception:
             pass
     old_products = []
+    old_stats = None
     if out.exists():
         try:
-            old_products = json.loads(out.read_text(encoding="utf-8")).get("products") or []
+            old_data = json.loads(out.read_text(encoding="utf-8"))
+            old_products = old_data.get("products") or []
+            old_stats = old_data.get("completeness")
         except Exception:
             pass
     stats = completeness_stats(scanned_products, errors)
@@ -2689,20 +2930,36 @@ def main():
           f"ảnh {stats['withImage']} | lỗi theo khâu {stats['errorStages'] or 'không có'} "
           f"(chi tiết: kiem-tra-du-lieu.md)")
     full_run = not (a.only or a.limit or a.no_variants or a.no_installment)
-    reason = partial_scan_reason(old_products, products) if full_run else ""
+    # Chốt ghi đè xét chất lượng bản quét (danh mục/giá/ảnh/lỗi gói),
+    # không chỉ đếm gói 0%: qua tháng chương trình 0% bị off hàng
+    # loạt mà quét vẫn đủ thì vẫn ghi dữ liệu mới (sửa 01/01/2027
+    # 20:39, lần quét 20:21 bị chặn oan). Chỉ chặn khi quét lỗi/hụt
+    # nghiêm trọng; xem scan_overwrite_assessment().
+    reason, accept_note = (scan_overwrite_assessment(
+        old_products, products, scanned_products=scanned_products,
+        errors=errors, stats=stats, old_stats=old_stats)
+        if full_run else ("", ""))
+    if accept_note:
+        stats["overwriteNote"] = accept_note
+        print(f"Lưu ý ghi đè: {accept_note}.", flush=True)
     if reason and not a.force:
         write_completeness_report(
             stats, data["updatedAt"],
-            f"KHÔNG ghi đè dữ liệu đang dùng: bản quét mới hụt ({reason}). "
-            f"Giữ nguyên bản cũ, lịch đồng bộ sẽ tự thử lại; muốn ghi đè "
-            f"bất chấp thì chạy python sync.py --force.")
-        print(f"CHƯA ghi đè dữ liệu: bản quét mới hụt ({reason}). "
-              f"Giữ nguyên bản cũ cho nhân viên dùng, lịch sẽ tự thử lại "
-              f"sau 15 phút. Xem kiem-tra-du-lieu.md.", file=sys.stderr)
+            f"KHÔNG ghi đè dữ liệu đang dùng: bản quét mới lỗi/hụt "
+            f"nghiêm trọng ({reason}). Giữ nguyên bản cũ, lịch đồng bộ "
+            f"sẽ tự thử lại; muốn ghi đè bất chấp thì chạy "
+            f"python sync.py --force.")
+        print(f"CHƯA ghi đè dữ liệu: bản quét mới lỗi/hụt nghiêm "
+              f"trọng ({reason}). Giữ nguyên bản cũ cho nhân viên "
+              f"dùng, lịch sẽ tự thử lại sau 15 phút. Xem "
+              f"kiem-tra-du-lieu.md.", file=sys.stderr)
         return 1
     write_completeness_report(
         stats, data["updatedAt"],
-        "đã ghi dữ liệu mới" + (" (ghi đè theo --force dù hụt)" if reason else "") + ".")
+        "đã ghi dữ liệu mới"
+        + (f" (ghi đè theo --force dù lỗi/hụt nghiêm trọng: {reason})"
+           if reason else "")
+        + (f"; {accept_note}" if accept_note else "") + ".")
     data["changes"] = compute_changes(old_products, products)
     write_change_report(data["changes"], data["updatedAt"])
     js_out = write_data(data, out)

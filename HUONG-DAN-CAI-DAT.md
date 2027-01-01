@@ -646,3 +646,42 @@ nhiều "quá tải/timeout" thì web đang chậm/giới hạn, máy sẽ tự
 giảm tốc độ gọi và chạy tiếp, anh cứ để máy chạy nền. Em chưa hứa
 nhanh hơn bao nhiêu phần trăm vì chưa đo trên máy shop; anh gửi
 em ảnh vài dòng tiến độ đầu tiên là em nhìn số liệu thật giúp anh.
+
+## Cập nhật 01/01/2027 17:41 — đồng bộ nhanh hơn, tiến độ nhảy số sớm hơn
+
+Bấm vào 1 sản phẩm trên web nhanh vì web chỉ kiểm tra 1 sản phẩm;
+đồng bộ kiểm tra tươi hàng nghìn mức giá nên lâu hơn là đúng bản
+chất. Bản này sửa ba điểm nghẽn: xen kẽ họ TopZone/Thế Giới Di
+Động để hai web cùng chạy (trước đây luồng đầu toàn TopZone),
+bộ giới hạn không còn kẹt ở song song 2 sau timeout, và một tổ
+hợp kỳ hạn/% lỗi chỉ thử lại đúng tổ hợp đó thay vì lấy lại cả
+họ. Tiến độ/checkpoint cập nhật ngay khi từng mức giá xong.
+
+Anh chép đè zip vào `D:\Tool Trả Góp`, chọn **Replace**, không xóa
+dữ liệu/checkpoint, rồi bấm đúp `chay-dong-bo.bat` chạy lại — chạy
+cùng ngày máy tiếp tục từ checkpoint hôm nay. Không cần cài lại
+lịch thứ 2 + thứ 6 07:30. Anh xem vài dòng tiến độ đầu tiên và gửi
+em ảnh: mức giá/phút, thời gian dự kiến, quá tải/timeout và song
+song tz/tgdd cho biết tốc độ thật.
+
+## Cập nhật 01/01/2027 20:39 — sửa lỗi đồng bộ xong mà dữ liệu không lên
+
+Lần đồng bộ 20:21 quét đủ 5.822 biến thể nhưng số sản phẩm có
+gói 0% giảm từ 3.523 xuống 1.796 (qua tháng nhiều chương trình
+0% bị tắt thật), chốt an toàn cũ hiểu nhầm là quét hụt nên không
+ghi dữ liệu mới, trang web vẫn hiện dữ liệu 31/12/2026 18:11.
+
+Bản này sửa chốt an toàn: máy xét chất lượng bản quét (quét đủ
+danh mục hai web, đủ giá/ảnh, ít lỗi gói) thay vì chỉ đếm số gói
+0%. Quét đủ mà gói 0% giảm thì vẫn ghi dữ liệu mới và ghi rõ lý
+do trong `kiem-tra-du-lieu.md`. Chỉ khi quét lỗi/hụt nghiêm
+trọng (mất một web, danh mục hụt hẳn, lỗi gói hàng loạt, gói 0%
+sụt trên 80%...) máy mới giữ dữ liệu cũ và tự thử lại như trước.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`/`dong-bo-checkpoint.jsonl`, rồi bấm đúp
+**`chay-dong-bo.bat`** chạy lại. Chạy cùng ngày máy tiếp tục từ
+checkpoint hôm nay nên nhanh hơn chạy từ đầu; xong máy tự ghi dữ
+liệu mới và tự đẩy GitHub, cửa sổ dừng ở cuối để anh xem/chụp.
+Không cần cài lại lịch thứ 2 + thứ 6 07:30.
