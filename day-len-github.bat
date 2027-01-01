@@ -14,5 +14,5 @@ if %errorlevel% neq 0 (
 )
 python day-len-github.py --setup
 echo.
-echo Tu lan sau, moi lan dong bo 07:30 may tu day len GitHub.
+echo Tu lan sau, moi lan dong bo thu 2/thu 6 07:30 hoac chay tay may tu day len GitHub.
 pause

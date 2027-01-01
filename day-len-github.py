@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Đẩy tool + dữ liệu mới lên GitHub repo tinhtracham (lebangdinh).
 
-Máy shop quét dữ liệu (07:30 mỗi ngày) rồi script này đẩy lên GitHub Pages
+Máy shop quét dữ liệu (thứ 2 + thứ 6 07:30, hoặc chạy tay) rồi script này đẩy lên GitHub Pages
 để nhân viên mở link dùng chung. GitHub không tự quét được các web bán hàng.
 Lần đầu: bấm đúp day-len-github.bat, đăng nhập GitHub khi Git hỏi
 (Git Credential Manager mở trình duyệt). Sau đó mỗi lần đồng bộ,
@@ -20,7 +20,7 @@ CONFIG = HERE / "github-config.json"
 DEFAULTS = {"owner": "lebangdinh", "repo": "tinhtracham", "branch": "main",
             "autoPush": True}
 FILES = ["index.html", "data.js", "data-web.json", "sync.py", "webdata.py",
-         "server.py",
+         "server.py", "giu_may_thuc.py", "giu-may-luon-thuc.bat",
          "sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "chay-dong-bo.bat",
          "chay-may-chu.bat", "dong-bo-tu-dong.bat", "cai-lich-dong-bo.bat",
          "cai-lich-dong-bo.ps1", "xoa-lich-dong-bo.bat",

@@ -24,6 +24,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from giu_may_thuc import GiuMayThuc
+
 HERE = Path(__file__).resolve().parent
 DEFAULT_PORT = 8765
 # Chỉ phục vụ đúng các file tool cần; không lộ device-id.txt hay file khác.
@@ -86,14 +88,19 @@ class SyncState:
     def _run(self):
         env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
         try:
-            proc = subprocess.Popen(
-                SYNC_CMD, cwd=str(HERE), env=env,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace", bufsize=1,
-            )
-            for line in proc.stdout:
-                self._append(line)
-            code = proc.wait()
+            # Giữ máy luôn thức trong lúc đồng bộ: không tự ngủ/tắt
+            # màn hình làm dừng quét giữa chừng (anh dặn 01/01/2027).
+            with GiuMayThuc() as giu:
+                if giu.ok:
+                    self._append("Đã bật giữ máy thức trong lúc đồng bộ.")
+                proc = subprocess.Popen(
+                    SYNC_CMD, cwd=str(HERE), env=env,
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, encoding="utf-8", errors="replace", bufsize=1,
+                )
+                for line in proc.stdout:
+                    self._append(line)
+                code = proc.wait()
         except Exception as e:  # không khởi động được sync.py
             self._append(f"Lỗi khởi động đồng bộ: {e}")
             code = 1

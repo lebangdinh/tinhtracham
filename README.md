@@ -19,7 +19,7 @@ theo anh chốt để đồng bộ nhanh hơn; cấu hình DMX vẫn giữ trong
   `SITES`/`ENABLED_SITES`; Điện Máy Xanh đang tạm bỏ nên không còn seed DMX.
 - `data.json` + `data.js` — kết quả đồng bộ (kèm `updatedAt`, `sources`,
   `errors`); `sync.py` ghi cả hai, `data.js` để mở file:// trực tiếp.
-- `.github/workflows/sync.yml` — mẫu GitHub Actions chạy 07:30 giờ VN mỗi ngày.
+- `.github/workflows/sync.yml` — mẫu GitHub Actions chỉ kiểm tra file khi bấm tay; dữ liệu do máy shop đồng bộ thứ 2 + thứ 6 07:30 hoặc chạy tay rồi đẩy lên.
 
 ## Chạy đồng bộ thủ công
 ```bash
@@ -41,8 +41,9 @@ nên fetch chỉ là dự phòng khi chạy qua web/GitHub Pages). Ba file
 3. Repo → Settings → Pages → Source: Deploy from a branch → `main` / `(root)`.
 4. Repo → Settings → Actions → General → Workflow permissions:
    "Read and write permissions" (để Actions commit `data.json`/`data.js`).
-5. Actions chạy 07:30 giờ Việt Nam mỗi ngày (00:30 UTC), hoặc bấm
-   "Run workflow" để chạy ngay. Kiểm tra log + mục `errors` trong `data.json`.
+5. Máy shop đồng bộ thứ 2 + thứ 6 lúc 07:30 giờ Việt Nam hoặc chạy
+   tay bằng `chay-dong-bo.bat`, xong tự đẩy dữ liệu lên. Kiểm tra
+   log + mục `errors` trong `data.json`.
 
 ## Giới hạn đã biết
 - Chưa xác định được API/JSON nội bộ công khai của 3 web; `sync.py` đọc HTML
@@ -72,7 +73,7 @@ nên fetch chỉ là dự phòng khi chạy qua web/GitHub Pages). Ba file
 4. **Settings → Actions → General → Workflow permissions**: chọn
    **Read and write permissions**, Save.
 5. Tab **Actions → Sync data tra gop → Run workflow** để chạy đồng bộ ngay
-   lần đầu; sau đó tự chạy 07:30 giờ VN mỗi ngày. Mở `data.json` trong repo
+   lần đầu; sau đó máy shop tự chạy thứ 2 + thứ 6 07:30 giờ VN hoặc chạy tay. Mở `data.json` trong repo
    kiểm tra `updatedAt`, số sản phẩm và `errors`.
 6. Nếu Actions báo lỗi/không lấy được data: chụp màn hình log gửi lại để sửa,
    đừng tự sửa số trong `data.json`.
@@ -632,3 +633,187 @@ ngoài và không lách chặn của web; vẫn kiểm tra tươi từng mức g
 chỉ giữ gói 0%, không dùng lại gói cũ. Zip chép đè không chứa dữ
 liệu; chép đè xong lần đồng bộ đang chạy dở vẫn là bản cũ, bản
 song song áp dụng từ lần đồng bộ sau, không cần cài lại lịch 07:30.
+
+## Chống đồng bộ đứng lâu + checkpoint (01/01/2027 16:30)
+Anh báo lần chạy từ 11:45 đến 16:28 mới 254/5.835 sản phẩm
+(3.167 mẫu, 3.774 mức giá) và bảo sửa. Nguyên nhân: mỗi mức giá
+phải gọi init+feature+prepaid+months rồi lưới kỳ hạn x % trả trước
+(hơn trăm nghìn lượt gọi giỏ), bản 11:53 chạy 10 họ x lưới 3 luồng
+con/tổng 16 lượt cùng lúc, timeout 20s x 3 lần thử/lượt, web báo
+429/503 là nghỉ chung tăng dần 5-60s (Retry-After tới 120s) mà
+luồng đang nghỉ vẫn giữ chỗ, mỗi lượt 429 lại cộng dồn thời gian
+nghỉ -> web chỉ cần chậm/quá tải là tốc độ sụp; màn hình chỉ báo
+mỗi 250 sản phẩm nên trông như đứng im, tắt là mất phần đã chạy.
+Bản này (`sync.py`):
+- Bộ giới hạn thích ứng AIMD cho lượt gọi giỏ: bắt đầu 6 cùng lúc
+  (`SYNC_CART_START`), web khỏe tăng dần tới 12
+  (`SYNC_MAX_CART_REQUESTS`, kẹp 4-16), gặp 429/503 giảm một nửa
+  mức song song + nghỉ chung có trần (Retry-After của web tôn
+  trọng, trần 120s; backoff tự đặt trần 30s), các lượt 429 trong
+  cùng đợt nghỉ không cộng dồn thêm; luồng chờ nghỉ không giữ chỗ
+  gọi; chờ quá 180s thì họ đó vào danh sách thử lại cuối lần.
+- 8 họ sản phẩm cùng lúc (`SYNC_PACKAGE_WORKERS`), lưới mỗi sản
+  phẩm tối đa 2 luồng con (`SYNC_GRID_WORKERS`), timeout giỏ 12s
+  (`SYNC_CART_TIMEOUT`), tối đa 2 lần thử/lượt
+  (`SYNC_CART_ATTEMPTS`) — nhóm lỗi/rỗng vẫn thử lại cuối lần bằng
+  biến thể đại diện khác như cũ.
+- Nhớ cách gọi `getlistcompanyresult` đã thành công theo từng web
+  trong cùng lần đồng bộ, khỏi dò "-1/tất cả ID/từng đối tác" cho
+  từng sản phẩm; cách đã nhớ trả rỗng thì vẫn dò lại đầy đủ, và tổ
+  hợp kỳ hạn/% đầu rỗng thì thử thêm 1 tổ hợp nữa trước khi kết
+  luận lưới rỗng. Danh sách đối tác chỉ 1 luồng lấy/web, kết quả
+  rỗng do lỗi chỉ nhớ 60s.
+- Báo tiến độ mỗi 30 giây (`SYNC_HEARTBEAT_SECONDS`): mức giá/sản
+  phẩm đã xong, %, tốc độ mức giá/phút, thời gian dự kiến còn lại,
+  số lượt gọi giỏ ok/quá tải/timeout/lỗi, thời gian trung bình/
+  lượt, mức song song hiện tại, đang nghỉ quá tải hay không và họ
+  sản phẩm chạy lâu nhất — nhìn là biết đang chạy, chậm do web hay
+  do quá tải, không còn trông như đứng im.
+- Checkpoint `dong-bo-checkpoint.jsonl` cạnh `sync.py`: họ/mức giá
+  nào lấy gói xong ghi ngay; tắt giữa chừng rồi chạy lại trong
+  cùng ngày thì tiếp tục phần còn lại (chỉ dùng lại khi mã + giá +
+  chương trình bán khớp bản quét mới, giá đổi là lấy lại). Sang
+  ngày mới tự bỏ checkpoint, lấy gói tươi từ đầu; ghi dữ liệu mới
+  thành công thì checkpoint tự xóa. Muốn kiểm tra lại toàn bộ
+  trong ngày: `python sync.py --no-resume`. Không xóa
+  `data.json`/`data.js`/`data-web.json`/`device-id.txt` như cũ.
+Vẫn kiểm tra tươi từng mức giá, chỉ giữ sản phẩm/gói 0% lãi suất,
+không dùng lại gói cũ của ngày trước, không lách chặn của web.
+Zip chép đè không chứa dữ liệu/checkpoint; chép đè vào
+`D:\Tool Trả Góp`, chọn Replace, rồi bấm đúp `chay-dong-bo.bat`
+chạy lại và xem các dòng tiến độ 30 giây/lần; không cần cài lại
+lịch 07:30. Chưa đo thời gian thật trên máy shop: tốc độ thật phụ
+thuộc web phản hồi, dòng tiến độ sẽ cho số mức giá/phút và thời
+gian dự kiến ngay trong lần chạy đầu.
+
+## Đồng bộ thứ 2 + thứ 6 hoặc thủ công (01/01/2027 17:03)
+Anh chốt: "Đồng bộ thứ 2 và thứ 6 hàng tuần hoặc thủ công đi em,
+chứ mỗi lần chạy lâu quá" — bỏ lịch 1 lần/ngày 07:30.
+- `cai-lich-dong-bo.ps1` tạo task "Tool Tra Gop - Dong Bo Thu 2
+  Thu 6 0730" với 1 CalendarTrigger `ScheduleByWeek`
+  (WeeksInterval 1, DaysOfWeek Monday + Friday) lúc 07:30;
+  StartBoundary là mốc thứ 2/thứ 6 07:30 tiếp theo trong tương
+  lai nên cài xong không tự quét ngay. Giữ StartWhenAvailable
+  (máy tắt đúng giờ thì mở máy + đăng nhập Windows xong chạy bù),
+  WakeToRun, không chạy chồng, lỗi thử lại tối đa 2 lần cách
+  15 phút, giới hạn 1 lần chạy nâng PT6H -> PT12H vì lần chạy
+  thật đã kéo dài nhiều giờ. File cài tự xóa lịch cũ
+  "Tool Tra Gop - Dong Bo 0730" (1 lần/ngày), bản 07:30+15:00 và
+  "Dong bo gia tra gop" nếu có, để không còn chạy hằng ngày.
+  `xoa-lich-dong-bo.bat` xóa cả tên lịch mới lẫn các tên cũ.
+- Chạy tay giữ nguyên: bấm đúp `chay-dong-bo.bat` (hoặc nút Đồng
+  bộ khi mở qua máy chủ cục bộ) bất kỳ lúc nào; quét xong tự đẩy
+  GitHub như cũ nếu đã bật.
+- `index.html` `renderStale`: cảnh báo dữ liệu cũ chỉ theo mốc
+  thứ 2/thứ 6 07:30 gần nhất đã qua (quá mốc hơn 1 giờ và dữ
+  liệu cũ hơn mốc trừ 30 phút), ghi rõ "mốc đồng bộ thứ 2/thứ 6
+  07:30 (lịch thứ 2 + thứ 6, hoặc chạy tay...)". Dữ liệu thứ 6
+  không bị báo cũ oan suốt cuối tuần; chạy tay ngày bất kỳ làm
+  dữ liệu mới hơn mốc lịch gần nhất nên hết cảnh báo. `sw.js`
+  cache v24.
+- Hệ quả anh đã chấp nhận khi đổi lịch: giá/gói giữa hai lần
+  đồng bộ có thể cũ tối đa vài ngày (thứ 2 -> thứ 6 là 4 ngày,
+  thứ 6 -> thứ 2 là 3 ngày) nếu không chạy tay; đầu trang luôn
+  hiện thời gian cập nhật để nhân viên xác nhận lại khi chốt.
+Zip chép đè không chứa dữ liệu/checkpoint/device-id. Anh chép đè
+vào `D:\Tool Trả Góp`, chọn Replace, rồi **bấm đúp
+`cai-lich-dong-bo.bat` một lần** để thay lịch hằng ngày bằng
+lịch thứ 2 + thứ 6 (chép đè không tự đổi lịch Windows), thấy
+dòng "Cai lich thanh cong: dong bo thu 2 va thu 6 hang tuan luc
+07:30" và Next Run Time là mốc thứ 2/thứ 6 tới. Sau đó bấm đúp
+`day-len-github.bat` đẩy bản trang mới (cảnh báo dữ liệu cũ theo
+lịch mới) lên web. Không cần đồng bộ lại chỉ vì đổi lịch.
+
+## Giữ máy luôn thức khi đồng bộ (01/01/2027 17:08)
+Anh dặn: "cho anh cái tool bấm vào cho máy luôn thức, chứ để máy đó
+k dùng nó tự tắt màn hình lại dừng đồng bộ mất".
+- `giu-may-luon-thuc.bat` (bấm đúp) + `giu_may_thuc.py`: gọi
+  `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED |
+  ES_DISPLAY_REQUIRED)` — máy không tự ngủ, không tự tắt màn hình
+  chừng nào cửa sổ còn mở; bấm Enter/đóng cửa sổ là máy trở lại
+  bình thường. Không cần quyền admin, không đổi cài đặt nguồn.
+  Không chặn được anh tự bấm Sleep/Lock, gập máy, hết pin hay
+  chính sách quản trị ép ngủ. Muốn tiện: chuột phải file .bat ->
+  Send to -> Desktop (create shortcut) để bấm ngay ngoài màn hình.
+- Tự động kèm đồng bộ, anh không phải nhớ bấm thêm:
+  `chay-dong-bo.bat` (tay) và `dong-bo-tu-dong.bat` (lịch thứ 2 +
+  thứ 6) tự bật `giu_may_thuc.py --stop-file ... --max-hours 12
+  --quiet` thu nhỏ kèm theo, đồng bộ xong tạo file tín hiệu để
+  tiến trình giữ thức tự tắt; tối đa 12 giờ rồi tự tắt để không
+  giữ thức quên. `server.py` bọc `GiuMayThuc()` quanh lần đồng bộ
+  bấm từ trang web. `day-len-github.py` đẩy thêm 2 file giữ thức.
+Zip chép đè không chứa dữ liệu/checkpoint/device-id; chép đè vào
+`D:\Tool Trả Góp`, chọn Replace. Không cần cài lại lịch, không cần
+đồng bộ lại chỉ vì thay đổi này; từ lần đồng bộ sau máy tự giữ thức.
+
+## Lấy dữ liệu nhanh hơn, vẫn kiểm tra tươi (01/01/2027 17:04)
+Anh dặn kiểm tra cách lấy data nhanh hơn vì từ sáng chưa lần nào
+chạy đủ 100%; lịch giữ nguyên **thứ 2 + thứ 6 07:30 hoặc chạy
+tay**. Rà soát cho thấy phần chậm không chỉ là số họ sản phẩm:
+mỗi mức giá gọi init/feature/prepaid/months rồi lưới kỳ hạn x %
+(hơn trăm nghìn lượt gọi), bản cũ mở kết nối TCP/TLS mới cho từng
+lượt, một web quá tải làm cả hai web nghỉ chung, nhiều họ trùng
+chương trình/giá vẫn lấy lại cùng một lưới, nhóm web đã xác nhận
+không có chương trình vẫn bị thử lại, và probe khác chương trình
+phải gọi lại 4 lượt đầu. Bản này sửa các điểm đó trong `sync.py`:
+
+- **Kết nối HTTPS dùng lại (keep-alive) + gzip** cho API danh mục,
+  biến thể và giỏ trả góp; cookie phiên giỏ giữ đúng từng sản
+  phẩm, phiên clone lưới có kết nối riêng cùng cookie/deviceId.
+  Bớt bắt tay TLS lặp lại và giảm tải phía web, không đổi dữ liệu.
+- **Bộ giới hạn thích ứng tách theo từng web**: TGDD bắt đầu 6
+  lượt gọi giỏ cùng lúc, khỏe tăng dần tới 12; TopZone bắt đầu 3,
+  tăng dần tới 6; giãn nhịp bắt đầu 20 ms. Web nào trả 429/503
+  thì chỉ web đó giảm song song/nghỉ theo Retry-After (trần
+  120s) hoặc backoff có trần, không cộng dồn và không giữ chỗ khi
+  nghỉ. 12 họ sản phẩm cùng lúc, lưới mỗi sản phẩm tối đa 2 luồng
+  con. Đây vẫn là luồng trên máy shop, không lách chặn của web.
+- **Danh mục/biến thể**: các danh mục của TopZone + TGDD quét song
+  song tối đa 6 danh mục (trang trong một danh mục vẫn tuần tự tới
+  hết trang thật, thứ tự gộp TopZone trước giữ nguyên), qua bộ
+  giới hạn riêng của từng web. GetPopup đã đủ biến thể được
+  cache/single-flight trong cùng lần đồng bộ để nhiều mẫu cùng
+  nhắc một model bộ nhớ khác không gọi trùng; kết quả rỗng/thiếu
+  không cache nên thử lại vẫn gọi web thật.
+- **Lưới kỳ hạn x % dùng chung có điều kiện chặt**: chỉ sau khi
+  sản phẩm đã kiểm tra tươi feature/prepaid/months trong lần đồng
+  bộ này và cùng web + cùng `saleProgramId` + cùng chữ ký điều
+  khoản feature tươi (đối tác/kỳ hạn/%/lãi) + cùng giá + cùng
+  danh sách %/kỳ hạn. Nhiều họ cùng khóa thì single-flight một
+  lượt lấy lưới; bản dùng chung bỏ `packageId/packageName` nội bộ
+  của sản phẩm gốc. Lưới rỗng/lỗi không chia sẻ, luồng chờ tự lấy
+  riêng. Chữ ký chương trình không còn gồm `packageId` nên biến
+  thể khác giá nhưng cùng điều khoản được tính lại tiền theo giá
+  thay vì lấy lưới riêng chỉ vì mã gói nội bộ khác.
+- **Probe không gọi thừa**: mức giá khác đại diện được kiểm tra
+  chương trình một lần; nếu phải lấy lưới riêng thì tiếp tục
+  trong cùng phiên probe, không gọi lại
+  init/feature/prepaid/months. Dò cách gọi lưới ở tổ hợp gần
+  12 tháng/trả trước 20% trước, rồi mới thử hai đầu lưới.
+- **Không thử lại nhóm chắc chắn rỗng**: feature/prepaid/months
+  đều trả 200 và đều rỗng thì web đã xác nhận không có chương
+  trình; nhóm này không gọi lưới, không vào vòng thử lại và được
+  ghi checkpoint cùng ngày. Nhóm lỗi/rỗng chưa chắc chắn vẫn thử
+  lại bằng biến thể đại diện khác như cũ. Checkpoint sang ngày
+  mới vẫn bị bỏ, gói lấy tươi từ đầu.
+- Log thêm thời gian từng khâu danh mục/biến thể/gói/ghi dữ liệu;
+  dòng cuối khâu gói ghi số lần dùng chung lưới, số mức giá không
+  có chương trình, số lượt gọi lưới/tổ hợp kỳ hạn-% và số liệu
+  quá tải/timeout theo từng web ở dòng tiến độ 30 giây.
+  `data.json` đầy đủ ghi JSON gọn một dòng dạng streaming thay vì
+  `indent=2` để cuối lần đồng bộ nhẹ bộ nhớ/thời gian hơn; bản web
+  rút gọn giữ nguyên.
+- Không lọc trước theo nhãn trả chậm 0%, không dùng lại gói ngày
+  trước, không bỏ kỳ hạn/%/đối tác và không suy đoán gói: giá và
+  gói 0% vẫn kiểm tra tươi từng mức giá như anh chốt. Chưa đo
+  thời gian thật trên máy shop nên không hứa nhanh hơn bao nhiêu
+  phần trăm; lần chạy đầu xem dòng tiến độ 30 giây (mức giá/phút,
+  thời gian dự kiến, quá tải/timeout, song song tz/tgdd) là biết
+  tốc độ thật và web đang phản hồi thế nào.
+Zip chép đè không chứa dữ liệu/checkpoint/device-id/log/test. Anh
+chép đè vào `D:\Tool Trả Góp`, chọn Replace, không xóa dữ liệu.
+Nếu chưa cài lịch mới thì bấm đúp `cai-lich-dong-bo.bat` một lần
+để lịch là thứ 2 + thứ 6 07:30; muốn chạy ngay thì bấm đúp
+`chay-dong-bo.bat`. Chạy lại cùng ngày sẽ tiếp tục từ checkpoint
+hôm nay nếu còn; muốn kiểm tra lại toàn bộ trong ngày thì chạy
+`python sync.py --no-resume`.

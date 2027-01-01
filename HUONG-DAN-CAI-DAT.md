@@ -25,15 +25,15 @@ Anh chỉ cần cài **một thứ duy nhất: Python** (miễn phí). Không c�
 - Bấm đúp `index.html` để mở trực tiếp bằng trình duyệt (mở từ ổ đĩa cũng được, tool đọc data thật từ `data.js` cùng thư mục). **Quan trọng:** `index.html`, `data.js`, `data.json` phải nằm cùng một thư mục; đừng tách riêng file `index.html` ra chỗ khác. Gõ tên sản phẩm (gõ tắt như `ip18pm` cũng được), sửa giá theo cửa hàng, nhập số tiền trả trước, bật/tắt phí thu hộ 12.000đ/tháng.
 - Dòng trên cùng của tool hiện thời gian đồng bộ. Nếu hiện “dữ liệu mẫu (demo)” nghĩa là chưa chạy bước 3 thành công, hoặc `index.html` đang không nằm cùng thư mục với `data.js` — anh chạy lại `chay-dong-bo.bat` rồi mở lại `index.html` trong đúng thư mục đó.
 
-## Bước 5 — Hẹn giờ tự chạy 1 lần/ngày lúc 07:30
-Bấm đúp **`cai-lich-dong-bo.bat`** trong thư mục tool là xong (chi tiết ở mục cập nhật 01/01/2027 08:41 cuối file này). Máy tắt đúng giờ thì mở máy và đăng nhập Windows xong sẽ tự chạy bù.
+## Bước 5 — Hẹn giờ tự chạy thứ 2 và thứ 6 lúc 07:30
+Bấm đúp **`cai-lich-dong-bo.bat`** trong thư mục tool là xong (chi tiết ở mục cập nhật 01/01/2027 17:03 cuối file này). Các ngày khác không tự đồng bộ; muốn cập nhật ngay thì bấm đúp **`chay-dong-bo.bat`** chạy tay. Máy tắt đúng giờ thứ 2/thứ 6 thì mở máy và đăng nhập Windows xong sẽ tự chạy bù.
 
 ## Bước 6 — Đưa lên GitHub (không bắt buộc)
 Chỉ làm khi anh muốn nhân viên mở tool bằng link web:
 1. Tạo tài khoản/repo trống trên https://github.com bằng trình duyệt.
 2. Tải các file `index.html`, `data.js`, `data.json`, `sync.py`, `chay-dong-bo.bat`, `HUONG-DAN-CAI-DAT.md` lên repo.
 3. Vào **Settings → Pages**, chọn nhánh `main`, thư mục `/ (root)`, Save. GitHub cho anh link dạng `https://<tên>.github.io/<repo>/`.
-4. Lưu ý: máy chủ GitHub không gọi được các web bán hàng, nên vẫn chạy `chay-dong-bo.bat` trên máy ở Việt Nam rồi tải `data.js` + `data.json` mới lên repo mỗi ngày.
+4. Lưu ý: máy chủ GitHub không gọi được các web bán hàng, nên vẫn chạy `chay-dong-bo.bat` trên máy ở Việt Nam rồi tải dữ liệu mới lên repo sau mỗi lần đồng bộ thứ 2/thứ 6 hoặc chạy tay.
 
 ## Gặp lỗi thường gặp
 - **“python is not recognized”**: chưa tick “Add python.exe to PATH” khi cài. Cài lại Python và tick ô đó.
@@ -529,3 +529,120 @@ tươi giá/gói 0% từng mức giá như cũ, không dùng lại gói cũ.
 tắt rồi chạy lại bằng `chay-dong-bo.bat` để dùng bản song song;
 không cần cài lại lịch 07:30. Quét xong máy tự đẩy GitHub như cũ
 (nếu đã bật), hoặc anh bấm `day-len-github.bat`.
+
+## Cập nhật 01/01/2027 16:30 — chống đồng bộ đứng lâu, có checkpoint
+Lần chạy 11:45-16:28 mới 254/5.835 sản phẩm nên bản này sửa khâu
+kiểm tra gói: chạy song song thích ứng (bắt đầu 6 lượt gọi giỏ
+cùng lúc, web khỏe tăng tới 12, web báo quá tải tự giảm mức song
+song và nghỉ có trần, không cộng dồn thời gian nghỉ), timeout
+ngắn hơn, nhớ cách gọi lưới gói đã thành công theo từng web, và
+báo tiến độ mỗi 30 giây (đã xong bao nhiêu mức giá/sản phẩm, tốc
+độ, thời gian dự kiến còn lại, số lượt gọi lỗi/quá tải, sản phẩm
+chạy lâu nhất). Họ nào lấy gói xong được ghi vào file
+`dong-bo-checkpoint.jsonl`: tắt giữa chừng rồi chạy lại trong
+cùng ngày máy tiếp tục phần còn lại, không mất phần đã chạy; sang
+ngày mới máy tự lấy gói tươi từ đầu. Vẫn chỉ giữ sản phẩm/gói 0%
+lãi suất, giá và gói kiểm tra tươi như cũ.
+Anh chép đè zip vào `D:\Tool Trả Góp`, chọn **Replace**, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp
+`chay-dong-bo.bat`. Xem các dòng tiến độ hiện mỗi 30 giây: nếu số
+mức giá/phút thấp kèm nhiều "quá tải/timeout" là web đang chậm/
+giới hạn, máy sẽ tự giảm tốc độ gọi và chạy tiếp, anh cứ để máy
+chạy nền; cần tắt thì tắt, chạy lại cùng ngày sẽ tiếp tục từ
+checkpoint. Không cần cài lại lịch 07:30.
+
+
+## Cập nhật 01/01/2027 17:03 — đồng bộ thứ 2 và thứ 6, hoặc chạy tay
+Anh chốt đổi lịch vì mỗi lần đồng bộ chạy lâu: **chỉ tự đồng bộ
+thứ 2 và thứ 6 hàng tuần lúc 07:30**, các ngày khác không tự
+chạy. Muốn cập nhật ngay bất kỳ lúc nào thì bấm đúp
+**`chay-dong-bo.bat`** chạy tay như cũ, quét xong máy tự đẩy
+GitHub nếu đã bật.
+
+**Anh cập nhật (làm 1 lần):** chép đè zip vào `D:\Tool Trả Góp`,
+chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`. Chép đè xong **bấm đúp `cai-lich-dong-bo.bat`**
+để cài lại lịch — bước này bắt buộc, vì lịch cũ 1 lần/ngày nằm
+trong Windows, chép đè file không tự đổi được. Thấy dòng
+“Cai lich thanh cong: dong bo thu 2 va thu 6 hang tuan luc
+07:30” và dòng **Next Run Time** là thứ 2 hoặc thứ 6 tới lúc
+07:30 là xong; file cài tự xóa lịch hằng ngày cũ để không chạy
+trùng. Sau đó bấm đúp **`day-len-github.bat`** đẩy bản mới lên
+web. Không cần đồng bộ lại chỉ vì đổi lịch.
+
+- Máy tắt đúng 07:30 thứ 2/thứ 6: mở máy và đăng nhập Windows
+  xong máy tự chạy bù. Máy đang ngủ (sleep) lịch sẽ đánh thức.
+  Lần chạy trước chưa xong thì không chạy chồng; lỗi tự thử lại
+  tối đa 2 lần, cách nhau 15 phút; nhật ký ở `dong-bo.log`.
+- Cảnh báo dữ liệu cũ trên tool nay chỉ tính theo mốc thứ 2/thứ 6
+  07:30: dữ liệu đồng bộ thứ 6 dùng suốt cuối tuần không bị báo
+  cũ oan, chỉ khi qua mốc thứ 2/thứ 6 tiếp theo mà chưa có dữ
+  liệu mới tool mới nhắc kiểm tra máy shop. Chạy tay ngày bất kỳ
+  cũng hết cảnh báo.
+- Lưu ý: giữa hai lần đồng bộ giá/gói có thể thay đổi mà tool
+  chưa cập nhật (thứ 2 -> thứ 6 cách 4 ngày). Đầu trang luôn hiện
+  thời gian cập nhật; hôm nào có chương trình mới quan trọng anh
+  bấm `chay-dong-bo.bat` chạy tay bổ sung.
+
+## Cập nhật 01/01/2027 17:08 — giữ máy luôn thức khi đồng bộ
+Anh dặn cho cái tool bấm vào cho máy luôn thức, để máy không dùng
+thì tự tắt màn hình/ngủ làm dừng đồng bộ:
+
+- **Bấm tay:** bấm đúp **`giu-may-luon-thuc.bat`** trong thư mục
+  tool là máy không tự ngủ, không tự tắt màn hình nữa. Cứ để cửa
+  sổ đó mở trong lúc đồng bộ; xong bấm **Enter** trong cửa sổ đó
+  (hoặc đóng cửa sổ) là máy trở lại bình thường. Muốn bấm nhanh
+  ngoài màn hình chính: chuột phải file -> **Send to -> Desktop
+  (create shortcut)**.
+- **Tự động:** từ bản này anh không phải nhớ bấm thêm nữa —
+  `chay-dong-bo.bat` (đồng bộ tay), lịch thứ 2 + thứ 6
+  (`dong-bo-tu-dong.bat`) và nút Đồng bộ trên trang qua
+  `chay-may-chu.bat` đều **tự bật giữ thức trong lúc đồng bộ,
+  đồng bộ xong tự tắt** (tối đa 12 giờ rồi tự tắt để không quên).
+  Màn hình đồng bộ tay sẽ hiện dòng "Da bat giu may thuc trong luc
+  dong bo"; nhật ký `dong-bo.log` cũng ghi dòng tương tự.
+- Giữ thức không đổi cài đặt nguồn của máy và không cần quyền
+  admin. Nó chỉ chống máy **tự** ngủ/tắt màn hình vì không dùng;
+  anh tự bấm Sleep/Lock, gập máy, máy hết pin hoặc chính sách
+  quản trị ép ngủ thì đồng bộ vẫn dừng — lúc đó chạy lại, máy sẽ
+  tiếp tục từ checkpoint trong cùng ngày như bản 16:30.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`. Không cần cài lại lịch, không cần đồng bộ lại chỉ
+vì thay đổi này.
+
+## Cập nhật 01/01/2027 17:04 — lấy dữ liệu nhanh hơn
+Anh dặn kiểm tra cách lấy data nhanh hơn vì từ sáng chưa lần nào
+chạy đủ 100%. Lịch giữ nguyên **thứ 2 và thứ 6 lúc 07:30, hoặc
+chạy tay** bằng `chay-dong-bo.bat`.
+
+Bản này giảm lượt gọi thừa và thời gian chờ mà vẫn kiểm tra tươi
+giá/gói 0% từng mức giá:
+
+- Máy dùng lại kết nối HTTPS và nén gzip thay vì mở kết nối mới
+  cho từng lượt trong hơn trăm nghìn lượt gọi gói.
+- TopZone và Thế Giới Di Động có bộ giới hạn tốc độ riêng: web
+  nào quá tải thì web đó tự giảm tốc/nghỉ, web còn lại vẫn chạy.
+- Các danh mục quét song song có giới hạn; model biến thể đã lấy
+  đủ không bị gọi trùng trong cùng lần đồng bộ.
+- Nhiều sản phẩm cùng chương trình bán, cùng điều khoản gói tươi,
+  cùng giá và cùng kỳ hạn/% trả trước thì dùng chung một lượt lấy
+  lưới kỳ hạn x % trong lần đồng bộ đó. Khác chương trình/giá/
+  điều khoản thì vẫn lấy riêng, không suy đoán.
+- Sản phẩm web xác nhận không có chương trình trả góp sẽ không
+  bị kiểm tra/thử lại vô ích; sản phẩm lỗi hoặc rỗng chưa chắc
+  chắn vẫn được thử lại như cũ.
+- Tắt giữa chừng rồi chạy lại cùng ngày vẫn tiếp tục từ
+  checkpoint; sang ngày mới máy lấy gói tươi từ đầu.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`. Nếu chưa cài lịch thứ 2 + thứ 6 thì bấm đúp
+**`cai-lich-dong-bo.bat`** một lần. Muốn đồng bộ ngay thì bấm đúp
+**`chay-dong-bo.bat`** và xem dòng tiến độ hiện mỗi 30 giây: số
+mức giá/phút và thời gian dự kiến còn lại là tốc độ thật; nếu
+nhiều "quá tải/timeout" thì web đang chậm/giới hạn, máy sẽ tự
+giảm tốc độ gọi và chạy tiếp, anh cứ để máy chạy nền. Em chưa hứa
+nhanh hơn bao nhiêu phần trăm vì chưa đo trên máy shop; anh gửi
+em ảnh vài dòng tiến độ đầu tiên là em nhìn số liệu thật giúp anh.

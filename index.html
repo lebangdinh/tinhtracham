@@ -980,7 +980,8 @@ async function loadInitialData(){
 // (chay-may-chu.bat -> http://127.0.0.1:8765). Mở trực tiếp file:// hay
 // trên web/GitHub Pages thì không đồng bộ được, nên ẩn hẳn nút và dòng
 // giải thích cho đỡ tốn không gian hiển thị (anh chốt 01/01/2027 00:30);
-// dữ liệu mới vẫn do máy shop đồng bộ 07:30 mỗi ngày rồi đẩy lên.
+// dữ liệu mới vẫn do máy shop đồng bộ thứ 2 + thứ 6 07:30 (hoặc
+// chạy tay bằng chay-dong-bo.bat) rồi đẩy lên.
 const IS_LOCAL_SERVER=/^https?:$/.test(location.protocol)&&['127.0.0.1','localhost'].includes(location.hostname);
 let syncPolling=false;
 function setSyncStatus(html){document.getElementById('syncStatus').innerHTML=html}
@@ -1477,13 +1478,21 @@ async function downloadPackageImage(btn){
  }
  setTimeout(()=>{btn.disabled=false;btn.textContent=oldText},2600);
 }
-function renderStale(updatedAt){const box=document.getElementById('staleBox');if(!box)return;const t=new Date(updatedAt);
+// Lịch đồng bộ (anh chốt 01/01/2027 17:03): chỉ thứ 2 + thứ 6
+// 07:30 hoặc chạy tay, vì mỗi lần chạy lâu. Cảnh báo dữ liệu cũ
+// chỉ tính theo mốc thứ 2/thứ 6 gần nhất đã qua: dữ liệu từ lần
+// thứ 6 vẫn là bản đúng lịch suốt cuối tuần tới mốc thứ 2, không
+// báo cũ oan các ngày không có lịch. Chạy tay bất kỳ ngày nào
+// cũng làm dữ liệu mới hơn mốc lịch gần nhất nên hết cảnh báo.
+function renderStale(updatedAt,nowOverride){const box=document.getElementById('staleBox');if(!box)return;const t=new Date(updatedAt);
  if(isNaN(t)){box.style.display='none';return}
- const now=new Date(),slots=[];for(let d=-1;d<=0;d++){const base=new Date(now);base.setDate(base.getDate()+d);
-  for(const [h,m] of [[7,30]]){const s=new Date(base);s.setHours(h,m,0,0);slots.push(s)}}
+ const now=nowOverride?new Date(nowOverride):new Date(),slots=[];
+ for(let d=-8;d<=0;d++){const base=new Date(now);base.setDate(base.getDate()+d);
+  if(base.getDay()===1||base.getDay()===5){const s=new Date(base);s.setHours(7,30,0,0);slots.push(s)}}
  const last=slots.filter(s=>s<=now).sort((a,b)=>b-a)[0];
  const stale=last&&now-last>60*60*1000&&t<new Date(last.getTime()-30*60*1000);
- if(stale){box.style.display='block';box.innerHTML='⚠️ Dữ liệu có thể đã cũ: lần đồng bộ gần nhất '+esc(fmtSyncTime(updatedAt))+', đã qua mốc đồng bộ '+String(last.getHours()).padStart(2,'0')+':'+String(last.getMinutes()).padStart(2,'0')+'. Anh kiểm tra máy shop đã mở/đồng bộ chưa và xác nhận lại giá, gói trước khi chốt nhé.'}
+ if(stale){const dayName=last.getDay()===1?'thứ 2':'thứ 6';
+  box.style.display='block';box.innerHTML='⚠️ Dữ liệu có thể đã cũ: lần đồng bộ gần nhất '+esc(fmtSyncTime(updatedAt))+', đã qua mốc đồng bộ '+dayName+' 07:30 (lịch thứ 2 + thứ 6, hoặc chạy tay bằng chay-dong-bo.bat). Anh kiểm tra máy shop đã mở/đồng bộ chưa và xác nhận lại giá, gói trước khi chốt nhé.'}
  else box.style.display='none'}
 function renderChanges(ch){const card=document.getElementById('changesCard');if(!card)return;
  if(!ch||(!ch.priceChanges&&!ch.packageChanges&&!ch.newProducts&&!ch.removedProducts)){card.hidden=true;return}
