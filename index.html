@@ -274,7 +274,22 @@ button:active,.sugg .row:active{transform:scale(.985)}
  #mobileBar button.sun{background:linear-gradient(120deg,#ffd60a,#ffb800);color:#3a2b00}
  #mobileBar button.share{background:linear-gradient(120deg,#00a651,#00a99d)}
 }
-@media print{#mobileBar,#toast{display:none!important}}
+/* Chọn kiểu ảnh khi bấm Tải ảnh ở thẻ đối tác (anh chốt
+   01/01/2027 21:14): bảng chọn trượt từ dưới lên, 2 nút to dễ bấm
+   trên điện thoại — ảnh báo giá như hiện tại, hoặc ảnh y hệt thẻ
+   đối tác đang hiển thị (chèn thêm số điện thoại ở cuối thẻ). */
+.pkg-sheet-backdrop{position:fixed;inset:0;z-index:80;background:rgba(8,30,60,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.pkg-sheet-backdrop[hidden]{display:none!important}
+.pkg-sheet{background:#fff;width:min(560px,100%);border-radius:22px;padding:20px;box-shadow:0 24px 60px rgba(8,30,60,.35)}
+.pkg-sheet h3{margin:0 0 4px}
+.pkg-sheet p{margin:0 0 14px;font-size:15.5px;line-height:1.55}
+.pkg-sheet-option{display:block;width:100%;text-align:left;border:2px solid #bcd8ff;background:#f4f9ff;color:var(--ink);border-radius:16px;padding:15px 16px;margin:10px 0 0;cursor:pointer;font-family:inherit;min-height:68px}
+.pkg-sheet-option:hover,.pkg-sheet-option:active{border-color:var(--blue);background:#eaf4ff}
+.pkg-sheet-option strong{display:block;font-size:17.5px;line-height:1.4}
+.pkg-sheet-option span{display:block;margin-top:3px;color:var(--muted);font-size:14.5px;line-height:1.5;font-weight:600}
+.pkg-sheet-cancel{display:block;width:100%;border:0;background:transparent;color:var(--muted);border-radius:16px;padding:13px;margin-top:8px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;min-height:52px}
+@media(min-width:761px){.pkg-sheet-backdrop{align-items:center}}
+@media print{#mobileBar,#toast,.pkg-sheet-backdrop{display:none!important}}
 </style></head>
 <body>
 <header><div class="wrap">
@@ -327,8 +342,8 @@ button:active,.sugg .row:active{transform:scale(.985)}
 <p class="phone-edit-note">Mặc định <b>0909936989</b>. Anh/chị sửa số nào thì số đó được <b>lưu mặc định trên trình duyệt của máy này</b>, lần sau mở tool tự dùng số đó. Số đã sửa áp dụng cho mọi mục gửi khách/tải về: <b>ảnh tải ở mỗi gói, ảnh báo giá, sao chép báo giá, sao chép hình và in thẻ</b>. Mỗi trình duyệt/máy lưu riêng một số.</p>
 </div>
 <div class="product-image-box">
-<label class="product-image-toggle" for="includeProductImage"><input type="checkbox" id="includeProductImage" onchange="productImageToggle(this)"> 🖼️ Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói</label>
-<p class="product-image-note">Mặc định <b>không chèn</b>. Bật lên thì ảnh xuất/tải/sao chép hình có thêm ảnh sản phẩm lấy từ dữ liệu đã quét của <b>topzone.vn / thegioididong.com</b>. Sản phẩm chưa có ảnh trong dữ liệu quét (hoặc chưa đồng bộ bản mới) thì ảnh vẫn xuất bình thường, chỉ không có ảnh sản phẩm.</p>
+<label class="product-image-toggle" for="includeProductImage"><input type="checkbox" id="includeProductImage" checked onchange="productImageToggle(this)"> 🖼️ Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói</label>
+<p class="product-image-note">Mặc định <b>tích sẵn</b> để chèn ảnh sản phẩm vào ảnh xuất/tải/sao chép hình, lấy từ dữ liệu đã quét của <b>topzone.vn / thegioididong.com</b>. Anh/chị bỏ tích nếu không muốn chèn; lựa chọn được <b>lưu trên trình duyệt của máy này</b> cho lần mở sau. Sản phẩm chưa có ảnh trong dữ liệu quét (hoặc chưa đồng bộ bản mới) thì ảnh vẫn xuất bình thường, chỉ không có ảnh sản phẩm.</p>
 </div>
 <div class="quote-preview"><img id="quoteProductImage" alt="Ảnh sản phẩm" hidden><div id="quotePreview"></div></div>
 <textarea class="quote-edit" id="quoteEdit" rows="16" hidden aria-label="Sửa nội dung báo giá" oninput="quoteEditInput(this)"></textarea>
@@ -345,6 +360,15 @@ button:active,.sugg .row:active{transform:scale(.985)}
 <div id="quoteStatus" class="muted"></div>
 </div>
 </main>
+<div id="pkgImageSheet" class="pkg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pkgImageSheetTitle" onclick="if(event.target===this)closePkgImageSheet()">
+<div class="pkg-sheet">
+<h3 id="pkgImageSheetTitle">⬇️ Tải ảnh gói</h3>
+<p id="pkgImageSheetSub" class="muted"></p>
+<button type="button" class="pkg-sheet-option" id="pkgImageQuoteBtn" onclick="choosePackageImage('quote')"><strong>🖼️ Ảnh báo giá như hiện tại</strong><span>Đầy đủ sản phẩm, giá, khuyến mại, địa chỉ và số điện thoại; có chèn ảnh sản phẩm nếu đang tích.</span></button>
+<button type="button" class="pkg-sheet-option" onclick="choosePackageImage('card')"><strong>🏷️ Ảnh y hệt thẻ đối tác đang hiển thị</strong><span>Đúng thẻ gói đang xem trên web, chèn thêm số điện thoại liên hệ ở cuối thẻ.</span></button>
+<button type="button" class="pkg-sheet-cancel" onclick="closePkgImageSheet()">Hủy</button>
+</div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <nav id="mobileBar" aria-label="Gửi báo giá nhanh">
 <button type="button" onclick="copyQuote()">📋 Sao chép<br>báo giá</button>
@@ -849,7 +873,7 @@ function renderPkgs(){
   const interest=0;
   const badge='Trả chậm 0%';
   const isBest=!!best&&r.monthly===best.r.monthly;
-  return `<div class="pkg${isBest?' best':''}"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body">${isBest?'<span class="best-tag">⭐ Tiền mỗi tháng thấp nhất</span>':''}<div class="per-box"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div></div><div class="chips"><div class="chip">Trả trước<br><b>${compactMoney(r.downAmount)}</b></div><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Trả trước chính xác</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div><div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
+  return `<div class="pkg${isBest?' best':''}"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body">${isBest?'<span class="best-tag">⭐ Tiền mỗi tháng thấp nhất</span>':''}<div class="per-box"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div></div><div class="chips"><div class="chip">Trả trước<br><b>${compactMoney(r.downAmount)}</b></div><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Trả trước chính xác</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div><div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" aria-haspopup="dialog" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
  }).join('');
  renderCompare();renderQuote();
 }
@@ -1274,8 +1298,10 @@ function quoteImageBlocks(ctx,text){
   return{...st,lines:line?wrapLines(ctx,display,maxW):['']};
  });
 }
-// Chèn ảnh sản phẩm (anh chốt 31/12/2026 19:28): tùy chọn bật/tắt,
-// MẶC ĐỊNH KHÔNG CHÈN (không lưu trạng thái bật qua lần mở sau). Ảnh
+// Chèn ảnh sản phẩm (anh chốt 31/12/2026 19:28; đổi mặc định
+// 01/01/2027 21:12): tùy chọn bật/tắt, MẶC ĐỊNH TÍCH SẴN. Người
+// dùng bỏ tích/tích lại thì lựa chọn được lưu trên trình duyệt của
+// máy này (localStorage) cho lần mở sau; chưa từng chọn thì bật. Ảnh
 // chỉ lấy từ dữ liệu đã quét của topzone.vn/thegioididong.com/
 // CDN ảnh của hệ thống đó; miền ngoài bị bỏ qua. Điện Máy Xanh đang
 // tạm bỏ khỏi tool nên sản phẩm DMX không còn để chèn ảnh.
@@ -1295,6 +1321,11 @@ function validProductImageUrl(url,source){
  if(!(/\.(jpg|jpeg|png|webp)$/.test(path)||path.includes('/products/images/')||path.includes('/product')))return '';
  return u;
 }
+const PRODUCT_IMAGE_PREF_KEY='tool_include_product_image';
+function initProductImageToggle(){
+ const el=document.getElementById('includeProductImage');
+ if(el)el.checked=store.get(PRODUCT_IMAGE_PREF_KEY,true)!==false;
+}
 function includeProductImage(){
  const el=document.getElementById('includeProductImage');
  return !!(el&&el.checked);
@@ -1311,6 +1342,7 @@ function updateProductImagePreview(){
  img.hidden=false;
 }
 function productImageToggle(el){
+ store.set(PRODUCT_IMAGE_PREF_KEY,!!el.checked);
  updateProductImagePreview();
  const st=document.getElementById('quoteStatus');if(!st)return;
  if(!el.checked){st.textContent='🖼️ Đã tắt chèn ảnh sản phẩm — ảnh báo giá/ảnh mỗi gói xuất ra không có ảnh sản phẩm ạ.';return}
@@ -1460,23 +1492,185 @@ function packageQuoteText(partner){
 function fileSlug(text){
  return norm(text).trim().replace(/\s+/g,'-').replace(/-+/g,'-').slice(0,60).replace(/^-|-$/g,'')||'san-pham';
 }
-async function downloadPackageImage(btn){
+// Bấm Tải ảnh ở thẻ đối tác (anh chốt 01/01/2027 21:14): hiện 2
+// tùy chọn — (1) ảnh báo giá như hiện tại tool đang xuất (đầy đủ
+// khuyến mại, chèn ảnh sản phẩm theo ô tích mặc định bật), hoặc
+// (2) ảnh y hệt thẻ đối tác đó đang hiển thị trên web/tool. Anh bổ
+// sung ngay sau đó: tùy chọn 2 cũng chèn số điện thoại liên hệ (số
+// đang cài trong tool, mặc định 0909936989) vào cuối thẻ, đặt gọn
+// đẹp không che nội dung thẻ. Ảnh tùy chọn 2 vẽ lại đúng thẻ bằng
+// canvas (không chụp màn hình nên nét, không dính nút Tải ảnh/nút
+// gửi nhanh ở đáy màn hình); thẻ trên web không có tên sản phẩm,
+// khuyến mại hay ảnh sản phẩm nên ảnh này cũng không có các mục đó.
+let _pkgImageChoice=null;
+function downloadPackageImage(btn){
  const partner=(btn&&btn.dataset&&btn.dataset.partner)||'';
  if(!partner)return;
- const oldText=btn.textContent,st=document.getElementById('quoteStatus');
- btn.disabled=true;btn.textContent='⏳ Đang tạo ảnh…';
- try{
-  const{blob,productImage}=await renderQuoteImageBlob(packageQuoteText(partner));
-  if(!blob)throw new Error('no blob');
-  const filename='bao-gia-'+fileSlug(partner)+'-'+fileSlug(cur.name)+'.png';
-  downloadBlob(blob,filename);
-  btn.textContent='✅ Đã tải ảnh';
-  if(st)st.textContent='✅ Đã tải ảnh gói '+partner+' ('+filename+') — gửi khách/room được ạ.'+productImageNote(productImage);
- }catch(e){
-  btn.textContent='⚠️ Thử lại nhé';
-  if(st)st.textContent='⚠️ Chưa tải được ảnh gói '+partner+', anh/chị bấm nút tải ảnh thử lại giúp em nhé.';
+ const card=btn.closest?btn.closest('.pkg'):null;
+ const r=partnerCalc(partner);
+ _pkgImageChoice={partner,btn,isBest:!!(card&&card.classList.contains('best')),
+  r:r?{...r}:null,productName:cur.name};
+ const sub=document.getElementById('pkgImageSheetSub');
+ if(sub)sub.textContent='Gói '+partner+' — '+selMonth+' tháng, lãi 0% cho '+cur.name+'. Anh/chị chọn kiểu ảnh muốn tải ạ:';
+ const sheet=document.getElementById('pkgImageSheet');
+ if(sheet){sheet.hidden=false;const first=document.getElementById('pkgImageQuoteBtn');if(first)first.focus({preventScroll:true})}
+}
+function closePkgImageSheet(){
+ const sheet=document.getElementById('pkgImageSheet');
+ if(sheet)sheet.hidden=true;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePkgImageSheet()});
+const PARTNER_CARD_COLORS={'Home Credit':['#e4002b','#ff5a3c'],'FE Credit':['#008a43','#37c978'],
+ 'Mcredit':['#0066ff','#00a6ff'],'MCredit':['#0066ff','#00a6ff'],
+ 'Shinhan Finance':['#003f8f','#0072c6'],'Shinhan':['#003f8f','#0072c6']};
+async function renderPartnerCardImageBlob(choice){
+ const partner=choice.partner,r=choice.r||partnerCalc(partner);
+ if(!r)throw new Error('no package');
+ const phone=getShopPhone();
+ const W=1080,cardX=36,cardW=W-72,bodyX=84,bodyW=W-168;
+ const headH=148,bestH=choice.isBest?104:0,perH=234,chipsH=150,rowH=96,phoneH=116;
+ const cardH=headH+48+bestH+perH+36+chipsH+36+rowH*5+36+phoneH+48;
+ const c=document.createElement('canvas');c.width=W;c.height=cardH+72;
+ const x=c.getContext('2d');
+ const font=(w,px)=>w+' '+px+'px "Be Vietnam Pro","Segoe UI",Arial,sans-serif';
+ const bg=x.createLinearGradient(0,0,W,c.height);
+ bg.addColorStop(0,'#e8f4ff');bg.addColorStop(.55,'#eafff3');bg.addColorStop(1,'#fff6df');
+ x.fillStyle=bg;x.fillRect(0,0,W,c.height);
+ // Thẻ trắng bo góc, viền xanh lá nếu là gói tiền tháng thấp nhất
+ // như thẻ đang hiển thị trên web.
+ x.save();
+ x.shadowColor='rgba(20,60,120,.20)';x.shadowBlur=36;x.shadowOffsetY=12;
+ x.fillStyle='#ffffff';x.beginPath();x.roundRect(cardX,36,cardW,cardH,54);x.fill();
+ x.restore();
+ x.save();
+ x.beginPath();x.roundRect(cardX,36,cardW,cardH,54);x.clip();
+ const colors=PARTNER_CARD_COLORS[partner]||['#6a4cff','#00a99d'];
+ const hg=x.createLinearGradient(cardX,36,cardX+cardW,36+headH);
+ hg.addColorStop(0,colors[0]);hg.addColorStop(1,colors[1]);
+ x.fillStyle=hg;x.fillRect(cardX,36,cardW,headH);
+ x.fillStyle='#ffffff';x.font=font(850,54);x.textBaseline='middle';
+ x.fillText(partner.toUpperCase(),bodyX,36+headH/2+2);
+ const badge='Trả chậm 0%';
+ x.font=font(750,40);
+ const badgeW=x.measureText(badge).width+58,badgeX=bodyX+bodyW-badgeW,badgeY=36+(headH-72)/2;
+ x.fillStyle='rgba(255,255,255,.24)';
+ x.beginPath();x.roundRect(badgeX,badgeY,badgeW,72,36);x.fill();
+ x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.stroke();
+ x.fillStyle='#ffffff';x.textAlign='center';
+ x.fillText(badge,badgeX+badgeW/2,badgeY+38);
+ x.textAlign='left';
+ let y=36+headH+48;
+ if(choice.isBest){
+  const tag='⭐ Tiền mỗi tháng thấp nhất';
+  x.font=font(850,40);
+  const tagW=x.measureText(tag).width+54;
+  x.fillStyle='#e7f9ee';x.beginPath();x.roundRect(bodyX,y,tagW,76,38);x.fill();
+  x.strokeStyle='#a9dfc0';x.lineWidth=2;x.stroke();
+  x.fillStyle='#007a43';x.fillText(tag,bodyX+27,y+40);
+  y+=bestH;
  }
- setTimeout(()=>{btn.disabled=false;btn.textContent=oldText},2600);
+ // Khung tiền mỗi tháng nổi nhất trên thẻ.
+ const pg=x.createLinearGradient(bodyX,y,bodyX+bodyW,y+perH);
+ pg.addColorStop(0,'#fff4f4');pg.addColorStop(1,'#fff9e8');
+ x.fillStyle=pg;x.beginPath();x.roundRect(bodyX,y,bodyW,perH,44);x.fill();
+ x.strokeStyle='#ffd9d9';x.lineWidth=2;x.stroke();
+ x.fillStyle='#3d4e66';x.font=font(600,42);
+ x.fillText('Mỗi tháng trả',bodyX+38,y+62);
+ const perText=Number(r.monthly).toLocaleString('vi-VN')+'đ';
+ x.fillStyle='#e4002b';x.font=font(900,92);
+ x.fillText(perText,bodyX+38,y+perH-72);
+ const perW=x.measureText(perText).width;
+ x.fillStyle='#3d4e66';x.font=font(700,46);
+ x.fillText('/tháng',bodyX+52+perW,y+perH-58);
+ y+=perH+36;
+ // Ba ô Trả trước / Kỳ hạn / Lãi suất.
+ const chips=[['Trả trước',compactMoney(r.downAmount),'#eef6ff','#14213d'],
+  ['Kỳ hạn',r.months+' tháng','#eef6ff','#14213d'],
+  ['Lãi suất','0%','#e7f9ee','#008a43']];
+ const chipW=(bodyW-48)/3;
+ chips.forEach((chip,i)=>{
+  const cx=bodyX+i*(chipW+24);
+  x.fillStyle=chip[2];x.beginPath();x.roundRect(cx,y,chipW,chipsH,36);x.fill();
+  x.textAlign='center';
+  x.fillStyle='#3d4e66';x.font=font(600,42);
+  x.fillText(chip[0],cx+chipW/2,y+52);
+  x.fillStyle=chip[3];x.font=font(850,50);
+  x.fillText(chip[1],cx+chipW/2,y+112);
+  x.textAlign='left';
+ });
+ y+=chipsH+36;
+ // Các dòng chi tiết, kẻ đứt như trên web.
+ const rows=[['Trả trước chính xác',Number(r.downAmount).toLocaleString('vi-VN')+'đ','#14213d'],
+  ['Tổng trả chậm',Number(r.totalInstallment).toLocaleString('vi-VN')+'đ','#14213d'],
+  ['Tổng tiền',Number(r.total).toLocaleString('vi-VN')+'đ','#14213d'],
+  ['Phí thu hộ',r.fee?Number(r.fee).toLocaleString('vi-VN')+'đ/tháng':'Chưa có','#14213d'],
+  ['Chênh lệch',Number(r.diffAmount).toLocaleString('vi-VN')+'đ','#e4002b']];
+ rows.forEach(row=>{
+  x.strokeStyle='#d7e4f2';x.lineWidth=2;x.setLineDash([10,8]);
+  x.beginPath();x.moveTo(bodyX,y);x.lineTo(bodyX+bodyW,y);x.stroke();x.setLineDash([]);
+  x.fillStyle='#3d4e66';x.font=font(600,46);
+  x.fillText(row[0],bodyX,y+rowH/2+2);
+  x.fillStyle=row[2];x.font=font(850,46);x.textAlign='right';
+  x.fillText(row[1],bodyX+bodyW,y+rowH/2+2);
+  x.textAlign='left';
+  y+=rowH;
+ });
+ x.strokeStyle='#d7e4f2';x.lineWidth=2;x.setLineDash([10,8]);
+ x.beginPath();x.moveTo(bodyX,y);x.lineTo(bodyX+bodyW,y);x.stroke();x.setLineDash([]);
+ y+=36;
+ // Dải số điện thoại liên hệ ở cuối thẻ (anh bổ sung 01/01/2027):
+ // nằm dưới nội dung thẻ, không che dòng nào; số lấy đúng số đang
+ // cài trong tool (mặc định 0909936989).
+ const fg=x.createLinearGradient(bodyX,y,bodyX+bodyW,y+phoneH);
+ fg.addColorStop(0,'#082f6b');fg.addColorStop(1,'#008f86');
+ x.fillStyle=fg;x.beginPath();x.roundRect(bodyX,y,bodyW,phoneH,36);x.fill();
+ const phoneText='📞 '+phone,addrText='• 351 Nguyễn Hữu Thọ';
+ x.font=font(900,54);const phoneW=x.measureText(phoneText).width;
+ x.font=font(700,40);const addrW=x.measureText(addrText).width;
+ let tx=bodyX+(bodyW-phoneW-18-addrW)/2;
+ x.fillStyle='#ffe45c';x.font=font(900,54);
+ x.fillText(phoneText,tx,y+phoneH/2+3);
+ x.fillStyle='#eaf4ff';x.font=font(700,40);
+ x.fillText(addrText,tx+phoneW+18,y+phoneH/2+3);
+ x.restore();
+ x.strokeStyle=choice.isBest?'#20b26b':'#dbe7f3';
+ x.lineWidth=choice.isBest?6:3;
+ x.beginPath();x.roundRect(cardX,36,cardW,cardH,54);x.stroke();
+ const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+ return{blob,phone};
+}
+async function choosePackageImage(kind){
+ const choice=_pkgImageChoice;
+ closePkgImageSheet();
+ if(!choice||!choice.partner)return;
+ const partner=choice.partner,btn=choice.btn;
+ const oldText=btn?btn.textContent:'',st=document.getElementById('quoteStatus');
+ if(btn){btn.disabled=true;btn.textContent='⏳ Đang tạo ảnh…'}
+ try{
+  let filename,note;
+  if(kind==='card'){
+   const{blob,phone}=await renderPartnerCardImageBlob(choice);
+   if(!blob)throw new Error('no blob');
+   filename='the-'+fileSlug(partner)+'-'+fileSlug(choice.productName)+'.png';
+   downloadBlob(blob,filename);
+   note='✅ Đã tải ảnh y hệt thẻ '+partner+' ('+filename+'), có chèn số điện thoại '+phone+' ở cuối thẻ — gửi khách/room được ạ.';
+  }else{
+   const{blob,productImage}=await renderQuoteImageBlob(packageQuoteText(partner));
+   if(!blob)throw new Error('no blob');
+   filename='bao-gia-'+fileSlug(partner)+'-'+fileSlug(choice.productName)+'.png';
+   downloadBlob(blob,filename);
+   note='✅ Đã tải ảnh báo giá gói '+partner+' ('+filename+') — gửi khách/room được ạ.'+productImageNote(productImage);
+  }
+  if(btn)btn.textContent='✅ Đã tải ảnh';
+  if(st)st.textContent=note;
+  toast(note);
+ }catch(e){
+  if(btn)btn.textContent='⚠️ Thử lại nhé';
+  const msg='⚠️ Chưa tải được ảnh gói '+partner+', anh/chị bấm nút tải ảnh thử lại giúp em nhé.';
+  if(st)st.textContent=msg;
+  toast(msg);
+ }
+ if(btn)setTimeout(()=>{btn.disabled=false;btn.textContent=oldText},2600);
 }
 // Lịch đồng bộ (anh chốt 01/01/2027 17:03): chỉ thứ 2 + thứ 6
 // 07:30 hoặc chạy tay, vì mỗi lần chạy lâu. Cảnh báo dữ liệu cũ
@@ -1507,7 +1701,7 @@ window.addEventListener('beforeprint',()=>{try{renderQuote();const f=document.ge
 window.addEventListener('afterprint',()=>{const f=document.getElementById('quoteFold');if(f)f.open=_quoteFoldWasOpen});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-try{initShopPhone();detail();renderMonths();syncPct(20);renderQuick()}catch(e){console.error(e)}
+try{initShopPhone();initProductImageToggle();detail();renderMonths();syncPct(20);renderQuick()}catch(e){console.error(e)}
 loadInitialData();
 if(IS_LOCAL_SERVER){document.getElementById('syncBox').hidden=false;pollSync()}
 </script></body></html>

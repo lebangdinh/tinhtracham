@@ -892,3 +892,58 @@ vào `D:\Tool Trả Góp`, chọn Replace, không xóa
 `dong-bo-checkpoint.jsonl`, rồi bấm đúp `chay-dong-bo.bat` chạy
 lại — cùng ngày máy tiếp tục từ checkpoint hôm nay, ghi dữ liệu
 mới và tự đẩy GitHub. Không cần cài lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:12 — chèn ảnh sản phẩm mặc định tích sẵn
+
+Anh gửi ảnh mục **Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói**
+và dặn "Để mặc định tích nhé em": ô tick trong `index.html` nay có
+`checked` sẵn và chữ hướng dẫn đổi thành "Mặc định tích sẵn".
+Người dùng vẫn bỏ tích/tích lại được; lựa chọn lưu trên trình duyệt
+của máy đó qua `localStorage` khóa `tool_include_product_image`
+(chưa từng chọn thì bật, đã bỏ tích thì lần mở sau vẫn tắt, đã tích
+lại thì vẫn bật). `sw.js` nâng cache lên v25 để máy nhận bản mới.
+
+Zip chép đè không chứa dữ liệu/checkpoint/device-id. Anh chép đè
+vào `D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`/
+`dong-bo-checkpoint.jsonl`, rồi bấm đúp `day-len-github.bat` để đẩy
+bản giao diện mới lên GitHub (không cần đồng bộ lại dữ liệu chỉ vì
+đổi mặc định này). Không cần cài lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:14 — Tải ảnh ở thẻ đối tác có 2 tùy chọn
+
+Anh gửi ảnh thẻ HOME CREDIT và dặn: bấm **Tải ảnh** ở thẻ đối tác
+thì có 2 tùy chọn — tải ảnh như hiện tại đang chạy, hoặc tải ảnh
+y hệt thẻ đối tác đó đang hiển thị trên web. Anh bổ sung ngay:
+tùy chọn 2 cũng chèn số điện thoại liên hệ.
+
+- Bấm **⬇️ Tải ảnh** ở bất kỳ thẻ đối tác nào nay hiện bảng chọn
+  trượt từ dưới lên (2 nút to, dễ bấm trên điện thoại, có nút Hủy;
+  bấm ra ngoài hoặc phím Esc cũng đóng).
+- **Tùy chọn 1 — Ảnh báo giá như hiện tại:** giữ nguyên như trước,
+  đầy đủ sản phẩm, giá, khuyến mại đầy đủ, địa chỉ 351 Nguyễn Hữu
+  Thọ, số điện thoại đang cài và chèn ảnh sản phẩm theo ô tích
+  (mặc định tích sẵn từ bản 21:12).
+- **Tùy chọn 2 — Ảnh y hệt thẻ đối tác đang hiển thị:** vẽ lại đúng
+  thẻ gói đang xem bằng canvas (màu đầu thẻ theo đối tác, nhãn
+  "Trả chậm 0%", nhãn "Tiền mỗi tháng thấp nhất" + viền xanh nếu là
+  gói rẻ nhất, khung tiền mỗi tháng, 3 ô trả trước/kỳ hạn/lãi suất,
+  5 dòng chi tiết), không dính nút Tải ảnh hay thanh nút đáy màn
+  hình. Cuối thẻ chèn thêm dải số điện thoại liên hệ — đúng số đang
+  cài trong tool (mặc định 0909936989) kèm 351 Nguyễn Hữu Thọ —
+  nằm dưới nội dung thẻ, không che dòng nào. Thẻ trên web không có
+  tên sản phẩm/khuyến mại/ảnh sản phẩm nên ảnh này cũng không có
+  các mục đó; muốn đầy đủ thì chọn tùy chọn 1.
+- `sw.js` nâng cache lên v26 để máy nhận bản mới. Bản này vẫn chứa
+  bản sửa chốt ghi đè 20:39 và mặc định tích chèn ảnh 21:12.
+
+Zip chép đè không chứa dữ liệu/checkpoint/device-id. Anh chép đè
+vào `D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`/
+`dong-bo-checkpoint.jsonl`. Nếu anh chưa chạy lại đồng bộ sau bản
+sửa 20:39 thì bấm đúp `chay-dong-bo.bat` (máy vừa đồng bộ dữ liệu
+mới vừa tự đẩy GitHub); nếu đã đồng bộ xong rồi thì chỉ cần bấm
+đúp `day-len-github.bat` để đẩy bản giao diện mới. Không cần cài
+lại lịch thứ 2 + thứ 6 07:30.

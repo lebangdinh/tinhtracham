@@ -685,3 +685,41 @@ sụt trên 80%...) máy mới giữ dữ liệu cũ và tự thử lại như t
 checkpoint hôm nay nên nhanh hơn chạy từ đầu; xong máy tự ghi dữ
 liệu mới và tự đẩy GitHub, cửa sổ dừng ở cuối để anh xem/chụp.
 Không cần cài lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:12 — chèn ảnh sản phẩm mặc định tích sẵn
+
+Mục **Chèn ảnh sản phẩm vào ảnh báo giá / ảnh mỗi gói** trong thẻ
+Báo giá nay **mặc định tích sẵn**, không còn mặc định không chèn.
+Anh/chị vẫn bỏ tích được nếu không muốn chèn ảnh; lựa chọn đó được
+lưu trên trình duyệt của máy đang dùng nên lần mở sau tool giữ
+nguyên. Máy/trình duyệt chưa từng chọn thì tự tích sẵn.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`/`dong-bo-checkpoint.jsonl`, rồi bấm đúp
+**`day-len-github.bat`** để đẩy bản mới lên GitHub. Chỉ đổi mặc định
+giao diện nên không cần chạy đồng bộ lại dữ liệu và không cần cài
+lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:14 — Tải ảnh ở thẻ đối tác có 2 tùy chọn
+
+Bấm **⬇️ Tải ảnh** ở thẻ đối tác (vd HOME CREDIT) nay hiện bảng
+chọn 2 kiểu ảnh, nút to dễ bấm trên điện thoại:
+
+1. **Ảnh báo giá như hiện tại** — đầy đủ sản phẩm, giá, khuyến mại,
+   địa chỉ, số điện thoại, chèn ảnh sản phẩm nếu đang tích (mặc
+   định tích sẵn).
+2. **Ảnh y hệt thẻ đối tác đang hiển thị** — đúng thẻ gói đang xem
+   trên web, chèn thêm số điện thoại liên hệ (số đang cài trong
+   tool, mặc định 0909936989) ở cuối thẻ, không che nội dung.
+   Ảnh này không có tên sản phẩm/khuyến mại/ảnh sản phẩm như thẻ
+   trên web; cần đầy đủ thì chọn kiểu 1.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`/`dong-bo-checkpoint.jsonl`. Chưa chạy lại đồng bộ
+sau bản sửa 20:39 thì bấm đúp **`chay-dong-bo.bat`**; đã đồng bộ
+xong rồi thì chỉ cần bấm đúp **`day-len-github.bat`** để đẩy bản
+mới lên GitHub. Không cần cài lại lịch thứ 2 + thứ 6 07:30.
