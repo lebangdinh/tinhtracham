@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Đẩy tool + dữ liệu mới lên GitHub repo tinhtracham (lebangdinh).
 
-Máy shop quét dữ liệu (07:30/15:00) rồi script này đẩy lên GitHub Pages
-để nhân viên mở link dùng chung. GitHub không tự quét được 3 web.
+Máy shop quét dữ liệu (07:30 mỗi ngày) rồi script này đẩy lên GitHub Pages
+để nhân viên mở link dùng chung. GitHub không tự quét được các web bán hàng.
 Lần đầu: bấm đúp day-len-github.bat, đăng nhập GitHub khi Git hỏi
 (Git Credential Manager mở trình duyệt). Sau đó mỗi lần đồng bộ,
 sync.py tự gọi script này nếu github-config.json có autoPush=true.
@@ -21,7 +21,7 @@ DEFAULTS = {"owner": "lebangdinh", "repo": "tinhtracham", "branch": "main",
             "autoPush": True}
 FILES = ["index.html", "data.js", "data-web.json", "sync.py", "webdata.py",
          "server.py",
-         "sw.js", "manifest.webmanifest", "chay-dong-bo.bat",
+         "sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "chay-dong-bo.bat",
          "chay-may-chu.bat", "dong-bo-tu-dong.bat", "cai-lich-dong-bo.bat",
          "cai-lich-dong-bo.ps1", "xoa-lich-dong-bo.bat",
          "day-len-github.py", "day-len-github.bat",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Máy chủ cục bộ cho tool tính trả góp.
+"""Máy chủ cục bộ cho Tính Trả Chậm ICT.
 
 Vì sao cần file này: trình duyệt mở index.html trực tiếp (file://) hoặc
 trên GitHub Pages KHÔNG được phép tự chạy sync.py trên máy shop. Chạy
@@ -35,6 +35,8 @@ STATIC_FILES = {
     "/data-web.json": ("data-web.json", "application/json; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json; charset=utf-8"),
+    "/icon-192.png": ("icon-192.png", "image/png"),
+    "/icon-512.png": ("icon-512.png", "image/png"),
     "/thay-doi-gan-nhat.md": ("thay-doi-gan-nhat.md", "text/markdown; charset=utf-8"),
 }
 SYNC_CMD = [sys.executable, str(HERE / "sync.py")]
@@ -178,7 +180,7 @@ def make_server(port=DEFAULT_PORT):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Máy chủ cục bộ cho tool tính trả góp")
+    ap = argparse.ArgumentParser(description="Máy chủ cục bộ cho Tính Trả Chậm ICT")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--no-open", action="store_true",
                     help="không tự mở trình duyệt")
@@ -192,7 +194,7 @@ def main():
         return 1
     url = f"http://127.0.0.1:{args.port}/"
     print("=" * 56)
-    print(" Tool tính trả góp — máy chủ cục bộ đang chạy")
+    print(" Tính Trả Chậm ICT — máy chủ cục bộ đang chạy")
     print(f" Mở tool tại: {url}")
     print(" Bấm nút 'Đồng bộ dữ liệu' trên trang để quét dữ liệu mới.")
     print(" Giữ cửa sổ này mở khi dùng tool. Đóng cửa sổ = tắt máy chủ.")

@@ -1,8 +1,11 @@
-# Tool tính trả góp — 351 Nguyễn Hữu Thọ
+# Tính Trả Chậm ICT — 351 Nguyễn Hữu Thọ
 
-Data lấy chính xác từ **thegioididong.com / dienmayxanh.com / topzone.vn** (ưu tiên 2 web đầu vì TopZone đang chặn IP một số môi trường chạy; lỗi từng web chỉ ghi vào `errors`, không làm hỏng cả lần chạy),
-không tự sáng tạo data. Apple ưu tiên topzone.vn. Trường nào web không hiển thị
-thì để trống ("Chưa có dữ liệu"), không suy đoán.
+Data lấy chính xác từ **topzone.vn / thegioididong.com**, không tự sáng tạo
+data. Apple ưu tiên topzone.vn. Trường nào web không hiển thị thì để trống
+("Chưa có dữ liệu"), không suy đoán. **Điện Máy Xanh
+(dienmayxanh.com) tạm bỏ khỏi phạm vi đồng bộ/hiển thị từ 01/01/2027**
+theo anh chốt để đồng bộ nhanh hơn; cấu hình DMX vẫn giữ trong `sync.py`
+để sau bật lại được. Các mục lịch sử phía dưới nhắc 3 web là cách chạy cũ.
 
 ## File
 - `index.html` — giao diện tool (tìm viết tắt, sửa giá, nhập trả trước trực tiếp
@@ -12,8 +15,8 @@ thì để trống ("Chưa có dữ liệu"), không suy đoán.
   chỉ là dự phòng khi chạy qua web/GitHub Pages. Chưa có data thì dùng
   dữ liệu mẫu và ghi rõ "demo".
 - `sync.py` — script đồng bộ (Python 3, chỉ thư viện chuẩn).
-- `seeds.json` — trang danh mục/sản phẩm để lấy data. Thêm danh mục
-  thegioididong.com / dienmayxanh.com vào đây khi mở rộng.
+- `seeds.json` — file danh mục/sản phẩm cũ, `sync.py` hiện quét theo
+  `SITES`/`ENABLED_SITES`; Điện Máy Xanh đang tạm bỏ nên không còn seed DMX.
 - `data.json` + `data.js` — kết quả đồng bộ (kèm `updatedAt`, `sources`,
   `errors`); `sync.py` ghi cả hai, `data.js` để mở file:// trực tiếp.
 - `.github/workflows/sync.yml` — mẫu GitHub Actions chạy 07:30 giờ VN mỗi ngày.
@@ -352,3 +355,171 @@ chứa data.json/data.js, dữ liệu hiện tại giữ nguyên.
 - **Cần đồng bộ lại 1 lần** (bấm đúp `chay-dong-bo.bat` hoặc chờ lịch
   07:30/15:00) để dữ liệu có đủ bản bộ nhớ còn thiếu; chép đè zip
   giữ nguyên dữ liệu cũ, không tự thêm bản thiếu nếu chưa quét lại.
+
+## Ẩn nút đồng bộ trên web (01/01/2027 00:30)
+- Anh gửi ảnh nút Đồng bộ dữ liệu + dòng giải thích dài trên GitHub
+  Pages: "Nếu không đồng bộ được thì ẩn hoặc bỏ đi cho đỡ tốn không
+  gian hiển thị".
+- `index.html`: `.sync-box` (`#syncBox`) có `hidden` ngay trong HTML
+  (không nháy hiện rồi ẩn) + CSS `.sync-box[hidden]{display:none}`
+  vì `display:flex` ghi đè thuộc tính `hidden`. Chỉ khi
+  `IS_LOCAL_SERVER` (127.0.0.1/localhost qua `chay-may-chu.bat`) mới
+  bỏ `hidden` và `pollSync()`; web/GitHub Pages/file:// ẩn hẳn nút,
+  dòng trạng thái và log. Bỏ `syncGuideHtml()` (văn bản hướng dẫn dài
+  trên web) và nhánh hiện nó ở `startSync()`/khởi tạo. Dòng giờ cập
+  nhật (`#dataInfo`) và cảnh báo dữ liệu cũ (`#staleBox`) giữ nguyên.
+- `sw.js` cache v15. Zip chép đè không chứa dữ liệu; riêng thay đổi
+  này không phải quét lại (bước đồng bộ lại 1 lần của bản 20:37 cho
+  đủ bản bộ nhớ vẫn giữ nguyên nếu chưa làm).
+
+## Trải nghiệm điện thoại cho nhân viên (01/01/2027 00:31)
+- Anh chốt: nhân viên dùng điện thoại là chủ yếu. Rà soát + cải thiện:
+  đầu trang gọn lại trên điện thoại (tiêu đề/shop/dòng cập nhật nhỏ
+  hơn, không chiếm màn hình đầu), thẻ/nút/chữ cân lại, vùng chạm tối
+  thiểu khoảng 42–54px, `touch-action:manipulation` chống chạm đúp
+  phóng to, safe-area cho máy tai thỏ.
+- Tìm kiếm: `type=search` + `enterkeyhint`, tắt tự sửa/tự viết hoa,
+  nút ✕ xóa chữ tìm, điện thoại hiện tối đa 40 gợi ý (máy tính 100),
+  chọn sản phẩm xong tự ẩn bàn phím rồi cuộn tới tùy chọn trả góp.
+- Tùy chọn: nút trả trước nhanh 0/10/20/30/50% cạnh thanh trượt;
+  hàng phiên bản bộ nhớ + kỳ hạn vuốt ngang 1 hàng trên điện thoại.
+- Thẻ gói gọn hơn (số tiền tháng vẫn nổi), nút tải ảnh mỗi gói giữ
+  nhỏ nhưng đủ cao để chạm; bảng so sánh vuốt ngang khi hẹp.
+- Gửi khách: thanh cố định dưới màn hình điện thoại (Sao chép báo
+  giá / Xuất hình ảnh / Chia sẻ ảnh) luôn trong tầm ngón tay cái;
+  nút **Chia sẻ ảnh (Zalo…)** dùng bảng chia sẻ của máy để gửi thẳng
+  Zalo/room, máy không hỗ trợ thì tự tải ảnh về. Thông báo kết quả
+  hiện dạng toast nổi, không phải cuộn xuống tìm dòng trạng thái.
+  Nút báo giá xếp lưới 2 cột trên điện thoại.
+- Thêm vào màn hình chính: `icon-192.png`/`icon-512.png` + manifest
+  đủ icon/maskable, theme-color, apple-touch-icon; `day-len-github.py`
+  và `server.py` đã thêm 2 file icon vào danh sách đẩy/phục vụ.
+  `sw.js` cache v16.
+- Kiểm tra: `node --check` index/sw, Python biên dịch, mô phỏng DOM
+  điện thoại (tìm + xóa tìm, nút % nhanh, sao chép + toast, chia sẻ
+  file ảnh, bảng so sánh vuốt ngang) đều đạt. Chưa kiểm chứng live.
+- Zip chép đè không chứa dữ liệu, không phải quét lại.
+
+
+## Học ý tưởng trình bày, tự thiết kế lại (01/01/2027 08:03)
+- Anh gửi 3 ảnh tham khảo từ web bạn anh (bảng trả góp nhiều iPhone,
+  ảnh báo giá 1 sản phẩm, poster khai xuân) và chốt: "Học tập tham
+  khảo thôi, em thấy cái nào ok thì lấy chứ đừng bê nguyên sang tool
+  của mình nhé". Chỉ lấy ý phân cấp thị giác, không sao chép bố cục,
+  màu sắc hay chữ của ảnh mẫu; không thêm dữ liệu/chương trình nào
+  từ ảnh mẫu vào tool.
+- `index.html` phần gói: thêm dải **⭐ Dễ chốt nhất** ngay trên lưới
+  thẻ (tiền mỗi tháng thấp nhất + đối tác + trả trước chính xác/% +
+  kỳ hạn + lãi, ghi rõ nếu ước tính). Thẻ gói tự sắp xếp tiền mỗi
+  tháng thấp lên trước, thẻ thấp nhất viền xanh + nhãn "Tiền mỗi
+  tháng thấp nhất"; tiền mỗi tháng nằm trong khung riêng nổi nhất,
+  chip gọn gồm trả trước rút gọn/kỳ hạn/lãi, bảng chi tiết giữ trả
+  trước chính xác, tổng trả chậm, tổng tiền, phí thu hộ, chênh lệch.
+  Bảng so sánh thêm cột **Chênh lệch**, tiền mỗi tháng dạng viên
+  (pill) nổi bật, vẫn vuốt ngang trên điện thoại.
+- Ảnh xuất/báo giá/ảnh mỗi gói tự thiết kế lại theo màu tool mình:
+  tiêu đề có vạch nhấn vàng, giá trong khung vàng nhạt, đối tác/trả
+  trước khung xanh nhạt, tiền mỗi tháng là dải xanh lá–teal chữ
+  trắng lớn, khuyến mại có thanh tiêu đề và từng ưu đãi dấu ✓ trên
+  nền nhạt, chân ảnh là thẻ liên hệ xanh đậm gồm cửa hàng/địa chỉ/
+  số điện thoại vàng lớn. Vẫn vẽ từ đúng text hiện tại: khuyến mại
+  đầy đủ, bản sửa tay, số điện thoại lưu trên trình duyệt, chèn ảnh
+  sản phẩm tùy chọn (mặc định tắt) và chiều cao tự giãn giữ nguyên.
+- `sw.js` cache v17. Kiểm tra: `node --check` đạt; mô phỏng DOM/
+  canvas điện thoại: dải tóm tắt, gói 0% lên trước gói có lãi, nhãn
+  thấp nhất, cột chênh lệch/viên tiền tháng, đủ loại khối ảnh
+  (tiêu đề/sản phẩm/giá/đối tác/trả trước/mỗi tháng/khuyến mại/chân
+  liên hệ/ghi chú), canvas vẽ 18 khung và đủ số điện thoại. Chưa
+  kiểm chứng live/hình thật trên điện thoại.
+- Zip chép đè không chứa dữ liệu, **không phải quét lại**; chỉ cần
+  chép đè + đẩy GitHub như các bản giao diện trước.
+
+
+## Đồng bộ 1 lần/ngày lúc 07:30 (01/01/2027 08:41)
+Anh chốt giảm lịch từ 07:30 + 15:00 xuống **1 lần/ngày lúc 07:30**
+vì mỗi lần quét đầy đủ + lấy gói tươi toàn bộ sản phẩm khá lâu.
+`cai-lich-dong-bo.ps1` nay tạo task “Tool Tra Gop - Dong Bo 0730”
+với đúng 1 CalendarTrigger 07:30 hằng ngày, tự xóa task cũ
+“Tool Tra Gop - Dong Bo 0730 1500” và “Dong bo gia tra gop” nếu có
+(tạm hạ ErrorActionPreference khi hỏi/xóa lịch cũ để lịch cũ không
+tồn tại không còn in lỗi đỏ/dừng script như ảnh anh gửi; xóa không
+được thì báo lỗi rõ thay vì báo thành công). Giữ nguyên StartWhenAvailable
+(chạy bù sau khi mở máy + đăng nhập), WakeToRun, IgnoreNew,
+RestartOnFailure 2 lần cách 15 phút, log `dong-bo.log` và tự đẩy
+GitHub sau khi quét. Cài sau 07:30 thì lần chạy đầu là 07:30 hôm sau.
+`xoa-lich-dong-bo.bat` xóa cả tên lịch mới lẫn cũ. Cảnh báo dữ liệu
+cũ trong `index.html` chỉ còn mốc 07:30; `sw.js` cache v18. Các mục
+phía trên ghi 07:30/15:00 là lịch sử trước thay đổi này. Zip chép đè
+không chứa dữ liệu; anh chép đè rồi bấm đúp `cai-lich-dong-bo.bat`
+một lần để lịch trên máy shop đổi thật, không phải quét lại chỉ vì
+thay đổi lịch.
+
+
+## Biến thể cùng họ dùng chung chương trình gói (01/01/2027)
+Anh hỏi biến thể có cùng gói, chỉ khác giá không. Kết luận kiểm tra:
+không bảo đảm giống hệt mọi trường hợp — `saleProgramId` có thể khác
+theo biến thể và kỳ hạn/% trả trước có thể đổi theo mức giá
+(`list-month-by-price`). `sync.py` nay gom theo `familyCode` (mẫu gốc
+của mọi bản bộ nhớ/màu, kể cả model bộ nhớ khác GetPopup nhắc tới) +
+`saleProgramId`; mỗi mức giá probe tươi feature/prepaid/months, chữ ký
+chương trình (`_program_signature`: gói nổi bật + % + kỳ hạn) giống hệt
+đại diện thì `_recalc_packages` tính lại tiền theo giá và bỏ qua lưới
+kỳ hạn x %, khác chữ ký thì `fetch_packages` lấy riêng. Gói tươi mỗi
+ngày giữ nguyên, không dùng gói cũ. Log cuối in số lần lấy lưới đầy
+đủ/dùng chung/lấy riêng. Đã test mô phỏng: cùng giá dùng chung, khác
+giá cùng chữ ký tính lại đúng tiền, khác chữ ký và khác
+`saleProgramId` đều lấy riêng.
+
+
+## Tạm bỏ Điện Máy Xanh (01/01/2027 10:48)
+Anh chốt: "Tạm bỏ mảng điện máy xanh luôn giúp anh" để đồng bộ nhanh
+hơn, vì kiểm tra gói trả góp chi tiết cho từng mẫu/mức giá là phần
+chậm nhất. Phạm vi hiện tại chỉ còn **TopZone + Thế Giới Di Động**:
+
+- `sync.py`: `ENABLED_SITES = ("tz", "tgdd")`, `DISABLED_SITES =
+  ("dmx",)`. Cấu hình API/danh mục DMX vẫn giữ nguyên trong `SITES`
+  để sau bật lại được; `--only` chỉ còn `tz|tgdd`, test/probe gói cũng
+  chỉ chạy 2 web đang bật. Dữ liệu mới ghi `sources` là
+  topzone.vn/thegioididong.com và `disabledSources:
+  ["dienmayxanh.com"]`.
+- Chốt chặn dữ liệu hụt và báo cáo thay đổi chỉ so các nguồn đang
+  bật, nên dữ liệu cũ còn DMX không làm lần quét đầu tiên theo phạm
+  vi mới bị chặn nhầm, cũng không báo hàng loạt sản phẩm DMX là
+  "ngừng/hết".
+- `index.html` lọc `dienmayxanh.com` ngay khi nạp dữ liệu và lịch sử
+  trình duyệt chỉ hiện sản phẩm còn trong dữ liệu đang hiển thị, nên
+  dữ liệu cũ còn DMX cũng không hiện/tìm thấy. Đầu trang ghi rõ Điện
+  Máy Xanh đang tạm bỏ. `webdata.py` lọc DMX khi đóng gói bản web;
+  bản rút gọn cũ còn DMX sẽ được đóng gói lại từ `data.json` khi đẩy
+  GitHub, không phải quét lại. `sw.js` cache v19.
+- Muốn bật lại sau này: thêm `"dmx"` vào `ENABLED_SITES`, bỏ khỏi
+  `DISABLED_SITES`, đồng thời gỡ bộ lọc `dienmayxanh.com` trong
+  `index.html`/`webdata.py`, rồi đồng bộ lại.
+- Zip chép đè không chứa dữ liệu. Anh chép đè + bấm
+  `day-len-github.bat` là web ẩn DMX ngay cả trước lần quét mới;
+  lần đồng bộ 07:30 tiếp theo chỉ quét TopZone + TGDD. Không cần cài
+  lại lịch 07:30 chỉ vì thay đổi này.
+
+
+## Đổi tên hiển thị + dòng nguồn (01/01/2027 11:06)
+Anh dặn bỏ `dienmayxanh.com` khỏi dòng nguồn ở đầu trang và sửa tên
+hiển thị "Tool tính trả góp" thành **Tính Trả Chậm ICT**:
+
+- `index.html`: tiêu đề tab, tên khi thêm vào màn hình chính
+  (apple-mobile-web-app-title) và dòng chữ lớn đầu trang đều là
+  **Tính Trả Chậm ICT**; dòng Nguồn chỉ hiện đúng
+  `topzone.vn • thegioididong.com` theo danh sách trắng
+  `DISPLAY_SOURCES`, kể cả khi dữ liệu cũ còn ghi
+  `dienmayxanh.com`, và bỏ dòng ghi chú Điện Máy Xanh trong khung
+  thông tin đầu trang. Bộ lọc sản phẩm Điện Máy Xanh giữ nguyên.
+- `manifest.webmanifest`: `name` là "Tính Trả Chậm ICT — 351 Nguyễn
+  Hữu Thọ", `short_name` là "Trả Chậm ICT" (nhân viên đã thêm icon
+  vào màn hình chính có thể cần xóa icon cũ, thêm lại để thấy tên
+  mới). `server.py` in tên mới khi chạy máy chủ cục bộ. `sw.js`
+  cache v20 để trình duyệt bỏ bản trang cũ.
+- Chỉ đổi tên hiển thị: thư mục `D:\Tool Trả Góp`, tên lịch Windows,
+  repo `tinhtracham` và địa chỉ web giữ nguyên, không phải cài lại
+  lịch hay đồng bộ lại chỉ vì thay đổi này.
+- Zip chép đè không chứa dữ liệu. Anh chép đè + bấm
+  `day-len-github.bat`, chờ khoảng 1 phút, tải lại trang là thấy tên
+  mới và dòng nguồn 2 web.

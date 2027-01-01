@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt tool tính trả góp trên máy Windows
+# Hướng dẫn cài đặt Tính Trả Chậm ICT trên máy Windows
 
 Anh chỉ cần cài **một thứ duy nhất: Python** (miễn phí). Không cần cài thêm thư viện nào.
 
@@ -16,24 +16,24 @@ Anh chỉ cần cài **một thứ duy nhất: Python** (miễn phí). Không c�
 
 ## Bước 3 — Chạy đồng bộ lần đầu
 1. Mở thư mục `tool-tra-gop`, **bấm đúp `chay-dong-bo.bat`**.
-2. Cửa sổ đen hiện lên, máy tự quét **chỉ sản phẩm chính** trên TopZone (iPhone/iPad/Mac/Apple Watch), Thế Giới Di Động (điện thoại, laptop, máy tính bảng, đồng hồ thông minh), Điện Máy Xanh (tivi, tủ lạnh, máy giặt, máy lạnh, máy sấy, máy lọc nước, máy nước nóng, tủ đông, robot hút bụi); đã bỏ PC máy in, màn hình, máy lọc không khí, nồi cơm điện, bếp điện theo anh chốt 31/12/2026 — không quét phụ kiện/ốp lưng/sạc/tai nghe/loa/đồng hồ thường cho nhanh: giá, khuyến mại và **data trả góp toàn quốc** (không chỉ Đà Nẵng; tồn kho theo Đà Nẵng). Chờ vài phút đến khi hiện dòng `Đã ghi ... sản phẩm`.
+2. Cửa sổ đen hiện lên, máy tự quét **chỉ sản phẩm chính** trên TopZone (iPhone/iPad/Mac/Apple Watch) và Thế Giới Di Động (điện thoại, laptop, máy tính bảng, đồng hồ thông minh). **Điện Máy Xanh đang tạm bỏ khỏi tool từ 01/01/2027** để đồng bộ nhanh hơn; đã bỏ PC máy in, màn hình, máy lọc không khí, nồi cơm điện, bếp điện theo anh chốt 31/12/2026 — không quét phụ kiện/ốp lưng/sạc/tai nghe/loa/đồng hồ thường cho nhanh: giá, khuyến mại và **data trả góp toàn quốc** (không chỉ Đà Nẵng; tồn kho theo Đà Nẵng). Chờ đến khi hiện dòng `Đã ghi ... sản phẩm`.
 3. Thấy 2 file `data.json` và `data.js` trong thư mục là thành công. Nếu báo lỗi, chụp màn hình gửi em xem.
 
 > Muốn thử nhanh trước: mở Command Prompt trong thư mục tool và gõ `python sync.py --limit 1` (chỉ quét 1 danh mục đầu mỗi web).
 
-## Bước 4 — Mở tool tính trả góp
+## Bước 4 — Mở Tính Trả Chậm ICT
 - Bấm đúp `index.html` để mở trực tiếp bằng trình duyệt (mở từ ổ đĩa cũng được, tool đọc data thật từ `data.js` cùng thư mục). **Quan trọng:** `index.html`, `data.js`, `data.json` phải nằm cùng một thư mục; đừng tách riêng file `index.html` ra chỗ khác. Gõ tên sản phẩm (gõ tắt như `ip18pm` cũng được), sửa giá theo cửa hàng, nhập số tiền trả trước, bật/tắt phí thu hộ 12.000đ/tháng.
 - Dòng trên cùng của tool hiện thời gian đồng bộ. Nếu hiện “dữ liệu mẫu (demo)” nghĩa là chưa chạy bước 3 thành công, hoặc `index.html` đang không nằm cùng thư mục với `data.js` — anh chạy lại `chay-dong-bo.bat` rồi mở lại `index.html` trong đúng thư mục đó.
 
-## Bước 5 — Hẹn giờ tự chạy 07:30 và 15:00 mỗi ngày
-Bấm đúp **`cai-lich-dong-bo.bat`** trong thư mục tool là xong (chi tiết ở mục cập nhật 31/12/2026 18:29 cuối file này). Máy tắt đúng giờ thì mở máy và đăng nhập Windows xong sẽ tự chạy bù.
+## Bước 5 — Hẹn giờ tự chạy 1 lần/ngày lúc 07:30
+Bấm đúp **`cai-lich-dong-bo.bat`** trong thư mục tool là xong (chi tiết ở mục cập nhật 01/01/2027 08:41 cuối file này). Máy tắt đúng giờ thì mở máy và đăng nhập Windows xong sẽ tự chạy bù.
 
 ## Bước 6 — Đưa lên GitHub (không bắt buộc)
 Chỉ làm khi anh muốn nhân viên mở tool bằng link web:
 1. Tạo tài khoản/repo trống trên https://github.com bằng trình duyệt.
 2. Tải các file `index.html`, `data.js`, `data.json`, `sync.py`, `chay-dong-bo.bat`, `HUONG-DAN-CAI-DAT.md` lên repo.
 3. Vào **Settings → Pages**, chọn nhánh `main`, thư mục `/ (root)`, Save. GitHub cho anh link dạng `https://<tên>.github.io/<repo>/`.
-4. Lưu ý: máy chủ GitHub không gọi được 3 web bán hàng, nên vẫn chạy `chay-dong-bo.bat` trên máy ở Việt Nam rồi tải `data.js` + `data.json` mới lên repo mỗi ngày.
+4. Lưu ý: máy chủ GitHub không gọi được các web bán hàng, nên vẫn chạy `chay-dong-bo.bat` trên máy ở Việt Nam rồi tải `data.js` + `data.json` mới lên repo mỗi ngày.
 
 ## Gặp lỗi thường gặp
 - **“python is not recognized”**: chưa tick “Add python.exe to PATH” khi cài. Cài lại Python và tick ô đó.
@@ -295,3 +295,158 @@ phải đầy đủ chi tiết:
 đúp **`day-len-github.bat`** đẩy lên GitHub. Chờ khoảng 1 phút, mở
 https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần
 — tìm Samsung A57 sẽ thấy đủ 3 bản bộ nhớ.
+
+## Cập nhật 01/01/2027 00:30 — ẩn nút đồng bộ trên web
+Anh gửi ảnh nút **Đồng bộ dữ liệu** kèm dòng giải thích dài trên trang
+web và nói: "Nếu không đồng bộ được thì ẩn hoặc bỏ đi cho đỡ tốn
+không gian hiển thị".
+
+- Trên **web/GitHub Pages** (và khi mở trực tiếp file) nút đồng bộ và
+  dòng giải thích **ẩn hẳn**, đầu trang gọn lại, vào là thấy ngay tìm
+  sản phẩm và tùy chọn trả góp. Dòng giờ cập nhật dữ liệu và cảnh báo
+  dữ liệu cũ vẫn hiện như cũ.
+- Nút chỉ hiện khi mở tool qua **máy chủ trên máy shop**
+  (`chay-may-chu.bat` → 127.0.0.1:8765), nơi bấm là đồng bộ thật.
+  Dữ liệu mới vẫn do máy shop đồng bộ 07:30/15:00 rồi tự đẩy lên web,
+  nhân viên tải lại trang là thấy bản mới.
+
+**Cập nhật kiểu chép đè:** zip không chứa `data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào thư mục cũ `D:\Tool Trả Góp`, chọn **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy bản mới lên GitHub. Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và bấm **Ctrl+F5** một lần — nút đồng bộ sẽ biến mất khỏi trang web. Riêng thay đổi này không phải quét lại dữ liệu (nếu chưa đồng bộ lại theo bản 20:37 để lấy đủ bản bộ nhớ A57 thì vẫn làm bước đó như hướng dẫn ở trên).
+
+## Cập nhật trải nghiệm điện thoại (01/01/2027)
+Nhân viên dùng điện thoại là chủ yếu: đầu trang gọn hơn, nút đủ to
+để chạm, tìm kiếm có nút ✕ xóa chữ, nút trả trước nhanh
+0/10/20/30/50%, phiên bản/kỳ hạn vuốt ngang, thanh cố định dưới màn
+hình (Sao chép báo giá / Xuất hình ảnh / Chia sẻ ảnh) và nút Chia sẻ
+ảnh gửi thẳng Zalo/room từ điện thoại. Có icon để thêm tool vào màn
+hình chính như ứng dụng.
+
+**Cập nhật kiểu chép đè:** zip không chứa
+`data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào
+`D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp
+**`day-len-github.bat`** đẩy lên GitHub. Chờ khoảng 1 phút, mở
+https://lebangdinh.github.io/tinhtracham/ trên điện thoại và tải lại
+trang một lần. Không phải quét lại dữ liệu.
+
+
+## Cập nhật 01/01/2027 08:03 — trình bày gói và ảnh báo giá dễ chốt hơn
+Anh gửi ảnh tham khảo và dặn chỉ học tập ý hay, không bê nguyên sang
+tool. Bản này tự thiết kế lại theo tool mình:
+
+- Trên lưới thẻ gói có dải **⭐ Dễ chốt nhất**: tiền mỗi tháng thấp
+  nhất, đối tác, trả trước, kỳ hạn và lãi suất nhìn một dòng là rõ.
+- Thẻ gói tiền mỗi tháng thấp nhất tự lên đầu, có viền xanh và nhãn
+  riêng; tiền mỗi tháng nằm trong khung nổi bật, các số còn lại gọn
+  hơn nhưng vẫn đủ trả trước chính xác, tổng tiền, phí và chênh lệch.
+- Bảng so sánh thêm cột **Chênh lệch**, tiền mỗi tháng nổi bật hơn.
+- Ảnh báo giá/ảnh mỗi gói: giá và tiền mỗi tháng nổi bật, khuyến mại
+  từng dòng dấu ✓ dễ quét, cuối ảnh có thẻ liên hệ cửa hàng/địa chỉ/
+  số điện thoại rõ ràng. Khuyến mại đầy đủ, sửa nội dung, sửa/lưu số
+  điện thoại và chèn ảnh sản phẩm tùy chọn vẫn như cũ.
+
+**Cập nhật kiểu chép đè:** zip không chứa
+`data.json`/`data.js`/`data-web.json`. Giải nén, chép đè vào
+`D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`, rồi bấm đúp
+**`day-len-github.bat`** đẩy lên GitHub. Chờ khoảng 1 phút, mở
+https://lebangdinh.github.io/tinhtracham/ trên điện thoại và tải lại
+trang một lần. Không phải quét lại dữ liệu.
+
+
+## Cập nhật 01/01/2027 08:41 — đồng bộ 1 lần/ngày lúc 07:30
+Anh dặn cài lại lịch đồng bộ **1 ngày 1 lần thôi** vì mỗi lần quét đầy
+đủ biến thể và lấy gói tươi cho toàn bộ sản phẩm khá lâu.
+
+- Lịch mới chỉ chạy **07:30 mỗi ngày**, không còn lần 15:00. Quét xong
+  máy vẫn tự đẩy dữ liệu mới lên GitHub như cũ.
+- **Anh cần làm 1 lần:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+  **Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+  `device-id.txt`, rồi bấm đúp **`cai-lich-dong-bo.bat`**. File cài tự
+  xóa lịch cũ 07:30 + 15:00 và tạo lịch mới chỉ 07:30; thấy dòng
+  “Cai lich thanh cong: dong bo 1 lan/ngay luc 07:30” là xong.
+- Nếu cài sau 07:30, lịch bắt đầu từ 07:30 ngày hôm sau để không tự
+  quét ngay lúc vừa cài. Máy tắt đúng 07:30 thì khi mở máy và đăng
+  nhập Windows, lịch tự chạy bù; máy sleep thì lịch đánh thức máy.
+  Lỗi/mất mạng vẫn tự thử lại tối đa 2 lần, cách nhau 15 phút.
+- Cảnh báo dữ liệu cũ trên tool nay chỉ theo mốc 07:30. Muốn cập nhật
+  thêm trong ngày, anh vẫn bấm đồng bộ tay bằng `chay-dong-bo.bat`
+  hoặc nút Đồng bộ qua `chay-may-chu.bat` như cũ.
+- Các mục lịch sử phía trên ghi 07:30/15:00 là cách chạy cũ trước
+  01/01/2027 08:41, không còn áp dụng sau khi cài lại lịch này.
+
+**Cập nhật kiểu chép đè:** zip không chứa
+`data.json`/`data.js`/`data-web.json`. Riêng thay đổi lịch không phải
+quét lại dữ liệu; sau khi cài lại lịch, bấm đúp
+**`day-len-github.bat`** nếu muốn đưa ngay giao diện/cảnh báo dữ liệu
+cũ theo mốc 07:30 lên web.
+
+
+## Cập nhật 01/01/2027 — biến thể cùng họ dùng chung chương trình gói
+Anh hỏi các biến thể có cùng gói trả góp, chỉ khác giá không. Kiểm tra
+logic/dữ liệu cho thấy **không phải lúc nào cũng giống hệt**: biến thể
+có thể khác chương trình bán (`saleProgramId`), và kỳ hạn/% trả trước
+có thể thay đổi theo mức giá. Vì vậy bản này tối ưu an toàn:
+
+- Gom biến thể theo họ (cùng mẫu gốc, gồm các bản bộ nhớ/màu) và cùng
+  chương trình bán. Mỗi mức giá vẫn được kiểm tra tươi chương trình
+  gói đang chạy hôm đó.
+- Nếu chương trình giống hệt biến thể đại diện, tool dùng chung bộ gói
+  tươi và tính lại tiền trả trước/tiền tháng theo giá của biến thể,
+  không lấy lại lưới kỳ hạn x % trả trước (phần tốn thời gian nhất).
+- Nếu chương trình khác theo giá, tool lấy gói riêng cho mức giá đó,
+  không suy đoán. Gói vẫn lấy tươi mỗi ngày lúc 07:30, không dùng gói
+  của ngày trước.
+- Cuối lần đồng bộ, màn hình ghi rõ số lần lấy lưới đầy đủ, số mức giá
+  dùng chung chương trình và số mức giá phải lấy riêng.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa dữ liệu. Lần đồng bộ đang chạy dở cứ để chạy
+xong; từ lần đồng bộ sau bản tối ưu mới áp dụng. Không cần cài lại
+lịch 07:30 chỉ vì thay đổi này.
+
+
+## Cập nhật 01/01/2027 10:48 — tạm bỏ mảng Điện Máy Xanh
+Anh dặn tạm bỏ Điện Máy Xanh khỏi tool để đồng bộ nhanh hơn. Từ bản
+này tool chỉ còn **TopZone + Thế Giới Di Động**:
+
+- Đồng bộ 07:30 mỗi ngày (và đồng bộ tay) không quét tivi, tủ lạnh,
+  máy giặt, máy lạnh, máy sấy, máy lọc nước, máy nước nóng, tủ đông,
+  robot hút bụi của Điện Máy Xanh nữa. Giá, khuyến mại, tồn kho Đà
+  Nẵng và gói trả góp tươi của TopZone/Thế Giới Di Động vẫn lấy đầy
+  đủ như cũ, không suy đoán.
+- Dữ liệu cũ còn Điện Máy Xanh cũng không hiện/tìm thấy trên tool,
+  kể cả lịch sử vừa xem/hay tra cứu trên trình duyệt. Đầu trang ghi
+  rõ Điện Máy Xanh đang tạm bỏ.
+- Đây là **tạm bỏ**, không xóa cấu hình: sau này anh muốn bật lại
+  Điện Máy Xanh thì nhắn em, em gửi gói chép đè bật lại rồi đồng bộ
+  một lần là có dữ liệu DMX trở lại.
+- Các mục lịch sử phía trên nhắc Điện Máy Xanh/3 web là cách chạy cũ
+  trước 01/01/2027 10:48.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên GitHub.
+Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và
+tải lại trang một lần là Điện Máy Xanh ẩn ngay, không phải chờ quét
+lại. Lần đồng bộ 07:30 tiếp theo máy chỉ quét TopZone + Thế Giới Di
+Động nên nhanh hơn. Không cần cài lại lịch 07:30.
+
+
+## Cập nhật 01/01/2027 11:06 — tên mới Tính Trả Chậm ICT, nguồn 2 web
+Anh dặn bỏ `dienmayxanh.com` khỏi dòng nguồn ở đầu trang và sửa tên
+hiển thị thành **Tính Trả Chậm ICT**:
+
+- Đầu trang hiện **Tính Trả Chậm ICT**, dòng Nguồn chỉ còn
+  **topzone.vn • thegioididong.com**, kể cả khi dữ liệu cũ còn ghi
+  Điện Máy Xanh. Tên trên tab trình duyệt và khi thêm vào màn hình
+  chính điện thoại cũng đổi theo (icon cũ trên màn hình chính có thể
+  cần xóa, thêm lại mới thấy tên mới).
+- Chỉ đổi tên hiển thị: thư mục `D:\Tool Trả Góp`, lịch đồng bộ
+  07:30 và địa chỉ web giữ nguyên, không phải cài lại lịch hay đồng
+  bộ lại chỉ vì thay đổi này.
+
+**Anh cập nhật:** chép đè gói mới vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`, rồi bấm đúp **`day-len-github.bat`** đẩy lên GitHub.
+Chờ khoảng 1 phút, mở https://lebangdinh.github.io/tinhtracham/ và
+tải lại trang một lần là thấy tên mới.

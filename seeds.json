@@ -1,1 +1,60 @@
-{"categories":[{"limit":60,"pattern":"thegioididong\\.com/dtdd/[^/?#]+","source":"thegioididong.com","url":"https://www.thegioididong.com/dtdd"},{"limit":40,"pattern":"thegioididong\\.com/laptop/[^/?#]+","source":"thegioididong.com","url":"https://www.thegioididong.com/laptop"},{"limit":40,"pattern":"thegioididong\\.com/dong-ho-thong-minh/[^/?#]+","source":"thegioididong.com","url":"https://www.thegioididong.com/dong-ho-thong-minh"},{"limit":30,"pattern":"thegioididong\\.com/may-tinh-bang/[^/?#]+","source":"thegioididong.com","url":"https://www.thegioididong.com/may-tinh-bang"},{"limit":40,"pattern":"dienmayxanh\\.com/tivi/[^/?#]+","source":"dienmayxanh.com","url":"https://www.dienmayxanh.com/tivi"},{"limit":40,"pattern":"dienmayxanh\\.com/tu-lanh/[^/?#]+","source":"dienmayxanh.com","url":"https://www.dienmayxanh.com/tu-lanh"},{"limit":40,"pattern":"dienmayxanh\\.com/may-giat/[^/?#]+","source":"dienmayxanh.com","url":"https://www.dienmayxanh.com/may-giat"},{"limit":40,"pattern":"dienmayxanh\\.com/may-lanh/[^/?#]+","source":"dienmayxanh.com","url":"https://www.dienmayxanh.com/may-lanh"},{"limit":60,"pattern":"topzone\\.vn/iphone/[^/?#]+","source":"topzone.vn","url":"https://www.topzone.vn/iphone"},{"limit":40,"pattern":"topzone\\.vn/ipad/[^/?#]+","source":"topzone.vn","url":"https://www.topzone.vn/ipad"},{"limit":40,"pattern":"topzone\\.vn/mac/[^/?#]+","source":"topzone.vn","url":"https://www.topzone.vn/mac"},{"limit":40,"pattern":"topzone\\.vn/apple-watch/[^/?#]+","source":"topzone.vn","url":"https://www.topzone.vn/apple-watch"}],"note":"Ưu tiên thegioididong.com và dienmayxanh.com (TopZone đang chặn IP môi trường chạy). TopZone giữ cuối danh sách; lỗi từng danh mục/sản phẩm chỉ ghi vào errors, không làm hỏng cả lần chạy.","products":["https://www.thegioididong.com/dtdd/iphone-18-pro-max","https://www.dienmayxanh.com/tu-lanh/tu-lanh-sharp-inverter-362-lit-multi-door-sj-fx420vg-bk?code=3051097002033","https://topzone.vn/iphone/iphone-18-pro-max?code=0131491005411"]}
+{
+  "categories": [
+    {
+      "limit": 60,
+      "pattern": "thegioididong\\.com/dtdd/[^/?#]+",
+      "source": "thegioididong.com",
+      "url": "https://www.thegioididong.com/dtdd"
+    },
+    {
+      "limit": 40,
+      "pattern": "thegioididong\\.com/laptop/[^/?#]+",
+      "source": "thegioididong.com",
+      "url": "https://www.thegioididong.com/laptop"
+    },
+    {
+      "limit": 40,
+      "pattern": "thegioididong\\.com/dong-ho-thong-minh/[^/?#]+",
+      "source": "thegioididong.com",
+      "url": "https://www.thegioididong.com/dong-ho-thong-minh"
+    },
+    {
+      "limit": 30,
+      "pattern": "thegioididong\\.com/may-tinh-bang/[^/?#]+",
+      "source": "thegioididong.com",
+      "url": "https://www.thegioididong.com/may-tinh-bang"
+    },
+    {
+      "limit": 60,
+      "pattern": "topzone\\.vn/iphone/[^/?#]+",
+      "source": "topzone.vn",
+      "url": "https://www.topzone.vn/iphone"
+    },
+    {
+      "limit": 40,
+      "pattern": "topzone\\.vn/ipad/[^/?#]+",
+      "source": "topzone.vn",
+      "url": "https://www.topzone.vn/ipad"
+    },
+    {
+      "limit": 40,
+      "pattern": "topzone\\.vn/mac/[^/?#]+",
+      "source": "topzone.vn",
+      "url": "https://www.topzone.vn/mac"
+    },
+    {
+      "limit": 40,
+      "pattern": "topzone\\.vn/apple-watch/[^/?#]+",
+      "source": "topzone.vn",
+      "url": "https://www.topzone.vn/apple-watch"
+    }
+  ],
+  "note": "Điện Máy Xanh tạm bỏ khỏi phạm vi đồng bộ/hiển thị từ 01/01/2027 để đồng bộ nhanh hơn; cấu hình DMX vẫn giữ trong sync.py để sau bật lại được. File seeds này là dữ liệu cũ, sync.py hiện quét theo SITES/ENABLED_SITES.",
+  "products": [
+    "https://www.thegioididong.com/dtdd/iphone-18-pro-max",
+    "https://topzone.vn/iphone/iphone-18-pro-max?code=0131491005411"
+  ],
+  "disabledSources": [
+    "dienmayxanh.com"
+  ]
+}

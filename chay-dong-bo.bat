@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo  Dong bo gia 3 web cho tool tinh tra gop
+echo  Dong bo gia TopZone + The Gioi Di Dong cho tool tinh tra gop
 echo ============================================
 where python >nul 2>nul
 if %errorlevel% neq 0 (
@@ -17,7 +17,7 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 python --version
-echo Dang quet gia TopZone, The Gioi Di Dong, Dien May Xanh (Da Nang)...
+echo Dang quet gia TopZone, The Gioi Di Dong (Da Nang). Dien May Xanh dang tam bo...
 python sync.py %*
 echo.
 if %errorlevel% equ 0 (

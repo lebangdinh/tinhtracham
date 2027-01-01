@@ -24,6 +24,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+# Điện Máy Xanh tạm bỏ khỏi phạm vi đồng bộ/hiển thị từ 01/01/2027
+# theo anh chốt để đồng bộ nhanh hơn. Lọc ngay khi đóng gói bản web
+# để dữ liệu cũ còn DMX cũng không hiện trên tool; muốn bật lại sau
+# này thì gỡ nguồn này khỏi DISABLED_SOURCES (cùng lúc với sync.py
+# và index.html).
+DISABLED_SOURCES = {"dienmayxanh.com"}
+
 
 # Làm sạch chữ khuyến mại khi đóng gói bản web (anh báo 31/12/2026
 # 19:37): dữ liệu đã quét có thể chứa HTML thô kiểu '<A href="https://
@@ -99,7 +106,8 @@ def clean_promos(values):
 
 def build_web_data(data):
     """data đầy đủ -> dict rút gọn v2 (JSON-serializable)."""
-    sources = list(data.get("sources") or [])
+    sources = [s for s in (data.get("sources") or [])
+               if s not in DISABLED_SOURCES]
     partners, partner_idx = [], {}
     promo_sets, promo_idx = [], {}
     pkg_sets, pkg_idx = [], {}
@@ -114,6 +122,8 @@ def build_web_data(data):
 
     for p in data.get("products") or []:
         source = p.get("source") or ""
+        if source in DISABLED_SOURCES:
+            continue
         if source not in sources:
             sources.append(source)
         promo = clean_promos(p.get("promo") or [])
@@ -162,7 +172,7 @@ def build_web_data(data):
                               if x.get("months")})
         if sorted(p.get("termsAll") or []) != derived_all:
             extras["termsAll"] = p.get("termsAll") or []
-        # Ảnh sản phẩm từ 3 web (sync.py extract_image), gộp trùng qua
+        # Ảnh sản phẩm từ các web đang bật (sync.py extract_image), gộp trùng qua
         # imageSets cho nhẹ. Luôn ghi extras (hoặc None) ở vị trí 12 rồi
         # chỉ số ảnh ở vị trí 13: bản index.html cũ vẫn đọc được extras,
         # bản mới đọc thêm ảnh; dữ liệu cũ chưa có ảnh thì -1.
@@ -175,7 +185,9 @@ def build_web_data(data):
         products.append(row)
 
     return {"v": 2, "updatedAt": data.get("updatedAt"),
-            "sources": sources, "changes": data.get("changes"),
+            "sources": sources,
+            "disabledSources": sorted(DISABLED_SOURCES),
+            "changes": data.get("changes"),
             "completeness": data.get("completeness"),
             "partners": partners, "promoSets": promo_sets, "imageSets": image_sets,
             "pkgSets": pkg_sets, "products": products}
@@ -211,7 +223,18 @@ def ensure_web_files(folder=HERE):
     if (web_path.exists() and js_path.exists()
             and web_path.stat().st_mtime >= full.stat().st_mtime
             and js_path.stat().st_mtime >= full.stat().st_mtime):
-        return web_path, js_path, web_path.stat().st_size
+        # Bản rút gọn cũ có thể còn Điện Máy Xanh dù mới hơn data.json
+        # (quét trước khi tạm bỏ mảng này). Chỉ tái dùng khi chắc chắn
+        # không còn nguồn đang tắt; còn thì đóng gói lại từ data.json
+        # (build_web_data sẽ lọc DMX), anh không phải quét lại.
+        try:
+            old_web = web_path.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            old_web = ""
+        if not any(src in old_web for src in DISABLED_SOURCES):
+            return web_path, js_path, web_path.stat().st_size
+        print("Bản dữ liệu web cũ còn Điện Máy Xanh (đang tạm bỏ) — "
+              "đóng gói lại chỉ TopZone + Thế Giới Di Động, không quét lại...")
     print("Đang nén dữ liệu cho GitHub (bỏ trường thừa, gộp gói/khuyến mại "
           "trùng) — dữ liệu đầy đủ trên máy giữ nguyên...")
     data = json.loads(full.read_text(encoding="utf-8"))

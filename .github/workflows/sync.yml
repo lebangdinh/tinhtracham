@@ -1,6 +1,6 @@
 name: Tool tra gop (may shop quet, GitHub chi chua data)
-# Luu y: may chu GitHub o nuoc ngoai bi 3 web chan, KHONG tu quet duoc.
-# May shop quet 07:30/15:00 roi day data len repo tinhtracham.
+# Luu y: may chu GitHub o nuoc ngoai bi cac web ban hang chan, KHONG tu quet duoc.
+# May shop quet 07:30 moi ngay roi day data len repo tinhtracham.
 # Workflow nay chi de kiem tra file con nguyen ven khi can.
 on:
   workflow_dispatch: {}
