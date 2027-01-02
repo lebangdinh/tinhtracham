@@ -947,3 +947,59 @@ sửa 20:39 thì bấm đúp `chay-dong-bo.bat` (máy vừa đồng bộ dữ li
 mới vừa tự đẩy GitHub); nếu đã đồng bộ xong rồi thì chỉ cần bấm
 đúp `day-len-github.bat` để đẩy bản giao diện mới. Không cần cài
 lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:40 — giá trả chậm khác giá hiển thị (OPPO Find X10 Pro Max)
+
+Anh gửi link OPPO Find X10 Pro Max 5G 16GB/512GB Trắng
+(`modelCode=234421`, `productCode=0131491005561`,
+`saleProgramId=302`) và hỏi sao không thấy trong data
+tinhtracham, dù web có gói 0% Home Credit/Shinhan/FE Credit và dữ
+liệu live đã cập nhật 01/01/2027 20:44 (925 phiên bản hiển thị).
+
+Nguyên nhân: giá hiển thị/khuyến mại của mẫu này là 46.900.000đ,
+nhưng web ghi giá/khuyến mại đó không áp dụng trả chậm lãi suất đặc
+biệt; các gói 0% tính trên **giá trả chậm 49.900.000đ**
+(`installmentPrice` trong gói). Bản cũ kiểm số tiền gói theo giá
+hiển thị (`_valid_package` trong `sync.py`, `validPackage` trong
+`index.html`) nên loại sạch gói 0% thật (trả trước/tiền tháng lệch
+hơn ngưỡng 2%/4%), sản phẩm bị lọc khỏi dữ liệu chỉ-gói-0%. Bản web
+rút gọn (`webdata.py`) cũng bỏ `installmentPrice` nên dù giữ được
+sản phẩm, giao diện vẫn tính lại theo giá khuyến mại.
+
+Bản sửa:
+
+- `sync.py`: kiểm gói theo `installmentPrice` của chính gói, vẫn
+  chặn gói lẫn từ máy khác bằng tỉ lệ hợp lý so với giá hiển
+  thị/giá niêm yết; lưu `installmentPrice` riêng cạnh `price` (giá
+  hiển thị). Họ biến thể tách theo giá hiển thị + giá niêm yết;
+  dùng chung gói trong họ chỉ tính lại theo giá trả chậm tươi của
+  biến thể đó, không biết thì lấy lưới riêng; khóa dùng chung lưới
+  theo giá trả chậm. Báo cáo `kiem-tra-du-lieu.md` đếm thêm số biến
+  thể giá trả chậm khác giá hiển thị, và lỗi khâu gói ghi rõ khi web
+  có trả gói nhưng số tiền không khớp giá.
+- `webdata.py`: giữ `installmentPrice` trong từng gói (phần tử thứ
+  8) và từng dòng sản phẩm (vị trí 14), kèm dấu
+  `installmentPriceVersion: 1` để bản rút gọn cũ tự đóng gói lại.
+- `index.html`: kiểm/tính gói theo giá trả chậm; ô giá mặc định là
+  giá tính trả chậm; tìm kiếm/chi tiết/báo giá hiện rõ cả giá hiển
+  thị và giá trả chậm 0% khi hai giá khác nhau. `sw.js` nâng cache
+  lên v27. Vẫn giữ chốt ghi đè 20:39, mặc định tích chèn ảnh 21:12
+  và Tải ảnh 2 tùy chọn + số điện thoại 21:14.
+
+Đã test mô phỏng đúng mẫu OPPO (46,9/49,9 triệu, Home Credit trả
+trước 14.970.000đ, Shinhan 29.940.000đ, FE Credit 19.960.000đ):
+sync giữ sản phẩm + gói, bản rút gọn giữ hai giá, giao diện gộp
+đúng 1 dòng, tính Home Credit 6 tháng trả trước 14.970.000đ —
+5.822.000đ/tháng chưa phí, báo giá ghi cả hai giá; gói lẫn từ máy
+40,49 triệu sang máy 8,19 triệu vẫn bị loại. `py_compile` và
+`node --check` đạt. Chưa kiểm chứng live trên máy shop: anh phải
+đồng bộ lại thì mẫu này mới vào dữ liệu.
+
+Zip chép đè không chứa dữ liệu/checkpoint/device-id. Anh chép đè
+vào `D:\Tool Trả Góp`, chọn Replace, không xóa
+`data.json`/`data.js`/`data-web.json`/`device-id.txt`/
+`dong-bo-checkpoint.jsonl`, rồi bấm đúp `chay-dong-bo.bat` chạy
+lại (bắt buộc đồng bộ lại, chỉ đẩy giao diện thì sản phẩm vẫn chưa
+có trong dữ liệu); xong máy tự đẩy GitHub. Không cần cài lại lịch
+thứ 2 + thứ 6 07:30.

@@ -723,3 +723,28 @@ chọn 2 kiểu ảnh, nút to dễ bấm trên điện thoại:
 sau bản sửa 20:39 thì bấm đúp **`chay-dong-bo.bat`**; đã đồng bộ
 xong rồi thì chỉ cần bấm đúp **`day-len-github.bat`** để đẩy bản
 mới lên GitHub. Không cần cài lại lịch thứ 2 + thứ 6 07:30.
+
+
+## Cập nhật 01/01/2027 21:40 — sản phẩm giá trả chậm khác giá hiển thị
+
+Anh báo OPPO Find X10 Pro Max 16GB/512GB có gói 0% trên web mà
+không thấy trong tool. Mẫu này giá hiển thị/khuyến mại
+46.900.000đ, nhưng web không áp dụng giá đó cho trả chậm đặc biệt;
+gói 0% tính trên giá trả chậm 49.900.000đ. Tool cũ kiểm gói theo
+giá hiển thị nên loại nhầm toàn bộ gói và sản phẩm bị mất khỏi dữ
+liệu.
+
+Bản này giữ riêng **giá hiển thị** và **giá trả chậm 0%**: tìm
+kiếm, chi tiết và báo giá hiện rõ cả hai giá khi khác nhau, tiền
+trả trước/tiền mỗi tháng tính theo giá trả chậm đúng như web. Sản
+phẩm tương tự (khuyến mại không áp dụng trả chậm) cũng được giữ
+lại thay vì bị lọc mất.
+
+**Anh cập nhật:** chép đè zip vào `D:\Tool Trả Góp`, chọn
+**Replace**, không xóa `data.json`/`data.js`/`data-web.json`/
+`device-id.txt`/`dong-bo-checkpoint.jsonl`, rồi bấm đúp
+**`chay-dong-bo.bat`** chạy lại để lấy dữ liệu mới (chỉ bấm
+`day-len-github.bat` thì chưa đủ vì sản phẩm chưa có trong dữ liệu
+cũ). Đồng bộ xong máy tự đẩy GitHub; anh tìm lại "OPPO Find X10
+Pro Max" trên trang live để kiểm tra. Không cần cài lại lịch thứ
+2 + thứ 6 07:30.

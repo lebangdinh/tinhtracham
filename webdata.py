@@ -53,6 +53,22 @@ def _zero_interest_packages(p):
             if _is_zero_interest_package(x)]
 
 
+def _installment_price_from_packages(pkgs):
+    """Giá trả chậm (installmentPrice) xuất hiện nhiều nhất trong gói.
+    Giá này có thể khác giá hiển thị/khuyến mại (OPPO Find X10 Pro
+    Max 01/01/2027: hiển thị 46,9 triệu, gói 0% tính trên 49,9
+    triệu) nên bản web rút gọn phải giữ riêng, không bỏ như trường
+    thừa."""
+    counts = {}
+    for x in pkgs or []:
+        v = (x or {}).get("installmentPrice")
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            counts[int(v)] = counts.get(int(v), 0) + 1
+    if not counts:
+        return None
+    return max(counts.items(), key=lambda kv: (kv[1], kv[0]))[0]
+
+
 # Làm sạch chữ khuyến mại khi đóng gói bản web (anh báo 31/12/2026
 # 19:37): dữ liệu đã quét có thể chứa HTML thô kiểu '<A href="https://
 # www.thegioididong.com/tin-tuc/..." target=_blank>(Xem chi tiết tại
@@ -159,9 +175,16 @@ def build_web_data(data):
             promo_sets.append(promo)
         for x in zero_pkgs:
             pidx(x.get("partner") or "")
+        inst_price = (p.get("installmentPrice")
+                      or _installment_price_from_packages(zero_pkgs)
+                      or p.get("price") or 0)
+        # Phần tử thứ 8 của mỗi gói là installmentPrice (giá trả
+        # chậm gói tính trên, có thể khác giá hiển thị ở cột giá của
+        # dòng sản phẩm); index.html bản cũ bỏ qua phần tử thừa này.
         pkgs = [[partner_idx[x.get("partner") or ""], x.get("months"),
                  x.get("downPercent"), 0, x.get("monthly"),
-                 x.get("downAmount"), x.get("diffAmount")]
+                 x.get("downAmount"), x.get("diffAmount"),
+                 x.get("installmentPrice") or inst_price]
                 for x in zero_pkgs]
         gkey = json.dumps(pkgs, ensure_ascii=False, separators=(",", ":"))
         if gkey not in pkg_idx:
@@ -195,9 +218,13 @@ def build_web_data(data):
             image_sets.append(image)
         row.append(extras or None)
         row.append(image_idx[image] if image else -1)
+        # Vị trí 14: giá trả chậm của sản phẩm (khác giá hiển thị ở
+        # vị trí 1 khi khuyến mại không áp dụng trả chậm đặc biệt).
+        row.append(inst_price)
         products.append(row)
 
-    return {"v": 2, "updatedAt": data.get("updatedAt"),
+    return {"v": 2, "installmentPriceVersion": 1,
+            "updatedAt": data.get("updatedAt"),
             "onlyWithPackages": ONLY_WITH_PACKAGES,
             "onlyZeroInterestPackages": ONLY_ZERO_INTEREST_PACKAGES,
             "sources": sources,
@@ -247,11 +274,13 @@ def ensure_web_files(folder=HERE):
         except Exception:
             old_web = ""
         if (not any(src in old_web for src in DISABLED_SOURCES)
-                and '"onlyZeroInterestPackages":true' in old_web):
+                and '"onlyZeroInterestPackages":true' in old_web
+                and '"installmentPriceVersion":1' in old_web):
             return web_path, js_path, web_path.stat().st_size
-        print("Bản dữ liệu web cũ còn Điện Máy Xanh (đang tạm bỏ) hoặc "
-              "còn sản phẩm/gói không phải 0% lãi suất — đóng gói lại "
-              "chỉ TopZone + Thế Giới Di Động và chỉ gói 0%, "
+        print("Bản dữ liệu web cũ còn Điện Máy Xanh (đang tạm bỏ), "
+              "còn sản phẩm/gói không phải 0% lãi suất hoặc chưa có "
+              "giá trả chậm riêng — đóng gói lại chỉ TopZone + Thế "
+              "Giới Di Động, chỉ gói 0% và giữ giá trả chậm, "
               "không quét lại...")
     print("Đang nén dữ liệu cho GitHub (bỏ trường thừa, gộp gói/khuyến mại "
           "trùng) — dữ liệu đầy đủ trên máy giữ nguyên...")

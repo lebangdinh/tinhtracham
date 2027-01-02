@@ -1,110 +1,60 @@
-# Thay đổi ở lần đồng bộ 2027-01-01T20:44:10+07:00
+# Thay đổi ở lần đồng bộ 2027-01-02T09:44:37+07:00
 
-- Đổi giá: 1352 sản phẩm
-- Đổi gói trả góp: 1407 sản phẩm
-- Sản phẩm mới: 296
-- Sản phẩm ngừng/hết: 2019
+- Đổi giá: 0 sản phẩm
+- Đổi gói trả góp: 245 sản phẩm
+- Sản phẩm mới: 70
+- Sản phẩm ngừng/hết: 107
 
 ## Ví dụ đổi giá
-- Điện thoại Xiaomi POCO X8s 5G 8GB/256GB: 11.730.000đ -> 12.020.000đ
-- Laptop Dell 16 Plus DB16250 - X65NW7 (Ultra 7 256V. 16GB. 1TB. QHD+ 120Hz. OfficeH24+365. Win11): 38.190.000đ -> 38.990.000đ
-- Apple Watch Ultra 4 GPS + Cellular 49mm viền Titanium dây Milan: 26.390.000đ -> 26.890.000đ
-- Apple Watch Series 11 GPS 46mm viền nhôm dây thể thao: 9.990.000đ -> 10.230.000đ
-- Suunto Run 46mm dây nylon: 3.890.000đ -> 4.510.000đ
-- Laptop Asus TUF Gaming A16 FA607NUQ - RL007W (R7 170. 16GB. 512GB. RTX 4050 6GB. Full HD+ 144Hz. Win11): 34.190.000đ -> 35.190.000đ
-- iPad A16 WiFi 512GB: 20.690.000đ -> 21.090.000đ
-- Điện thoại OPPO Find X9s 12GB/512GB: 28.350.000đ -> 28.930.000đ
-- Điện thoại OPPO A6t Pro 8GB/128GB: 10.770.000đ -> 10.970.000đ
-- MacBook Air 15 inch M5 16GB/512GB 70W: 40.690.000đ -> 41.490.000đ
-- Laptop Asus Vivobook Go 15 E1504FA - BQ374W (R5 40. 8GB. 512GB. Full HD. Win11): 18.190.000đ -> 18.590.000đ
-- Laptop Dell 15 DC15250 - DC15250-i7U161W11SLU-27 (i7 1355U. 16GB. 1TB. Full HD 120Hz. OfficeHS24+365. Win11): 27.190.000đ -> 27.690.000đ
-- Điện thoại Samsung Galaxy Z Flip8 12GB/256GB: 26.070.000đ -> 27.170.000đ
-- Laptop Lenovo ThinkPad X9 14 Gen 1 - 21QA006JVN (Ultra 7 258V. 32GB. 512GB. WUXGA OLED. Win11Pro): 58.790.000đ -> 59.990.000đ
-- Điện thoại Vivo V70 5G 12GB/256GB: 18.890.000đ -> 19.260.000đ
-- Huawei Watch 6 LTE 42mm dây cao su: 9.490.000đ -> 9.700.000đ
-- MacBook Air 15 inch M5 24GB/1TB 35W: 54.190.000đ -> 55.290.000đ
-- iPad Air M4 13 inch 5G 1TB: 46.990.000đ -> 47.890.000đ
-- Macbook Pro 16 inch PROLED M5 Pro 24GB/1TB: 92.690.000đ -> 94.490.000đ
-- Máy tính bảng Samsung Galaxy Tab A11+ WiFi 6GB/128GB: 6.830.000đ -> 6.970.000đ
-- Asus Vivobook 14 X1404MA - EB027W (Core 3 304. 8GB. 512GB. Full HD. Win11): 16.190.000đ -> 16.590.000đ
-- Điện thoại Xiaomi Redmi 17 4G 4GB/128GB: 5.670.000đ -> 5.860.000đ
-- Xiaomi Redmi Watch 6: 2.490.000đ -> 2.550.000đ
-- MacBook Air 15 inch M5 24GB/512GB 70W: 44.990.000đ -> 46.390.000đ
-- iMac 24 inch M4 24GB - 256GB: 43.690.000đ -> 45.590.000đ
-- MacBook Air 15 inch M5 24GB/512GB 35W: 45.490.000đ -> 46.390.000đ
-- Laptop Asus Vivobook 14 X1404MA - EB219W (Core 5 320. 8GB. 512GB. Full HD. Win11): 19.190.000đ -> 19.690.000đ
-- iPhone 17 Pro Max 1TB: 47.990.000đ -> 48.990.000đ
-- vivo Y05e 4GB/64GB: 4.200.000đ -> 4.280.000đ
-- Máy tính bảng Xiaomi Pad 8 8GB/256GB: 12.800.000đ -> 13.090.000đ
-- MacBook Air 15 inch M5 16GB/1TB 35W: 47.190.000đ -> 48.190.000đ
-- Xiaomi 18 Pro Max 5G 12GB/512GB: 42.030.000đ -> 43.010.000đ
-- Máy tính bảng Xiaomi Pad 8 8GB/256GB: 12.800.000đ -> 13.090.000đ
-- Huawei Watch GT 5 Pro 46mm viền Titanium dây Titanium: 10.490.000đ -> 10.720.000đ
-- iPhone 18 Pro 1TB: 55.490.000đ -> 56.590.000đ
-- Điện thoại OPPO A6x 4GB/64GB: 4.890.000đ -> 4.980.000đ
-- iMac 24 inch M6 16GB/256GB 10-core GPU: 41.190.000đ -> 41.990.000đ
-- Apple Watch SE 3 GPS + Cellular 40mm viền nhôm dây thể thao: 8.190.000đ -> 8.390.000đ
-- Xiaomi 18 Pro Max 5G 12GB/256GB: 38.110.000đ -> 39.090.000đ
-- iPhone 18 Pro Max 2TB: 77.990.000đ -> 78.990.000đ
-- Apple Watch Ultra 3 GPS + Cellular 49mm viền Titanium dây Alpine: 20.690.000đ -> 20.490.000đ
-- Apple Watch Series 11 GPS + Cellular 46mm viền nhôm dây thể thao: 11.990.000đ -> 12.390.000đ
-- Điện thoại Xiaomi Redmi 15 5G 4GB/128GB: 4.570.000đ -> 4.770.000đ
-- MacBook Air 15 inch M5 24GB/1TB 35W: 52.690.000đ -> 55.290.000đ
-- Laptop Asus Vivobook 15 X1504VA - BQ295W (Core 7 150U. 16GB. 512GB. Full HD. Win11): 22.190.000đ -> 22.690.000đ
-- Asus Vivobook 16 X1607CA - MB399W (Ultra 7 255H. 16GB. 512GB. WUXGA. Win11): 28.190.000đ -> 28.890.000đ
-- Điện thoại Nothing Phone (4b) 5G 8GB/128GB: 9.690.000đ -> 9.770.000đ
-- Samsung Galaxy Watch8 LTE 44mm dây silicone: 5.990.000đ -> 7.190.000đ
-- Điện thoại Samsung Galaxy Z Fold8 12GB/512GB: 47.550.000đ -> 49.040.000đ
-- iPad mini 7 WiFi 512GB: 23.890.000đ -> 24.390.000đ
 
 ## Ví dụ đổi gói (mới mở/bị tắt)
-- Điện thoại Xiaomi POCO X8s 5G 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 10.0% lãi 0.0%; FE Credit 12 tháng trả trước 20.0% lãi 0.0%; FE Credit 12 tháng trả trước 60% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Laptop Dell 16 Plus DB16250 - X65NW7 (Ultra 7 256V, 16GB, 1TB, QHD+ 120Hz, OfficeH24+365, Win11): mới mở: FE Credit 8 tháng trả trước 40% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%; FE Credit 9 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Apple Watch Ultra 4 GPS + Cellular 49mm viền Titanium dây Milan: mới mở: FE Credit 15 tháng trả trước 40% lãi 0.0%; FE Credit 15 tháng trả trước 50% lãi 0.0%; FE Credit 18 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 18 tháng trả trước 20.0% lãi 0.0%
-- Apple Watch Series 11 GPS 46mm viền nhôm dây thể thao: mới mở: FE Credit 3 tháng trả trước 0.0% lãi 0.0%; FE Credit 3 tháng trả trước 10.0% lãi 0.0%; FE Credit 3 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Suunto Run 46mm dây nylon: mới mở: FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0%; FE Credit 8 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Laptop Asus TUF Gaming A16 FA607NUQ - RL007W (R7 170, 16GB, 512GB, RTX 4050 6GB, Full HD+ 144Hz, Win11): mới mở: FE Credit 18 tháng trả trước 0% lãi 0.0%; FE Credit 18 tháng trả trước 10% lãi 0.0%; FE Credit 8 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 6 tháng trả trước 30.0% lãi 0.0%; FE Credit 6 tháng trả trước 40.0% lãi 0.0%
-- iPad A16 WiFi 512GB: mới mở: Home Credit 6 tháng trả trước 60% lãi 0.0%; Home Credit 6 tháng trả trước 70% lãi 0.0%; Home Credit 8 tháng trả trước 30.0% lãi 0.0% | bị tắt: FE Credit 3 tháng trả trước 0.0% lãi 0.0%; FE Credit 8 tháng trả trước 0.0% lãi 0.0%; Home Credit 4 tháng trả trước 10.0% lãi 0.0%
-- Điện thoại OPPO Find X9s 12GB/512GB: mới mở: FE Credit 10 tháng trả trước 10.0% lãi 0.0%; FE Credit 10 tháng trả trước 20% lãi 0.0%; FE Credit 10 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Điện thoại OPPO A6t Pro 8GB/128GB: mới mở: FE Credit 5 tháng trả trước 0% lãi 0.0%; FE Credit 5 tháng trả trước 10% lãi 0.0%; FE Credit 5 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- MacBook Air 15 inch M5 16GB/512GB 70W: mới mở: Home Credit 6 tháng trả trước 30.0% lãi 0.0%; Home Credit 6 tháng trả trước 40.0% lãi 0.0%; Home Credit 6 tháng trả trước 50.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Laptop Asus Vivobook Go 15 E1504FA - BQ374W (R5 40, 8GB, 512GB, Full HD, Win11): mới mở: FE Credit 12 tháng trả trước 0% lãi 0.0%; FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 6 tháng trả trước 60.0% lãi 0.0%; FE Credit 6 tháng trả trước 70.0% lãi 0.0%; FE Credit 9 tháng trả trước 60.0% lãi 0.0%
-- Laptop Dell 15 DC15250 - DC15250-i7U161W11SLU-27 (i7 1355U, 16GB, 1TB, Full HD 120Hz, OfficeHS24+365, Win11): mới mở: FE Credit 8 tháng trả trước 10% lãi 0.0%; FE Credit 8 tháng trả trước 20% lãi 0.0%; FE Credit 8 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Điện thoại Samsung Galaxy Z Flip8 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 60% lãi 0.0%; FE Credit 12 tháng trả trước 70% lãi 0.0%; FE Credit 9 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Laptop Lenovo ThinkPad X9 14 Gen 1 - 21QA006JVN (Ultra 7 258V, 32GB, 512GB, WUXGA OLED, Win11Pro): mới mở: Shinhan 12 tháng trả trước 40% lãi 0.0%; Shinhan 12 tháng trả trước 50% lãi 0.0%; Shinhan 12 tháng trả trước 60% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40.0% lãi 0.0%; FE Credit 12 tháng trả trước 50.0% lãi 0.0%
-- Điện thoại Vivo V70 5G 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 0.0% lãi 0.0%; FE Credit 12 tháng trả trước 10.0% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Huawei Watch 6 LTE 42mm dây cao su: mới mở: FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0%; FE Credit 3 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- MacBook Air 15 inch M5 24GB/1TB 35W: mới mở: Home Credit 6 tháng trả trước 60.0% lãi 0.0%; Home Credit 6 tháng trả trước 70.0% lãi 0.0%; Home Credit 8 tháng trả trước 30.0% lãi 0.0% | bị tắt: FE Credit 18 tháng trả trước 30.0% lãi 0.0%; FE Credit 18 tháng trả trước 40.0% lãi 0.0%; FE Credit 18 tháng trả trước 50.0% lãi 0.0%
-- iPad Air M4 13 inch 5G 1TB: mới mở: FE Credit 15 tháng trả trước 30% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%; FE Credit 15 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 3 tháng trả trước 0.0% lãi 0.0%; FE Credit 3 tháng trả trước 10.0% lãi 0.0%; FE Credit 3 tháng trả trước 20.0% lãi 0.0%
-- Macbook Pro 16 inch PROLED M5 Pro 24GB/1TB: mới mở: Home Credit 6 tháng trả trước 60% lãi 0.0%; Home Credit 6 tháng trả trước 70% lãi 0.0%; Home Credit 8 tháng trả trước 60% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Máy tính bảng Samsung Galaxy Tab A11+ WiFi 6GB/128GB: mới mở: Home Credit 4 tháng trả trước 10% lãi 0.0%; Home Credit 4 tháng trả trước 20% lãi 0.0%; Home Credit 4 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Asus Vivobook 14 X1404MA - EB027W (Core 3 304, 8GB, 512GB, Full HD, Win11): mới mở: FE Credit 12 tháng trả trước 0% lãi 0.0%; FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 6 tháng trả trước 60.0% lãi 0.0%; FE Credit 6 tháng trả trước 70.0% lãi 0.0%; FE Credit 9 tháng trả trước 60.0% lãi 0.0%
-- Điện thoại Xiaomi Redmi 17 4G 4GB/128GB: mới mở: FE Credit 4 tháng trả trước 0% lãi 0.0%; FE Credit 4 tháng trả trước 10% lãi 0.0%; FE Credit 4 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Laptop Acer Swift Go 14 AI SFG14-I71-70RP - NX.JZHSV.003 (Ultra 7 358H, 32GB, 1TB, 2.8K 120Hz, Win11): mới mở: FE Credit 8 tháng trả trước 50% lãi 0.0%; MCredit 6 tháng trả trước 30% lãi 0.0%; MCredit 9 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40.0% lãi 0.0%; FE Credit 12 tháng trả trước 50.0% lãi 0.0%
-- Xiaomi Redmi Watch 6: mới mở: FE Credit 4 tháng trả trước 0% lãi 0.0%; FE Credit 4 tháng trả trước 10% lãi 0.0%; FE Credit 4 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- MacBook Air 15 inch M5 24GB/512GB 70W: mới mở: Home Credit 6 tháng trả trước 30% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- iMac 24 inch M4 24GB - 256GB: mới mở: Home Credit 6 tháng trả trước 30% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- MacBook Air 15 inch M5 24GB/512GB 35W: mới mở: Home Credit 6 tháng trả trước 30% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Laptop Asus Vivobook 14 X1404MA - EB219W (Core 5 320, 8GB, 512GB, Full HD, Win11): mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 18 tháng trả trước 0% lãi 0.0% | bị tắt: FE Credit 6 tháng trả trước 60.0% lãi 0.0%; FE Credit 6 tháng trả trước 70.0% lãi 0.0%; FE Credit 9 tháng trả trước 60.0% lãi 0.0%
-- iPhone 17 Pro Max 1TB: bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- vivo Y05e 4GB/64GB: mới mở: FE Credit 4 tháng trả trước 0.0% lãi 0.0%; FE Credit 4 tháng trả trước 10.0% lãi 0.0%; FE Credit 4 tháng trả trước 20.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Máy tính bảng Xiaomi Pad 8 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 0% lãi 0.0%; FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Samsung Galaxy Watch7 44mm dây silicone: mới mở: FE Credit 3 tháng trả trước 20.0% lãi 0.0%; FE Credit 3 tháng trả trước 30.0% lãi 0.0%; FE Credit 3 tháng trả trước 40.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40.0% lãi 0.0%; FE Credit 12 tháng trả trước 50.0% lãi 0.0%
-- MacBook Air 15 inch M5 16GB/1TB 35W: mới mở: Home Credit 6 tháng trả trước 30% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Laptop Acer Aspire Lite 15 AL15-411P-R7YP - NX.X1ZSV.001 (R3 3200U, 8GB, 256GB, 15.6 inch Full HD, Win11): mới mở: FE Credit 12 tháng trả trước 0% lãi 0.0%; FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Xiaomi 18 Pro Max 5G 12GB/512GB: mới mở: FE Credit 14 tháng trả trước 40.0% lãi 0.0%; FE Credit 9 tháng trả trước 40.0% lãi 0.0%; Home Credit 10 tháng trả trước 10.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%
-- Máy tính bảng Xiaomi Pad 8 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 0% lãi 0.0%; FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0%
-- Huawei Watch GT 5 Pro 46mm viền Titanium dây Titanium: mới mở: FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0%; FE Credit 3 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40.0% lãi 0.0%; FE Credit 12 tháng trả trước 50.0% lãi 0.0%
-- iPhone 18 Pro 1TB: mới mở: FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 15 tháng trả trước 30% lãi 0.0%; FE Credit 15 tháng trả trước 40% lãi 0.0% | bị tắt: FE Credit 3 tháng trả trước 0.0% lãi 0.0%; FE Credit 3 tháng trả trước 10.0% lãi 0.0%; FE Credit 3 tháng trả trước 20.0% lãi 0.0%
-- Điện thoại OPPO A6x 4GB/64GB: mới mở: FE Credit 4 tháng trả trước 10% lãi 0.0%; FE Credit 4 tháng trả trước 20% lãi 0.0%; FE Credit 4 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- iMac 24 inch M6 16GB/256GB 10-core GPU: mới mở: Home Credit 6 tháng trả trước 30% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Apple Watch SE 3 GPS + Cellular 40mm viền nhôm dây thể thao: mới mở: FE Credit 3 tháng trả trước 0% lãi 0.0%; FE Credit 3 tháng trả trước 10% lãi 0.0%; FE Credit 3 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Xiaomi 18 Pro Max 5G 12GB/256GB: mới mở: FE Credit 14 tháng trả trước 30.0% lãi 0.0%; FE Credit 9 tháng trả trước 30.0% lãi 0.0%; Home Credit 10 tháng trả trước 0.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%
-- iPhone 18 Pro Max 2TB: mới mở: FE Credit 15 tháng trả trước 50.0% lãi 0.0%; Home Credit 10 tháng trả trước 30.0% lãi 0.0%; Home Credit 10 tháng trả trước 40.0% lãi 0.0% | bị tắt: FE Credit 18 tháng trả trước 30.0% lãi 0.0%; FE Credit 18 tháng trả trước 40.0% lãi 0.0%; FE Credit 3 tháng trả trước 0.0% lãi 0.0%
-- Apple Watch Ultra 3 GPS + Cellular 49mm viền Titanium dây Alpine: mới mở: FE Credit 3 tháng trả trước 10% lãi 0.0%; FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- Apple Watch Series 11 GPS + Cellular 46mm viền nhôm dây thể thao: mới mở: FE Credit 3 tháng trả trước 10% lãi 0.0%; FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Điện thoại Xiaomi Redmi 15 5G 4GB/128GB: mới mở: FE Credit 4 tháng trả trước 0% lãi 0.0%; FE Credit 4 tháng trả trước 10% lãi 0.0%; FE Credit 4 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
-- MacBook Air 15 inch M5 24GB/1TB 35W: mới mở: Home Credit 6 tháng trả trước 30.0% lãi 0.0%; Home Credit 6 tháng trả trước 40.0% lãi 0.0%; Home Credit 6 tháng trả trước 50.0% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 15 tháng trả trước 20.0% lãi 0.0%; FE Credit 15 tháng trả trước 30.0% lãi 0.0%
-- Laptop Asus Vivobook 15 X1504VA - BQ295W (Core 7 150U, 16GB, 512GB, Full HD, Win11): mới mở: FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 18 tháng trả trước 0% lãi 0.0%; FE Credit 18 tháng trả trước 10% lãi 0.0% | bị tắt: FE Credit 6 tháng trả trước 60.0% lãi 0.0%; FE Credit 6 tháng trả trước 70.0% lãi 0.0%; FE Credit 9 tháng trả trước 60.0% lãi 0.0%
-- Asus Vivobook 16 X1607CA - MB399W (Ultra 7 255H, 16GB, 512GB, WUXGA, Win11): mới mở: FE Credit 18 tháng trả trước 0% lãi 0.0%; FE Credit 18 tháng trả trước 10% lãi 0.0%; FE Credit 8 tháng trả trước 20% lãi 0.0% | bị tắt: FE Credit 6 tháng trả trước 30.0% lãi 0.0%; FE Credit 6 tháng trả trước 60.0% lãi 0.0%; FE Credit 6 tháng trả trước 70.0% lãi 0.0%
-- Điện thoại Nothing Phone (4b) 5G 8GB/128GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 15 tháng trả trước 10% lãi 0.0%; FE Credit 18 tháng trả trước 10% lãi 0.0% | bị tắt: FE Credit 12 tháng trả trước 30.0% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
+- Huawei Watch Fit 5 42.9mm dây Fluoro: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%
+- Xiaomi 18 Pro 5G 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 30% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
+- Laptop Acer Swift Go 14 AI SFG14-I71-70RP - NX.JZHSV.003 (Ultra 7 358H, 32GB, 1TB, 2.8K 120Hz, Win11): mới mở: Home Credit 10 tháng trả trước 40% lãi 0.0%; Home Credit 10 tháng trả trước 50% lãi 0.0%; Home Credit 12 tháng trả trước 40% lãi 0.0%
+- Amazfit Balance 46mm dây nylon: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Laptop Acer Aspire Lite 14 AL14-44P-R0SP - NX.DMCSV.003 (R7 7730U, 8GB, 512GB, Full HD+, Win11): mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 6 tháng trả trước 10% lãi 0.0% | bị tắt: FE Credit 18 tháng trả trước 30% lãi 0.0%; FE Credit 18 tháng trả trước 40% lãi 0.0%; FE Credit 18 tháng trả trước 50% lãi 0.0%
+- Đồng hồ định vị trẻ em Kidcare Sight S5 4G: mới mở: Shinhan 4 tháng trả trước 30% lãi 0.0%; Shinhan 6 tháng trả trước 30% lãi 0.0%
+- Laptop Acer Gaming Nitro ProPanel ANV16-72-71T9 - NH.QUNSV.001 (Core 7 240H, 16GB, 512GB, RTX 5060 8GB, WUXGA 180Hz, Win11): mới mở: Home Credit 12 tháng trả trước 30% lãi 0.0%; Home Credit 12 tháng trả trước 40% lãi 0.0%; Home Credit 12 tháng trả trước 50% lãi 0.0%
+- Laptop HP HyperX Omen 15 ga0091TX - D72D7PA (i5 14450HX, 16GB, 512GB, RTX 5060 8GB, WUXGA 165Hz, Win11): mới mở: Home Credit 10 tháng trả trước 40% lãi 0.0%; Home Credit 10 tháng trả trước 50% lãi 0.0%; Home Credit 12 tháng trả trước 40% lãi 0.0%
+- Đồng hồ định vị trẻ em Kidcare Sight S1: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- MSI Cyborg 15 Max C13WE - 422VN (i7 13620H, 16GB, 512GB, RTX 5050 8GB, Full HD 144Hz, Win11): mới mở: FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 18 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 40% lãi 0.0%
+- Đồng hồ định vị trẻ em imoo X10: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Laptop SingPC M16-i382 (i3 1215U, 8GB, 256GB, WUXGA, Win11 Pro): mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%
+- Đồng hồ định vị trẻ em imoo Z7 4G My Little Pony: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Laptop Lenovo Gaming LOQ 15IRX10 - 83JE00PEVN (i7 13650HX, 16GB, 512GB, RTX 5050 8GB, Full HD 144Hz, Win11): mới mở: Shinhan 12 tháng trả trước 40% lãi 0.0%; Shinhan 12 tháng trả trước 50% lãi 0.0%; Shinhan 12 tháng trả trước 60% lãi 0.0%
+- Đồng Hồ Định Vị Trẻ Em imoo Z1 Xanh dương: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Amazfit Bip 6 46.3mm dây silicone: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Laptop Lenovo Ideapad Slim 5 OLED 14AGP11 - 83S1003FVN (R7 445, 32GB, 512GB, WUXGA OLED, Win11): mới mở: FE Credit 6 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%; Home Credit 6 tháng trả trước 40% lãi 0.0%
+- Điện thoại Motorola Razr 60 5G 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Garmin Forerunner 570 47mm dây silicone: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- iPhone 18 Pro 1TB: mới mở: Home Credit 10 tháng trả trước 40% lãi 0.0%; Home Credit 10 tháng trả trước 50% lãi 0.0%; Home Credit 12 tháng trả trước 40% lãi 0.0%
+- iPhone 18 Pro Max 512GB: mới mở: FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 15 tháng trả trước 50% lãi 0.0%
+- Điện thoại Tecno Spark Go 3 4GB/64GB: mới mở: Shinhan 12 tháng trả trước 70% lãi 0.0%; Shinhan 6 tháng trả trước 70% lãi 0.0%; Shinhan 8 tháng trả trước 70% lãi 0.0%
+- Điện thoại realme P4 Power 5G 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Laptop Asus TUF Gaming A16 FA608UM - RV266W (R7 260, 16GB, 512GB, RTX5060 8GB, Full HD+ 165Hz, Win11): mới mở: FE Credit 8 tháng trả trước 50% lãi 0.0%; FE Credit 9 tháng trả trước 50% lãi 0.0%; Home Credit 12 tháng trả trước 30% lãi 0.0%
+- Điện thoại HONOR 400 5G 12GB/256GB Đen: mới mở: FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%
+- Apple Watch Series 12 GPS + Cellular 46mm viền nhôm dây silicone: mới mở: FE Credit 18 tháng trả trước 40% lãi 0.0%; FE Credit 18 tháng trả trước 50% lãi 0.0%; FE Credit 3 tháng trả trước 30% lãi 0.0%
+- iPhone 17e 512GB: mới mở: FE Credit 3 tháng trả trước 20% lãi 0.0%; FE Credit 8 tháng trả trước 20% lãi 0.0%; FE Credit 9 tháng trả trước 20% lãi 0.0%
+- Đồng hồ định vị trẻ em imoo Z3: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Xiaomi 18 Pro Max 5G 12GB/512GB: mới mở: FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 12 tháng trả trước 60% lãi 0.0%; FE Credit 12 tháng trả trước 70% lãi 0.0%
+- Điện thoại Nothing Phone (4b) 5G 8GB/128GB: mới mở: FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%
+- Đồng hồ định vị trẻ em Kidcare Sight S26 4G: mới mở: Shinhan 4 tháng trả trước 30% lãi 0.0%; Shinhan 6 tháng trả trước 30% lãi 0.0%
+- Đồng hồ định vị trẻ em Kidcare Sight S1: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Điện thoại Motorola Edge 70 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Điện thoại Nothing Phone (4a) 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%
+- Đồng hồ định vị trẻ em Kidcare Sight S26 4G: mới mở: Shinhan 4 tháng trả trước 30% lãi 0.0%; Shinhan 6 tháng trả trước 30% lãi 0.0%
+- Điện thoại Motorola Razr 60 5G 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Điện thoại Tecno Pova Curve 2 5G 8GB/128GB: bị tắt: FE Credit 6 tháng trả trước 40% lãi 0.0%; FE Credit 6 tháng trả trước 50% lãi 0.0%
+- Điện thoại realme P4 Power 5G 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Điện thoại HONOR X9d 5G 8GB/256GB: mới mở: FE Credit 12 tháng trả trước 10% lãi 0.0%; FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%
+- Điện thoại Nothing Phone (4a) 12GB/256GB: mới mở: FE Credit 12 tháng trả trước 20% lãi 0.0%; FE Credit 12 tháng trả trước 30% lãi 0.0%; FE Credit 12 tháng trả trước 40% lãi 0.0%
+- Huawei Watch Fit 4 43mm dây silicone: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%
+- Laptop MSI Gaming Cyborg 15 A13UC - 2088VN (i5 13420H, 16GB, 512GB, RTX 3050 4GB, Full HD 144Hz, Win11): mới mở: Shinhan 12 tháng trả trước 60% lãi 0.0%; Shinhan 12 tháng trả trước 70% lãi 0.0%; Shinhan 15 tháng trả trước 60% lãi 0.0%
+- Suunto Run 46mm dây nylon: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%; FE Credit 3 tháng trả trước 50% lãi 0.0%; FE Credit 8 tháng trả trước 50% lãi 0.0%
+- Huawei Watch Fit 5 42.9mm dây nylon: mới mở: FE Credit 3 tháng trả trước 40% lãi 0.0%
+- Huawei Watch D3 46.5mm dây da: bị tắt: FE Credit 8 tháng trả trước 50% lãi 0.0%; Home Credit 4 tháng trả trước 50% lãi 0.0%; Home Credit 6 tháng trả trước 50% lãi 0.0%
+- Asus TUF Gaming A15 FA506NCG - HN396W (R7 155, 8GB, 512GB, RTX 3050 4GB, Full HD 144Hz, Win11): mới mở: Shinhan 12 tháng trả trước 60% lãi 0.0%; Shinhan 12 tháng trả trước 70% lãi 0.0%; Shinhan 15 tháng trả trước 60% lãi 0.0%
+- Điện thoại Tecno Spark Go 3 4GB/64GB: mới mở: Shinhan 12 tháng trả trước 70% lãi 0.0%; Shinhan 6 tháng trả trước 70% lãi 0.0%; Shinhan 8 tháng trả trước 70% lãi 0.0%
+- iPhone 18 Pro Max 512GB: mới mở: FE Credit 12 tháng trả trước 40% lãi 0.0%; FE Credit 12 tháng trả trước 50% lãi 0.0%; FE Credit 15 tháng trả trước 50% lãi 0.0%
+- Laptop Acer Gaming Predator Helios Neo 16 PHN16-I31-50H7 - NH.U4SSV.001 (i5 14450HX, 32GB, 512GB, RTX 5050 8GB, Full HD+ 180Hz, Win11): mới mở: Home Credit 10 tháng trả trước 40% lãi 0.0%; Home Credit 10 tháng trả trước 50% lãi 0.0%; Home Credit 12 tháng trả trước 40% lãi 0.0%
+- Asus TUF Gaming A15 FA506NCG - HN390W (R7 155, 16GB, 512GB, RTX 3050 4GB, Full HD 144Hz, Win11): mới mở: Shinhan 12 tháng trả trước 70% lãi 0.0%; Shinhan 15 tháng trả trước 70% lãi 0.0%; Shinhan 18 tháng trả trước 70% lãi 0.0%

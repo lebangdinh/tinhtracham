@@ -321,7 +321,7 @@ button:active,.sugg .row:active{transform:scale(.985)}
 <div class="controls">
 <div class="field"><label for="pct">Trả trước (%)</label><div class="range-row"><input type="range" id="pct" min="0" max="90" step="1" value="20" oninput="syncPct(this.value)"><b id="pctv">20%</b></div><div class="pct-quick" id="pctQuick"></div></div>
 <div class="field"><label for="down">Số tiền trả trước (đ)</label><input id="down" type="text" inputmode="numeric" oninput="downInput(this)"><span id="downPct" class="muted"></span></div>
-<div class="field"><label for="priceEdit">Giá sản phẩm (đ) — sửa được theo giá tại cửa hàng</label><input id="priceEdit" type="text" inputmode="numeric" oninput="editPrice(this)"></div>
+<div class="field"><label for="priceEdit">Giá tính trả chậm (đ) — sửa được theo giá tại cửa hàng</label><input id="priceEdit" type="text" inputmode="numeric" oninput="editPrice(this)"></div>
 <div class="field"><label class="fee-box"><input type="checkbox" id="fee" checked onchange="renderPkgs()"> Có phí thu hộ 12.000đ/tháng</label></div>
 </div>
 <label>Kỳ hạn (theo gói sản phẩm hỗ trợ)</label>
@@ -530,10 +530,12 @@ function renderVersions(){
   +'<div class="version-row">'+rows.map(({p,idx})=>{
    const active=p===cur;
    const label=specLabel(p)||p.name;
+   const instDiff=p._installmentPrice&&p._basePrice&&p._installmentPrice!==p._basePrice;
    return '<button type="button" class="version-btn'+(active?' active':'')+'"'
     +(active?' disabled':' onclick="pick('+idx+')"')
-    +' title="'+esc(p.name)+'">'+esc(label)
-    +' — <span class="version-price">'+(p._basePrice||p.price).toLocaleString('vi-VN')+'đ</span></button>';
+    +' title="'+esc(p.name+(instDiff?' — giá trả chậm 0%: '+p._installmentPrice.toLocaleString('vi-VN')+'đ':''))+'">'+esc(label)
+    +' — <span class="version-price">'+(p._basePrice||p.price).toLocaleString('vi-VN')+'đ</span>'
+    +(instDiff?' <span class="muted">(trả chậm '+p._installmentPrice.toLocaleString('vi-VN')+'đ)</span>':'')+'</button>';
   }).join('')+'</div>';
 }
 function displayNameFor(rows){
@@ -549,13 +551,35 @@ function displayNameFor(rows){
  }
  return prefix;
 }
-// Số tiền tuyệt đối trong gói (downAmount/monthly) chỉ đúng với giá của
-// đúng sản phẩm lúc quét. Dữ liệu cũ có gói lẫn từ sản phẩm khác (vd máy
-// 8,19 triệu hiện trả trước 12.147.000đ của máy 40,49 triệu) và giá tại
-// shop sửa tay cũng làm số cũ sai. Vì vậy mọi nơi hiển thị đều TÍNH LẠI
-// từ giá hiện tại + điều khoản gói (% trả trước, kỳ hạn, lãi phẳng/tháng:
-// tiền tháng = ceil(vay*(1+lãi%*tháng)/tháng/500)*500, khớp số web trả),
-// đồng thời loại gói mà số tiền gốc lệch hẳn giá gốc của sản phẩm.
+// Số tiền tuyệt đối trong gói (downAmount/monthly) chỉ đúng với GIÁ
+// TRẢ CHẬM của đúng sản phẩm lúc quét (installmentPrice). Giá này có
+// thể khác giá hiển thị/khuyến mại: OPPO Find X10 Pro Max 16GB/512GB
+// ngày 01/01/2027 giá hiển thị 46.900.000đ nhưng web ghi giá đó không
+// áp dụng trả chậm đặc biệt, gói 0% tính trên 49.900.000đ — kiểm gói
+// theo giá hiển thị sẽ loại sạch gói thật và sản phẩm biến mất khỏi
+// tool. Dữ liệu cũ cũng có gói lẫn từ sản phẩm khác (vd máy 8,19
+// triệu hiện trả trước 12.147.000đ của máy 40,49 triệu) và giá tại
+// shop sửa tay cũng làm số cũ sai. Vì vậy mọi nơi hiển thị đều TÍNH
+// LẠI từ giá tính trả chậm hiện tại + điều khoản gói (% trả trước,
+// kỳ hạn, lãi phẳng/tháng: tiền tháng =
+// ceil(vay*(1+lãi%*tháng)/tháng/500)*500, khớp số web trả), đồng
+// thời loại gói mà số tiền gốc lệch hẳn giá trả chậm của sản phẩm.
+function packageBasePrice(x,fallback){
+ const v=Number(x&&x.installmentPrice);
+ return v>0?v:(Number(fallback)||0);
+}
+function productInstallmentPrice(p){
+ const v=Number(p&&(p.installmentPrice||p._installmentPrice));
+ if(v>0)return v;
+ const counts=new Map();
+ for(const x of (p&&p.packages)||[]){
+  const n=Number(x&&x.installmentPrice);
+  if(n>0)counts.set(n,(counts.get(n)||0)+1);
+ }
+ let best=0,bestCount=0;
+ for(const [n,c] of counts)if(c>bestCount||c===bestCount&&n>best){best=n;bestCount=c}
+ return best||Number(p&&p.price)||0;
+}
 function pkgDownPercent(x,basePrice){
  if(x&&x.downPercent!=null&&Number.isFinite(Number(x.downPercent)))return Number(x.downPercent);
  if(x&&x.downAmount!=null&&basePrice>0)return Number(x.downAmount)/basePrice*100;
@@ -573,13 +597,17 @@ function pkgCalc(x,price,basePrice,downOverride){
 }
 function validPackage(x,basePrice){
  if(!x||!x.partner||!(Number(x.months)>=1&&Number(x.months)<=60))return false;
- if(!(basePrice>0))return true;
- const pct=pkgDownPercent(x,basePrice);
- if(pct==null)return !(Number(x.downAmount)>basePrice);
+ // Kiểm theo giá trả chậm của chính gói; basePrice là giá hiển thị
+ // chỉ để chặn gói lẫn từ máy khác hẳn (tỉ lệ vô lý).
+ const ref=packageBasePrice(x,basePrice);
+ if(!(ref>0))return true;
+ if(basePrice>0&&ref!==basePrice&&!(ref/basePrice>=0.4&&ref/basePrice<=3))return false;
+ const pct=pkgDownPercent(x,ref);
+ if(pct==null)return !(Number(x.downAmount)>ref);
  if(pct<0||pct>95)return false;
- if(x.downAmount!=null&&Math.abs(Number(x.downAmount)-basePrice*pct/100)>Math.max(10000,basePrice*0.02))return false;
+ if(x.downAmount!=null&&Math.abs(Number(x.downAmount)-ref*pct/100)>Math.max(10000,ref*0.02))return false;
  if(x.monthly!=null&&x.interest!=null){
-  const calc=pkgCalc(x,basePrice,basePrice);
+  const calc=pkgCalc(x,ref,ref);
   if(Math.abs(Number(x.monthly)-calc.monthly)>Math.max(2000,calc.monthly*0.04))return false;
  }
  return true;
@@ -597,7 +625,7 @@ function groupProducts(list){return finalizeGroups(collectGroups(list))}
 function collectGroups(list,map){
  map=map||new Map();
  for(const p of list){
-  const ck=configKey(p),key=[p.source||'',ck,p.price||0].join('|');
+  const ck=configKey(p),key=[p.source||'',ck,p.price||0,productInstallmentPrice(p)||0].join('|');
   if(!map.has(key))map.set(key,{ck,rows:[]});
   map.get(key).rows.push(p);
  }
@@ -607,7 +635,12 @@ function finalizeGroups(map,entries,pricesByConfig){
  const groups=(entries||[...map.values()]).map(({ck,rows})=>{
   const rep=[...rows].sort((a,b)=>((b.packages||[]).length-(a.packages||[]).length)||((b.promo||[]).length-(a.promo||[]).length)||((b.canBuy?1:0)-(a.canBuy?1:0)))[0];
   const g={...rep};
-  g._basePrice=rep.price||rows[0].price||0;g.price=g._basePrice;
+  g._basePrice=rep.price||rows[0].price||0;
+  g._installmentPrice=productInstallmentPrice(rep)||g._basePrice;
+  g.installmentPrice=g._installmentPrice;
+  // cur.price là giá tính trả chậm (gói tính trên giá này); giá hiển
+  // thị/khuyến mại giữ ở _basePrice để hiện riêng khi hai giá khác nhau.
+  g.price=g._installmentPrice;
   g.name=displayNameFor(rows);g._configKey=ck;g._variantCount=rows.length;
   g._variantCodes=uniq(rows.map(p=>p.code));g._variantNames=uniq(rows.map(p=>p.name));
   g.alias=uniq(rows.flatMap(p=>[p.alias||'',p.name||''])).join(' ');
@@ -617,7 +650,7 @@ function finalizeGroups(map,entries,pricesByConfig){
   else{
    const pkgMap=new Map();
    for(const arr of pkgArrays)for(const x of arr){
-    const k=[x.partner,x.months,x.downPercent,x.interest].join('|');
+    const k=[x.partner,x.months,x.downPercent,x.interest,packageBasePrice(x,g._installmentPrice)].join('|');
     if(!pkgMap.has(k))pkgMap.set(k,x);
    }
    g.packages=[...pkgMap.values()];
@@ -637,7 +670,7 @@ function finalizeGroups(map,entries,pricesByConfig){
    // chỉ thuộc gói có lãi đã bỏ) để không hiện thẻ/báo giá ước tính.
    g.partners=[];g.terms={};g.termsAll=[];
   }
-  const downs=uniq(g.packages.map(x=>pkgDownPercent(x,g._basePrice))).map(Number).filter(Number.isFinite);
+  const downs=uniq(g.packages.map(x=>pkgDownPercent(x,packageBasePrice(x,g._installmentPrice)))).map(Number).filter(Number.isFinite);
   if(!downs.length)delete g.downPaymentPercent;
   if(downs.length)g.downPaymentPercent=Math.min(...downs);
   const fees=rows.map(p=>p.fee).filter(x=>x!=null);if(fees.length)g.fee=fees[0];
@@ -653,9 +686,9 @@ function finalizeGroups(map,entries,pricesByConfig){
   for(const g of groups){
    const k=(g.source||'')+'|'+g._configKey;
    if(!pricesByConfig.has(k))pricesByConfig.set(k,new Set());
-   pricesByConfig.get(k).add(g.price||0);
+   pricesByConfig.get(k).add(g._basePrice||g.price||0);
   }}
- for(const g of groups)g._otherPrices=[...(pricesByConfig.get((g.source||'')+'|'+g._configKey)||[])].filter(x=>x!==(g.price||0)).sort((a,b)=>a-b);
+ for(const g of groups)g._otherPrices=[...(pricesByConfig.get((g.source||'')+'|'+g._configKey)||[])].filter(x=>x!==(g._basePrice||g.price||0)).sort((a,b)=>a-b);
  return groups;
 }
 let DATA=groupProducts(DEMO),cur=DATA[0];
@@ -664,10 +697,10 @@ function search(v){const q=norm(v).replace(/\s+/g,' ').trim();const box=document
  const words=q.split(' ');
  const rows=DATA.map((p,idx)=>({p,idx})).filter(({p})=>p._searchText.includes(q)||words.every(w=>p._searchText.includes(w)))
   .sort((a,b)=>((a.p._searchText.includes(q)?0:1)-(b.p._searchText.includes(q)?0:1))||a.p.name.length-b.p.name.length||a.p.price-b.p.price||a.p.name.localeCompare(b.p.name));
- const limit=window.innerWidth<=760?40:100;box.innerHTML=rows.slice(0,limit).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${(p._basePrice||p.price).toLocaleString('vi-VN')}đ</div></div>`).join('')
+ const limit=window.innerWidth<=760?40:100;box.innerHTML=rows.slice(0,limit).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._installmentPrice&&p._basePrice&&p._installmentPrice!==p._basePrice?` • giá trả chậm 0%: ${p._installmentPrice.toLocaleString('vi-VN')}đ`:''}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${(p._basePrice||p.price).toLocaleString('vi-VN')}đ</div></div>`).join('')
   +(rows.length>limit?`<div class="more">Còn ${(rows.length-limit).toLocaleString('vi-VN')} phiên bản nữa, anh/chị gõ thêm tên/cấu hình để lọc nhé.</div>`:'')
   ||'<div class="empty">Không thấy sản phẩm, thử gõ ngắn hơn ạ</div>'}
-function pick(idx){cur=DATA[idx]||DATA[0];const qEl=document.getElementById('q');if(qEl&&window.innerWidth<=760)qEl.blur();cur.price=cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick();
+function pick(idx){cur=DATA[idx]||DATA[0];const qEl=document.getElementById('q');if(qEl&&window.innerWidth<=760)qEl.blur();cur.price=cur._installmentPrice||cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick();
  // Chọn xong cuộn ngay tới tùy chọn trả góp (thẻ chi tiết đã đưa
  // xuống dưới, không còn là điểm dừng đầu tiên như trước).
  const oc=document.getElementById('optionsCard');
@@ -675,7 +708,7 @@ function pick(idx){cur=DATA[idx]||DATA[0];const qEl=document.getElementById('q')
 function fmtEl(el){const n=+(el.value.replace(/[^0-9]/g,''))||0;el.value=n?n.toLocaleString('vi-VN'):'';return n}
 function editPrice(el){cur.price=fmtEl(el);detail();syncPct(document.getElementById('pct').value)}
 function packageScore(x,price,basePrice){
- const c=pkgCalc(x,price,basePrice);
+ const c=pkgCalc(x,price,packageBasePrice(x,basePrice));
  return [x.interest==null?Infinity:Number(x.interest),c.diffAmount,c.monthly,-(Number(x.months)||0),c.downPercent==null?Infinity:c.downPercent,c.downAmount];
 }
 function bestPackages(pkgs,price,basePrice){
@@ -690,7 +723,7 @@ function bestPackages(pkgs,price,basePrice){
  return [...byPartner.values()].sort((a,b)=>String(a.partner).localeCompare(String(b.partner)));
 }
 function packageLine(x){
- const c=pkgCalc(x,cur.price,cur._basePrice);
+ const c=pkgCalc(x,cur.price,packageBasePrice(x,cur._installmentPrice||cur._basePrice));
  return `<li><b>${esc(x.partner)}</b> — ${esc(c.months)} tháng${c.downPercent!=null?', trả trước '+fmtPct(c.downPercent)+'%':''}, ${Number(c.downAmount).toLocaleString('vi-VN')}đ${x.interest!=null?', lãi '+fmtInterest(x.interest)+'%':''}, ${Number(c.monthly).toLocaleString('vi-VN')}đ/tháng</li>`;
 }
 // Khuyến mại đại diện (anh chốt 31/12/2026): web trả tới 12 khuyến mại
@@ -804,10 +837,11 @@ function detail(resetFolds){
  const pe=document.getElementById('priceEdit');
  if(document.activeElement!==pe)pe.value=cur.price.toLocaleString('vi-VN');
  const curLine=document.getElementById('curLine');
- if(curLine){curLine.innerHTML='📌 '+esc(cur.name)+' — <span class="cur-price">'+cur.price.toLocaleString('vi-VN')+'đ</span>';curLine.title=cur.name}
+ const priceDiffers=cur._installmentPrice&&cur._basePrice&&cur._installmentPrice!==cur._basePrice;
+ if(curLine){curLine.innerHTML='📌 '+esc(cur.name)+' — <span class="cur-price">'+cur.price.toLocaleString('vi-VN')+'đ</span>'+(priceDiffers?' <span class="muted">(giá trả chậm 0%; giá hiển thị '+cur._basePrice.toLocaleString('vi-VN')+'đ)</span>':'');curLine.title=cur.name}
  renderVersions();
  const zeroPkgs=zeroInterestPackages(cur.packages);
- const best=bestPackages(zeroPkgs,cur.price,cur._basePrice);
+ const best=bestPackages(zeroPkgs,cur.price,cur._installmentPrice||cur._basePrice);
  const codes=(cur._variantCodes||[]).slice(0,8).join(', ')+((cur._variantCodes||[]).length>8?', …':'');
  const promoCount=cleanPromos(cur.promo).length;
  const sn=getStoreNote(cur)||{};
@@ -815,6 +849,7 @@ function detail(resetFolds){
   sn.price?'giá shop đã lưu '+Number(sn.price).toLocaleString('vi-VN')+'đ':'']
   .filter(Boolean).join(' • ');
  document.getElementById('detail').innerHTML=`<h2>${esc(cur.name)}</h2><div class="price">${cur.price.toLocaleString('vi-VN')}đ</div>`
+ +(priceDiffers?`<p class="muted">Giá trên là <b>giá trả chậm 0%</b> web dùng để tính gói. Giá hiển thị/khuyến mại trên web: <b>${cur._basePrice.toLocaleString('vi-VN')}đ</b> — hai giá khác nhau, anh/chị xác nhận lại tại cửa hàng trước khi chốt nhé.</p>`:'')
  +'<details class="fold" id="infoFold"><summary>ℹ️ Thông tin thêm'
  +(infoHint?' ('+esc(infoHint)+')':'')
  +' <span class="fold-hint">— bấm để hiện tất cả</span></summary>'
@@ -892,7 +927,9 @@ function expandRow(d,pkgSets,r){
   const terms={};for(const x of packages){if(x.partner&&x.months){terms[x.partner]=terms[x.partner]||[];if(!terms[x.partner].includes(x.months))terms[x.partner].push(x.months)}}
   for(const k in terms)terms[k].sort((a,b)=>a-b);
   const ex=r[12]||{};
-  return{name:r[0],alias:aliasOf(r[0]),price:r[1],source,code:r[3],
+  return{name:r[0],alias:aliasOf(r[0]),price:r[1],
+   installmentPrice:Number(r[14])||productInstallmentPrice({price:r[1],packages}),
+   source,code:r[3],
    url:r[4]?(r[4].startsWith('/')?'https://www.'+source+r[4]:r[4]):'',
    promo:(d.promoSets||[])[r[5]]||[],packages,
    partners,terms,
@@ -903,7 +940,7 @@ function expandRow(d,pkgSets,r){
 }
 async function expandDataAsync(d){
  if(!d||d.v!==2||!Array.isArray(d.products))return d;
- const pkgSets=(d.pkgSets||[]).map(set=>(set||[]).map(x=>({partner:(d.partners||[])[x[0]]||'',months:x[1],downPercent:x[2],interest:x[3],monthly:x[4],downAmount:x[5],diffAmount:x[6]})));
+ const pkgSets=(d.pkgSets||[]).map(set=>(set||[]).map(x=>({partner:(d.partners||[])[x[0]]||'',months:x[1],downPercent:x[2],interest:x[3],monthly:x[4],downAmount:x[5],diffAmount:x[6],installmentPrice:x[7]})));
  const products=new Array(d.products.length);
  for(let i=0;i<d.products.length;i++){
   products[i]=expandRow(d,pkgSets,d.products[i]);
@@ -946,8 +983,11 @@ const ONLY_ZERO_INTEREST_PACKAGES=true;
 async function applyData(d0){
  const d=await expandDataAsync(d0);
  if(!d||!d.products||!d.products.length)return false;
- const allRaw=d.products.map(p=>({promo:[],partners:[],terms:{},...p,
-  packages:zeroInterestPackages(p.packages)}));
+ const allRaw=d.products.map(p=>{
+  const packages=zeroInterestPackages(p.packages);
+  return{promo:[],partners:[],terms:{},...p,packages,
+   installmentPrice:Number(p.installmentPrice)||productInstallmentPrice({...p,packages})};
+ });
  const raw=allRaw.filter(p=>!DISABLED_SOURCES.has(p.source||'')&&(!ONLY_ZERO_INTEREST_PACKAGES||p.packages.length));
  if(!raw.length)return false;
  const removedDisabled=allRaw.some(p=>DISABLED_SOURCES.has(p.source||''))?1:0;
@@ -1022,7 +1062,7 @@ async function refreshDataAfterSync(){
  if(!r.ok)throw new Error('chưa đọc được dữ liệu mới');
  const d=await r.json();if(!await applyData(d))throw new Error('dữ liệu mới chưa có sản phẩm');
  const idx=DATA.findIndex(p=>p.name===keepName||(keepKey&&p._configKey===keepKey));
- if(idx>=0){cur=DATA[idx];cur.price=cur._basePrice||cur.price;const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();syncPct(keepPct)}
+ if(idx>=0){cur=DATA[idx];cur.price=cur._installmentPrice||cur._basePrice||cur.price;const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();syncPct(keepPct)}
  if(keepQ)search(keepQ);
 }
 async function pollSync(){
@@ -1113,7 +1153,7 @@ function storeNoteHtml(){const sn=getStoreNote(cur)||{};
 function saveStoreNote(){const price=+(document.getElementById('storePrice').value.replace(/[^0-9]/g,''))||0;
  const all=store.get('tool_store_notes',{});all[prodKey(cur)]={price,note:document.getElementById('storeNote').value.trim()};store.set('tool_store_notes',all);
  if(price){cur.price=price;detail();syncPct(document.getElementById('pct').value)}else detail()}
-function clearStoreNote(){const all=store.get('tool_store_notes',{});delete all[prodKey(cur)];store.set('tool_store_notes',all);cur.price=cur._basePrice||cur.price;detail();syncPct(document.getElementById('pct').value)}
+function clearStoreNote(){const all=store.get('tool_store_notes',{});delete all[prodKey(cur)];store.set('tool_store_notes',all);cur.price=cur._installmentPrice||cur._basePrice||cur.price;detail();syncPct(document.getElementById('pct').value)}
 // Tính đúng một gói 0% theo đối tác + kỳ hạn đang chọn + số tiền
 // trả trước đang nhập. Thẻ gói, bảng so sánh, báo giá và ảnh tải ở
 // mỗi gói đều dùng chung kết quả này nên số liệu luôn khớp nhau.
@@ -1125,11 +1165,12 @@ function partnerCalc(partner){
  const down=Math.min(downRaw,cur.price||downRaw);
  const fee=document.getElementById('fee').checked?12000:0;
  const actualPct=cur.price?down/cur.price*100:0;
+ const pkgBase=x=>packageBasePrice(x,cur._installmentPrice||cur._basePrice);
  const cands=zeroInterestPackages(cur.packages)
   .filter(x=>x.partner===partner&&Number(x.months)===selMonth)
-  .sort((a,b)=>Math.abs((pkgDownPercent(a,cur._basePrice)??actualPct)-actualPct)-Math.abs((pkgDownPercent(b,cur._basePrice)??actualPct)-actualPct)||pkgCalc(a,cur.price,cur._basePrice,down).monthly-pkgCalc(b,cur.price,cur._basePrice,down).monthly);
+  .sort((a,b)=>Math.abs((pkgDownPercent(a,pkgBase(a))??actualPct)-actualPct)-Math.abs((pkgDownPercent(b,pkgBase(b))??actualPct)-actualPct)||pkgCalc(a,cur.price,pkgBase(a),down).monthly-pkgCalc(b,cur.price,pkgBase(b),down).monthly);
  if(!cands.length)return null;
- const calc=pkgCalc(cands[0],cur.price,cur._basePrice,down);
+ const calc=pkgCalc(cands[0],cur.price,pkgBase(cands[0]),down);
  const monthlyNoFee=calc.monthly;
  const monthly=monthlyNoFee+fee;
  const totalInstallment=monthlyNoFee*selMonth;
@@ -1216,14 +1257,24 @@ function applyShopPhone(text){
  else lines.push('📞 '+phone);
  return lines.join('\n');
 }
+function quotePriceLines(sn){
+ // Giá hiển thị/khuyến mại có thể khác giá trả chậm gói 0% tính trên
+ // (OPPO Find X10 Pro Max 01/01/2027: 46,9 triệu / 49,9 triệu) —
+ // báo giá ghi rõ cả hai, không để khách hiểu gói tính trên giá
+ // khuyến mại. Giá shop/sửa tay thì chỉ ghi giá đang tính.
+ if(sn&&sn.price)return `💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ (giá tại shop)\n`;
+ if(cur._installmentPrice&&cur._basePrice&&cur._installmentPrice!==cur._basePrice&&cur.price===cur._installmentPrice)
+  return `💰 Giá hiển thị: ${cur._basePrice.toLocaleString('vi-VN')}đ\n💳 Giá trả chậm 0%: ${cur._installmentPrice.toLocaleString('vi-VN')}đ\n`;
+ return `💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ\n`;
+}
 function quoteText(){const rows=compareRows(),best=rows[0],fee=document.getElementById('fee').checked;
  const sn=getStoreNote(cur);
  const promoAll=cleanPromos(cur.promo);
- if(!best)return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
+ if(!best)return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
   +`💳 Kỳ hạn ${selMonth} tháng hiện chưa có gói 0% lãi suất cho sản phẩm này.\n`
   +(promoAll.length?'🎁 Khuyến mại đầy đủ ('+promoAll.length+' ưu đãi):\n'+promoAll.map(t=>'• '+t).join('\n')+'\n':'')
   +`🏪 Thế Giới Di Động Topzone\n📍 351 Nguyễn Hữu Thọ\n📞 ${getShopPhone()}\n* Giá/gói theo dữ liệu đồng bộ, anh/chị xác nhận lại tại cửa hàng nhé.`;
- return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
+ return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
  +`💳 Gói 0% tốt nhất: ${best.partner} — ${best.months} tháng, lãi 0%\n`
  +`• Trả trước: ${Number(best.downAmount).toLocaleString('vi-VN')}đ${best.downPercent!=null?' ('+fmtPct(best.downPercent)+'%)':''}\n`
  +`• Mỗi tháng: ${Number(best.monthly).toLocaleString('vi-VN')}đ${fee?' (đã gồm phí thu hộ 12.000đ/tháng)':''}\n`
@@ -1478,11 +1529,11 @@ async function shareQuoteImage(){const st=document.getElementById('quoteStatus')
 function packageQuoteText(partner){
  const r=partnerCalc(partner),sn=getStoreNote(cur);
  const promoAll=cleanPromos(cur.promo);
- if(!r)return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
+ if(!r)return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
   +`💳 ${partner} — kỳ hạn ${selMonth} tháng hiện chưa có gói 0% lãi suất cho sản phẩm này.\n`
   +(promoAll.length?'🎁 Khuyến mại đầy đủ ('+promoAll.length+' ưu đãi):\n'+promoAll.map(t=>'• '+t).join('\n')+'\n':'')
   +`🏪 Thế Giới Di Động Topzone\n📍 351 Nguyễn Hữu Thọ\n📞 ${getShopPhone()}\n* Giá/gói theo dữ liệu đồng bộ, anh/chị xác nhận lại tại cửa hàng nhé.`;
- return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n💰 Giá: ${cur.price.toLocaleString('vi-VN')}đ${sn&&sn.price?' (giá tại shop)':''}\n`
+ return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
  +`💳 ${r.partner} — ${r.months} tháng, lãi 0%\n`
  +`• Trả trước: ${Number(r.downAmount).toLocaleString('vi-VN')}đ (${fmtPct(r.downPercent)}%)\n`
  +`• Mỗi tháng: ${Number(r.monthly).toLocaleString('vi-VN')}đ${r.fee?' (đã gồm phí thu hộ 12.000đ/tháng)':''}\n`

@@ -146,7 +146,7 @@ def _env_int(name, default, lo, hi):
         return max(lo, min(hi, int(os.environ.get(name, default))))
     except Exception:
         return default
-PACKAGE_WORKERS = _env_int("SYNC_PACKAGE_WORKERS", 12, 1, 16)
+PACKAGE_WORKERS = _env_int("SYNC_PACKAGE_WORKERS", 16, 1, 16)
 GRID_WORKERS = _env_int("SYNC_GRID_WORKERS", 2, 1, 3)
 # Bộ giới hạn lượt gọi giỏ tách theo từng web (01/01/2027 17:04):
 # TopZone và Thế Giới Di Động là hai gateway/host khác nhau, một web
@@ -181,8 +181,10 @@ ALIASES = {"iphone": "ip", "pro max": "pm", "samsung": "ss", "galaxy": "glx",
 class _AdaptiveLimiter:
     """Giới hạn lượt gọi đang bay, tự thích ứng với từng web.
 
-    - Bắt đầu ở mức start; cứ 25 lượt thành công liên tiếp thì tăng
-      1, tối đa maximum.
+    - Bắt đầu ở mức start; cứ tích lũy đủ 40 lượt thành công thì
+      tăng 1, tối đa maximum. Timeout/lỗi chỉ trừ bớt điểm tích lũy,
+      không xóa sạch như bản cũ (lỗi ~4% làm gần như không bao giờ
+      có 25 lượt OK liên tiếp, giới hạn bị ghim gần sàn).
     - Gặp 429/503: giảm một nửa mức song song (tối thiểu 2) và nghỉ
       theo Retry-After của web (tôn trọng web, trần 120s) hoặc
       backoff 5->30s. Đang nghỉ thì các lượt 429 tiếp theo KHÔNG
@@ -236,7 +238,7 @@ class _AdaptiveLimiter:
                 self.stats["ok"] += 1
                 self.success_streak += 1
                 self.overload_streak = 0
-                if self.success_streak >= 25 and self.limit < self.maximum:
+                if self.success_streak >= 40 and self.limit < self.maximum:
                     self.limit = min(self.maximum, self.limit + 1)
                     self.success_streak = 0
             elif outcome == "overload":
@@ -253,14 +255,14 @@ class _AdaptiveLimiter:
                     self.cooldown_until = now + delay
             elif outcome == "timeout":
                 self.stats["timeout"] += 1
-                self.success_streak = 0
-                self.limit = max(self.min_limit, self.limit * 0.92)
+                self.success_streak = max(0, self.success_streak - 5)
+                self.limit = max(self.min_limit, self.limit * 0.97)
             elif outcome == "http_error":
                 self.stats["http_error"] += 1
             else:
                 self.stats["error"] += 1
-                self.success_streak = 0
-                self.limit = max(self.min_limit, self.limit * 0.95)
+                self.success_streak = max(0, self.success_streak - 5)
+                self.limit = max(self.min_limit, self.limit * 0.98)
             self.cond.notify_all()
     def snapshot(self):
         with self.cond:
@@ -293,6 +295,29 @@ _PLAIN_LIMITERS = {
     for site in SITES
 }
 _CACHE_LOCK = threading.Lock()
+_ENDPOINT_STATS = {}
+_ENDPOINT_STATS_LOCK = threading.Lock()
+
+def _endpoint_name(url):
+    path = urllib.parse.urlparse(url).path.rstrip("/")
+    return path.rsplit("/", 1)[-1] or "root"
+
+def _record_endpoint(url, outcome, latency):
+    name = _endpoint_name(url)
+    with _ENDPOINT_STATS_LOCK:
+        st = _ENDPOINT_STATS.setdefault(name, {"ok": 0, "overload": 0, "timeout": 0, "error": 0, "http_error": 0, "latency_sum": 0.0})
+        st[outcome] = st.get(outcome, 0) + 1
+        st["latency_sum"] += max(0.0, latency)
+
+def _endpoint_summary():
+    with _ENDPOINT_STATS_LOCK:
+        items = [(k, dict(v)) for k, v in _ENDPOINT_STATS.items()]
+    parts = []
+    for name, st in sorted(items):
+        total = sum(st.get(k, 0) for k in ("ok", "overload", "timeout", "error", "http_error"))
+        if total:
+            parts.append(f"{name}: {total} lượt, TB {st['latency_sum']/total:.1f}s, timeout {st.get('timeout',0)}, lỗi {st.get('error',0)+st.get('http_error',0)}")
+    return "; ".join(parts)
 
 def _cart_limiter(site):
     return _CART_LIMITERS.get(site) or _CART_LIMITERS["tgdd"]
@@ -1259,25 +1284,32 @@ class CartSession:
                     headers=self.headers(body is not None),
                     body=data, timeout=timeout)
             except Exception as e:
-                limiter.release(
-                    "timeout" if _is_timeout_error(e) else "error",
-                    time.monotonic() - started)
+                _outcome = "timeout" if _is_timeout_error(e) else "error"
+                _latency = time.monotonic() - started
+                limiter.release(_outcome, _latency)
+                _record_endpoint(url, _outcome, _latency)
                 last = e
                 if attempt + 1 < attempts:
                     time.sleep(1.0 * (attempt + 1))
                     continue
                 raise last
             if status in (429, 503):
-                limiter.release("overload", time.monotonic() - started,
+                _latency = time.monotonic() - started
+                limiter.release("overload", _latency,
                                 retry_after=_retry_after(resp_headers))
+                _record_endpoint(url, "overload", _latency)
                 last = RuntimeError(f"HTTP {status} quá tải")
                 if attempt + 1 < attempts:
                     continue
                 raise last
             if status >= 400:
-                limiter.release("http_error", time.monotonic() - started)
+                _latency = time.monotonic() - started
+                limiter.release("http_error", _latency)
+                _record_endpoint(url, "http_error", _latency)
                 return status, raw.decode("utf-8", "ignore")[:3000]
-            limiter.release("ok", time.monotonic() - started)
+            _latency = time.monotonic() - started
+            limiter.release("ok", _latency)
+            _record_endpoint(url, "ok", _latency)
             txt = raw.decode("utf-8", "ignore")
             return status, json.loads(txt) if txt.strip() else None
         raise last
@@ -1342,6 +1374,23 @@ def _zero_interest_packages(p):
             if _is_zero_interest_package(x)]
 
 
+def _installment_price_from_packages(pkgs):
+    """Giá trả chậm web dùng để tính gói (installmentPrice), lấy mức
+    xuất hiện nhiều nhất trong các gói. Giá này có thể KHÁC giá hiển
+    thị/khuyến mại: vd OPPO Find X10 Pro Max 16GB/512GB ngày
+    01/01/2027 giá hiển thị 46.900.000đ nhưng web ghi giá/khuyến mại
+    đó không áp dụng trả chậm đặc biệt, gói 0% tính trên
+    49.900.000đ. Không có trường này thì trả None, không suy đoán."""
+    counts = {}
+    for x in pkgs or []:
+        v = _num((x or {}).get("installmentPrice"))
+        if v and v > 0:
+            counts[int(v)] = counts.get(int(v), 0) + 1
+    if not counts:
+        return None
+    return max(counts.items(), key=lambda kv: (kv[1], kv[0]))[0]
+
+
 def _only_zero_interest_product(p):
     """Bản sao sản phẩm chỉ còn gói 0% (đối tác/kỳ hạn/trả trước tối
     thiểu tính lại từ gói 0%); không còn gói 0% thì trả None."""
@@ -1350,6 +1399,9 @@ def _only_zero_interest_product(p):
         return None
     out = dict(p)
     out["packages"] = [dict(x) for x in pkgs]
+    inst_price = _installment_price_from_packages(pkgs)
+    if inst_price:
+        out["installmentPrice"] = inst_price
     out["partners"] = sorted({x["partner"] for x in pkgs if x.get("partner")})
     terms = {}
     for x in pkgs:
@@ -1628,13 +1680,20 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                            "rawHead": str(state["monthsPayload"])[:1500]}
     combos = [(m, pc) for m in months for pc in percents]
     # Khóa dùng chung lưới: cùng web + cùng chương trình bán + cùng
-    # điều khoản feature tươi + cùng giá + cùng %/kỳ hạn. Thiếu
-    # saleProgramId/giá thì quay về khóa chặt theo bộ packageId cũ.
-    price_key = feature_pkgs[0].get("installmentPrice") if feature_pkgs else None
-    if (feature_pkgs and product_price
+    # điều khoản feature tươi + cùng GIÁ TRẢ CHẬM + cùng %/kỳ hạn.
+    # Giá trả chậm (installmentPrice trong gói feature tươi) có thể
+    # khác giá hiển thị/khuyến mại (OPPO Find X10 Pro Max 01/01/2027:
+    # hiển thị 46,9 triệu, gói 0% tính trên 49,9 triệu) nên khóa phải
+    # theo giá trả chậm, không theo giá hiển thị; hai sản phẩm cùng
+    # giá hiển thị nhưng khác giá trả chậm mà dùng chung lưới sẽ lẫn
+    # số tiền. Thiếu saleProgramId/giá thì quay về khóa chặt theo bộ
+    # packageId cũ.
+    price_key = _installment_price_from_packages(feature_pkgs)
+    effective_price = price_key or product_price
+    if (feature_pkgs and effective_price
             and sale_program_id not in (None, 0, "")):
         cache_key = ("program", site, str(sale_program_id),
-                     state["signature"], product_price)
+                     state["signature"], effective_price)
     elif feature_pkgs and (product_price or price_key):
         cache_key = ("packages", site,
                      tuple(sorted(str(x.get("packageId"))
@@ -1690,9 +1749,18 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                 if not pending:
                     break
                 failed = []
+                _clones = {}
+                _clones_lock = threading.Lock()
                 def one(item):
                     m, pc, cl = item
-                    clone = sess.clone() if hasattr(sess, "clone") else sess
+                    # Mỗi luồng con giữ 1 clone/kết nối HTTPS dùng lại
+                    # cho mọi tổ hợp của lưới, thay vì clone + bắt tay
+                    # TLS lại cho từng tổ hợp.
+                    with _clones_lock:
+                        clone = _clones.get(threading.get_ident())
+                        if clone is None:
+                            clone = sess.clone() if hasattr(sess, "clone") else sess
+                            _clones[threading.get_ident()] = clone
                     try:
                         return item, company_result(m, pc, cl,
                                                     session=clone), None
@@ -1788,7 +1856,7 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
                 todo = [t for t in todo
                         if not (t[0] == done_combo[0]
                                 and t[1] == done_combo[1]
-                                and t[2] == mode)][:160]
+                                and t[2] == mode)]
                 calls += len(todo)
                 grid += company_results_parallel(todo)
             else:
@@ -1868,28 +1936,46 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
 
 SITE_BY_SOURCE = {v["source"]: k for k, v in SITES.items()}
 
-def _valid_package(x, price):
-    """Gói có khớp giá sản phẩm không: trả trước ≈ % x giá và tiền
-    tháng ≈ vay*(1+lãi phẳng%/tháng*số tháng)/số tháng (làm tròn 500).
-    Lệch hẳn = gói của sản phẩm khác lẫn vào, loại bỏ."""
+def _valid_package(x, price, list_price=None):
+    """Gói có khớp giá tính trả chậm của sản phẩm không: trả trước
+    ≈ % x giá trả chậm và tiền tháng ≈ vay*(1+lãi phẳng%/tháng*số
+    tháng)/số tháng (làm tròn 500). Lệch hẳn = gói của sản phẩm khác
+    lẫn vào, loại bỏ.
+
+    Sửa 01/01/2027 21:40 (anh báo OPPO Find X10 Pro Max không có
+    trong tool): giá hiển thị/khuyến mại 46.900.000đ nhưng web ghi
+    giá đó không áp dụng trả chậm đặc biệt, gói 0% tính trên giá trả
+    chậm 49.900.000đ (installmentPrice). Bản cũ kiểm số tiền gói
+    theo giá hiển thị nên loại sạch gói 0% thật, sản phẩm bị lọc
+    khỏi dữ liệu. Nay kiểm theo installmentPrice của chính gói;
+    vẫn chặn gói lẫn từ máy khác bằng tỉ lệ hợp lý so với giá hiển
+    thị/giá niêm yết (gói máy 40 triệu lẫn sang máy 8 triệu vẫn bị
+    loại), trừ khi giá trả chậm khớp giá niêm yết web trả."""
     import math
     if not x.get("partner") or not (1 <= (x.get("months") or 0) <= 60):
         return False
-    if not price:
+    ref = _num(x.get("installmentPrice")) or price
+    if not ref:
         return True
+    if price and ref != price:
+        matches_list = bool(
+            list_price and abs(ref - list_price)
+            <= max(10000, list_price * 0.02))
+        if not matches_list and not (0.4 <= ref / price <= 3.0):
+            return False
     pct = x.get("downPercent")
     if pct is None and x.get("downAmount") is not None:
-        pct = x["downAmount"] / price * 100
+        pct = x["downAmount"] / ref * 100
     if pct is None:
-        return not (x.get("downAmount") or 0) > price
+        return not (x.get("downAmount") or 0) > ref
     if pct < 0 or pct > 95:
         return False
     if x.get("downAmount") is not None and abs(
-            x["downAmount"] - price * pct / 100) > max(10000, price * 0.02):
+            x["downAmount"] - ref * pct / 100) > max(10000, ref * 0.02):
         return False
     if x.get("monthly") is not None and x.get("interest") is not None:
-        down = round(price * pct / 100 / 1000) * 1000
-        loan = max(price - down, 0)
+        down = round(ref * pct / 100 / 1000) * 1000
+        loan = max(ref - down, 0)
         expected = math.ceil(
             loan * (1 + x["interest"] / 100 * x["months"])
             / x["months"] / 500) * 500
@@ -1898,10 +1984,19 @@ def _valid_package(x, price):
     return True
 
 def _apply_packages(p, pkgs):
-    pkgs = [x for x in (pkgs or []) if _valid_package(x, p.get("price"))]
+    pkgs = [x for x in (pkgs or [])
+            if _valid_package(x, p.get("price"), p.get("listPrice"))]
     if not pkgs:
         return
     p["packages"] = [dict(x) for x in pkgs]
+    inst_price = _installment_price_from_packages(pkgs)
+    if inst_price:
+        # Giữ riêng giá trả chậm cạnh giá hiển thị (p["price"]) để
+        # giao diện/báo giá tính đúng số tiền gói, không tính lại
+        # theo giá khuyến mại không áp dụng trả chậm.
+        p["installmentPrice"] = inst_price
+    else:
+        p.pop("installmentPrice", None)
     p["partners"] = sorted({x["partner"] for x in pkgs})
     terms = {}
     for x in pkgs:
@@ -1916,8 +2011,10 @@ def _apply_packages(p, pkgs):
     if rates: p["interest"] = rates[0]
 
 def _recalc_packages(pkgs, price):
-    """Tính lại số tiền của bộ gói chương trình theo giá biến thể khác:
-    trả trước = làm tròn nghìn (% x giá), tiền tháng =
+    """Tính lại số tiền của bộ gói chương trình theo GIÁ TRẢ CHẬM của
+    biến thể khác (price ở đây là installmentPrice, có thể khác giá
+    hiển thị/khuyến mại): trả trước = làm tròn nghìn (% x giá trả
+    chậm), tiền tháng =
     ceil(vay*(1+lãi phẳng%/tháng*số tháng)/tháng/500)*500 — đúng công
     thức web trả và index.html đang dùng. Trả None nếu có gói thiếu
     %/lãi (không suy đoán, phải lấy lưới riêng cho biến thể đó)."""
@@ -1978,7 +2075,10 @@ def _load_checkpoint(path):
         key = tuple(rec.get("key") or [])
         if len(key) != 3:
             continue
-        out.setdefault((key, rec.get("price")), []).append(
+        price = rec.get("price")
+        if isinstance(price, list):
+            price = tuple(price)
+        out.setdefault((key, price), []).append(
             (set(rec.get("codes") or []), rec.get("packages") or [],
              bool(rec.get("confirmedEmpty"))))
     return out
@@ -2049,15 +2149,19 @@ def enrich_installment(products, errors, workers=None, resume=True,
         # tươi: web trả rỗng/lỗi thì sản phẩm để trống gói, không giữ
         # gói đã off của lần quét trước.
         for k in ("packages", "partners", "terms", "termsAll",
-                  "downPaymentPercent", "interest"):
+                  "downPaymentPercent", "interest", "installmentPrice"):
             p.pop(k, None)
-    # Họ biến thể + chương trình -> các mức giá trong họ.
+    # Họ biến thể + chương trình -> các mức giá trong họ. Mức giá gồm
+    # cả giá hiển thị và giá niêm yết: hai biến thể cùng giá khuyến
+    # mại nhưng khác giá niêm yết có thể khác giá trả chậm
+    # (installmentPrice) nên không gộp chung một lượt kiểm gói.
     families = {}
     for p in todo:
         site = SITE_BY_SOURCE.get(p["source"], "tgdd")
         fam = str(p.get("familyCode") or p.get("modelCode") or p["code"])
         key = (site, fam, p.get("saleProgramId"))
-        families.setdefault(key, {}).setdefault(p.get("price"), []).append(p)
+        price_key = (p.get("price"), p.get("listPrice"))
+        families.setdefault(key, {}).setdefault(price_key, []).append(p)
     family_items = list(families.items())
     price_groups = sum(len(v) for _k, v in family_items)
     print(f"  gói trả góp: lấy tươi toàn bộ {len(todo)} sản phẩm "
@@ -2132,7 +2236,9 @@ def enrich_installment(products, errors, workers=None, resume=True,
                     ckpt_fh = open(checkpoint_path, "a", encoding="utf-8")
                 rec = {"date": _checkpoint_today(), "key": list(key),
                        "codes": [p["code"] for p in group],
-                       "price": group[0].get("price"), "packages": pkgs,
+                       "price": [group[0].get("price"),
+                                 group[0].get("listPrice")],
+                       "packages": pkgs,
                        "confirmedEmpty": bool(confirmed_empty)}
                 ckpt_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 ckpt_fh.flush()
@@ -2218,6 +2324,7 @@ def enrich_installment(products, errors, workers=None, resume=True,
                 in_flight.pop(id(price_map), None)
     def _job_inner(key, subgroups, on_result=None):
         results, rep_pkgs, rep_sig = [], None, None
+        rep_display_price = rep_installment_price = None
         def emit(group, pkgs, err, confirmed_empty):
             results.append((group, pkgs, err, confirmed_empty))
             if on_result is not None:
@@ -2229,6 +2336,10 @@ def enrich_installment(products, errors, workers=None, resume=True,
                     pkgs, sig, meta = full_fetch(group)
                     if pkgs and rep_pkgs is None:
                         rep_pkgs, rep_sig = pkgs, sig
+                        rep_display_price = p.get("price")
+                        rep_installment_price = (
+                            _installment_price_from_packages(pkgs)
+                            or rep_display_price)
                     emit(group, pkgs, None,
                          bool(meta.get("confirmedEmpty")))
                     continue
@@ -2237,8 +2348,19 @@ def enrich_installment(products, errors, workers=None, resume=True,
                     site, p["code"], p.get("modelCode"),
                     p.get("saleProgramId"),
                     p.get("inventoryStatusId") or 1)
-                recalc = (_recalc_packages(rep_pkgs, p.get("price"))
-                          if state["signature"] == rep_sig else None)
+                # Tính lại theo GIÁ TRẢ CHẬM tươi của biến thể này
+                # (installmentPrice trong gói feature), không theo
+                # giá hiển thị/khuyến mại. Không biết giá trả chậm
+                # của biến thể này mà đại diện có giá trả chậm khác
+                # giá hiển thị thì không suy đoán: lấy lưới riêng.
+                target_price = _installment_price_from_packages(
+                    state.get("featurePackages"))
+                if (not target_price
+                        and rep_installment_price == rep_display_price):
+                    target_price = p.get("price")
+                recalc = (_recalc_packages(rep_pkgs, target_price)
+                          if target_price
+                          and state["signature"] == rep_sig else None)
                 if recalc:
                     bump("reused")
                     emit(group, recalc, None, False)
@@ -2261,6 +2383,14 @@ def enrich_installment(products, errors, workers=None, resume=True,
         return results
     failed = []
     failed_lock = threading.Lock()
+    def invalid_reason(group, pkgs):
+        if not pkgs:
+            return None
+        inst_price = _installment_price_from_packages(pkgs)
+        return (f"web trả {len(pkgs)} gói nhưng số tiền không khớp "
+                f"giá hiển thị {group[0].get('price')} / giá niêm yết "
+                f"{group[0].get('listPrice')} / giá trả chậm "
+                f"{inst_price} (đã thử lại)")
     def handle_result(key, group, pkgs, err, confirmed_empty):
         # Chạy trong luồng họ sản phẩm ngay khi 1 mức giá xong:
         # tiến độ nhảy số và checkpoint ghi ngay, tắt giữa chừng
@@ -2270,10 +2400,12 @@ def enrich_installment(products, errors, workers=None, resume=True,
             progress["groups_this_run"] += 1
             progress["products_done"] += len(group)
         valid_pkgs = [x for x in pkgs or []
-                      if _valid_package(x, group[0].get("price"))]
+                      if _valid_package(x, group[0].get("price"),
+                                        group[0].get("listPrice"))]
         if err or (not valid_pkgs and not confirmed_empty):
             with failed_lock:
-                failed.append((key, group, err))
+                failed.append((key, group,
+                               err or invalid_reason(group, pkgs)))
         else:
             for p in group:
                 _apply_packages(p, pkgs)
@@ -2301,22 +2433,25 @@ def enrich_installment(products, errors, workers=None, resume=True,
             time.sleep(3)
             still = []
             def retry(item):
-                key, group, _err = item
+                key, group, old_err = item
                 try:
                     pkgs, _sig, meta = full_fetch(group, rep_index=1)
-                    return (key, group, pkgs, None,
+                    return (key, group, pkgs, old_err,
                             bool(meta.get("confirmedEmpty")))
                 except Exception as e:
                     return key, group, [], str(e)[:300], False
             with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
                 retry_futures = [ex.submit(retry, item) for item in failed]
                 for fut in concurrent.futures.as_completed(retry_futures):
-                    key, group, pkgs, err, confirmed_empty = fut.result()
+                    key, group, pkgs, old_err, confirmed_empty = fut.result()
                     valid_pkgs = [x for x in pkgs or []
                                   if _valid_package(
-                                      x, group[0].get("price"))]
-                    if err or (not valid_pkgs and not confirmed_empty):
-                        still.append((group, err))
+                                      x, group[0].get("price"),
+                                      group[0].get("listPrice"))]
+                    if not valid_pkgs and not confirmed_empty:
+                        still.append((group,
+                                      invalid_reason(group, pkgs)
+                                      or old_err))
                     else:
                         for p in group:
                             _apply_packages(p, pkgs)
@@ -2356,6 +2491,9 @@ def enrich_installment(products, errors, workers=None, resume=True,
           f"{snap['overload']} quá tải/{snap['timeout']} timeout/"
           f"{snap['http_error'] + snap['error']} lỗi, "
           f"trung bình {snap['avg_latency']:.1f}s/lượt).", flush=True)
+    _eps = _endpoint_summary()
+    if _eps:
+        print(f"Thống kê lượt gọi giỏ theo endpoint: {_eps}.", flush=True)
     return got
 
 def test_installment():
@@ -2588,6 +2726,11 @@ def completeness_stats(products, errors):
         "withPackages": sum(1 for p in products or [] if p.get("packages")),
         "withZeroInterestPackages": sum(
             1 for p in products or [] if _zero_interest_packages(p)),
+        "installmentPriceDiffers": sum(
+            1 for p in products or []
+            if p.get("installmentPrice") and p.get("price")
+            and abs(p["installmentPrice"] - p["price"])
+            > max(10000, p["price"] * 0.02)),
         "withImage": sum(1 for p in products or [] if p.get("image")),
         "errorStages": stages,
         "zeroPercentSignal": signal,
@@ -2606,6 +2749,9 @@ def write_completeness_report(stats, updated_at, verdict):
              f"- Có gói trả góp tươi: {stats['withPackages']}/{stats['total']}",
              f"- Có gói 0% lãi suất: "
              f"{stats.get('withZeroInterestPackages', 0)}/{stats['total']}",
+             f"- Giá trả chậm khác giá hiển thị/khuyến mại: "
+             f"{stats.get('installmentPriceDiffers', 0)} biến thể "
+             f"(gói tính theo giá trả chậm riêng, vẫn giữ trong dữ liệu)",
              f"- Giữ lại trong dữ liệu (chỉ sản phẩm có gói 0%): "
              f"{stats.get('keptWithPackages', stats.get('withZeroInterestPackages', 0))}; "
              f"bỏ sản phẩm không có gói 0% (không gói/chỉ gói có lãi/"
