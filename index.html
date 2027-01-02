@@ -710,7 +710,7 @@ function search(v){const q=norm(v).replace(/\s+/g,' ').trim();const box=document
  const limit=window.innerWidth<=760?40:100;box.innerHTML=rows.slice(0,limit).map(({p,idx})=>`<div class="row" onclick="pick(${idx})"><div><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.source)}${p._installmentPrice&&p._basePrice&&p._installmentPrice!==p._basePrice?` • giá trả chậm 0%: ${p._installmentPrice.toLocaleString('vi-VN')}đ`:''}${p._variantCount>1?` • gộp ${p._variantCount} màu/biến thể cùng giá`:''}${p._otherPrices.length?` • còn mức giá ${p._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} theo màu/biến thể`:''}</div></div><div class="amount">${(p._basePrice||p.price).toLocaleString('vi-VN')}đ</div></div>`).join('')
   +(rows.length>limit?`<div class="more">Còn ${(rows.length-limit).toLocaleString('vi-VN')} phiên bản nữa, anh/chị gõ thêm tên/cấu hình để lọc nhé.</div>`:'')
   ||'<div class="empty">Không thấy sản phẩm, thử gõ ngắn hơn ạ</div>'}
-function pick(idx){cur=DATA[idx]||DATA[0];const qEl=document.getElementById('q');if(qEl&&window.innerWidth<=760)qEl.blur();cur.price=cur._installmentPrice||cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();syncPct(document.getElementById('pct').value);renderQuick();
+function pick(idx){cur=DATA[idx]||DATA[0];const qEl=document.getElementById('q');if(qEl&&window.innerWidth<=760)qEl.blur();cur.price=cur._installmentPrice||cur._basePrice||cur.price;quoteCustom=null;document.getElementById('sugg').innerHTML='';recordView(cur);const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail(true);renderMonths();setMinDownPct();renderQuick();
  // Chọn xong cuộn ngay tới tùy chọn trả góp (thẻ chi tiết đã đưa
  // xuống dưới, không còn là điểm dừng đầu tiên như trước).
  const oc=document.getElementById('optionsCard');
@@ -897,11 +897,14 @@ function allowedDownPercents(partner,months){
   .filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number);
  return [...new Set(vals)].sort((a,b)=>a-b);
 }
-function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);const vals=allowedDownPercents(null,selMonth);box.innerHTML=(vals.length?vals:[0,10,20,30,50]).map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${fmtPct(v)}%</button>`).join('')}
+function minDownPctForTerm(){const vals=allowedDownPercents(null,selMonth);return vals.length?Math.min(...vals):0}
+function setMinDownPct(){syncPct(minDownPctForTerm())}
+function selectMonth(m){selMonth=m;renderMonths();setMinDownPct()}
+function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);const vals=allowedDownPercents(null,selMonth);const slider=document.getElementById('pct');if(slider&&vals.length)slider.min=Math.min(...vals);box.innerHTML=(vals.length?vals:[0,10,20,30,50]).map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${fmtPct(v)}%</button>`).join('')}
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPctQuick();renderPkgs()}
 function downInput(el){const d=fmtEl(el);const pct=cur.price?Math.round(d/cur.price*100):0;document.getElementById('pct').value=Math.min(pct,90);document.getElementById('pctv').textContent=fmtPct(cur.price?d/cur.price*100:0)+'%';document.getElementById('downPct').textContent='≈ '+fmtPct(cur.price?d/cur.price*100:0)+'% giá máy';renderPctQuick();renderPkgs()} function roundDown(step){const el=document.getElementById('down');el.value=Math.round((+el.value||0)/step)*step;downInput(el.value)} let selMonth=12;
 function renderMonths(){const all=uniq(zeroInterestPackages(cur.packages).map(x=>Number(x.months))).filter(Boolean).sort((a,b)=>a-b);if(all.length&&!all.includes(selMonth))selMonth=all.includes(12)?12:all[0];
-document.getElementById('monthsBox').innerHTML=all.length?all.map(m=>`<button type="button" class="month-btn${m==selMonth?' active':''}" onclick="selMonth=${m};renderMonths();renderPkgs()">${m} tháng</button>`).join(''):'<span class="muted">Chưa có gói 0% cho sản phẩm này</span>'}
+document.getElementById('monthsBox').innerHTML=all.length?all.map(m=>`<button type="button" class="month-btn${m==selMonth?' active':''}" onclick="selectMonth(${m})">${m} tháng</button>`).join(''):'<span class="muted">Chưa có gói 0% cho sản phẩm này</span>'}
 function compactMoney(v){
  const n=Number(v)||0;
  if(Math.abs(n)>=1000000)return (n/1000000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tr';
@@ -1020,7 +1023,7 @@ async function applyData(d0){
  const sources=DISPLAY_SOURCES.filter(s=>(d.sources||[]).includes(s)||raw.some(p=>p.source===s));
  DATA=await groupProductsAsync(raw);cur=DATA[0];quoteCustom=null;
  document.getElementById('dataInfo').innerHTML='<span class="label">Cập nhật lúc:</span> <b class="time">'+esc(fmtSyncTime(d.updatedAt))+'</b><br><b>'+DATA.length.toLocaleString('vi-VN')+'</b> <span class="label">phiên bản hiển thị</span><span class="sep">•</span><b>'+raw.length.toLocaleString('vi-VN')+'</b> <span class="label">biến thể gốc</span>'+(sources.length?'<br><span class="label">Nguồn:</span> '+esc(sources.join(' • ')):'');
- detail();renderMonths();syncPct(document.getElementById('pct').value||20);renderStale(d.updatedAt);
+ detail();renderMonths();setMinDownPct();renderStale(d.updatedAt);
  // Báo cáo thay đổi trong dữ liệu cũ có thể còn sản phẩm Điện Máy
  // Xanh; ẩn thẻ đó cho tới lần đồng bộ theo phạm vi mới.
  renderChanges(removedDisabled?null:d.changes);renderQuick();return true;
@@ -1087,7 +1090,7 @@ async function refreshDataAfterSync(){
  if(!r.ok)throw new Error('chưa đọc được dữ liệu mới');
  const d=await r.json();if(!await applyData(d))throw new Error('dữ liệu mới chưa có sản phẩm');
  const idx=DATA.findIndex(p=>p.name===keepName||(keepKey&&p._configKey===keepKey));
- if(idx>=0){cur=DATA[idx];cur.price=cur._installmentPrice||cur._basePrice||cur.price;const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();syncPct(keepPct)}
+ if(idx>=0){cur=DATA[idx];cur.price=cur._installmentPrice||cur._basePrice||cur.price;const sn=getStoreNote(cur);if(sn&&sn.price)cur.price=sn.price;detail();renderMonths();setMinDownPct()}
  if(keepQ)search(keepQ);
 }
 async function pollSync(){
@@ -1781,7 +1784,7 @@ window.addEventListener('beforeprint',()=>{try{renderQuote();const f=document.ge
 window.addEventListener('afterprint',()=>{const f=document.getElementById('quoteFold');if(f)f.open=_quoteFoldWasOpen});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-try{initShopPhone();initProductImageToggle();detail();renderMonths();syncPct(20);renderQuick()}catch(e){console.error(e)}
+try{initShopPhone();initProductImageToggle();detail();renderMonths();setMinDownPct();renderQuick()}catch(e){console.error(e)}
 loadInitialData();
 if(IS_LOCAL_SERVER){document.getElementById('syncBox').hidden=false;pollSync()}
 </script></body></html>
