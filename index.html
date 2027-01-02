@@ -899,7 +899,27 @@ function allowedDownPercents(partner,months){
 }
 function minDownPctForTerm(){const vals=allowedDownPercents(null,selMonth);return vals.length?Math.min(...vals):0}
 function setMinDownPct(){syncPct(minDownPctForTerm())}
-function selectMonth(m){selMonth=m;renderMonths();setMinDownPct()}
+function selectMonth(m){
+ // Đổi kỳ hạn thì giữ nguyên số tiền/% anh đã nhập nếu kỳ hạn mới
+ // có gói đúng mức đó. Chỉ khi kỳ hạn mới không hỗ trợ mức đang
+ // nhập mới chuyển sang mức hỗ trợ gần nhất phía trên (hoặc mức cao
+ // nhất nếu đã vượt), không tự nhảy về mức tối thiểu làm mất số
+ // tiền khách vừa chốt.
+ const downRaw=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0;
+ const currentPct=cur.price?downRaw/cur.price*100:0;
+ selMonth=m;renderMonths();
+ const allowed=allowedDownPercents(null,selMonth);
+ if(!allowed.length){renderPkgs();return}
+ if(allowed.some(v=>Math.abs(v-currentPct)<=0.2)){
+  const slider=document.getElementById('pct');
+  slider.min=Math.min(...allowed);slider.value=Math.round(currentPct);
+  document.getElementById('pctv').textContent=fmtPct(currentPct)+'%';
+  document.getElementById('downPct').textContent='≈ '+fmtPct(currentPct)+'% giá máy';
+  renderPctQuick();renderPkgs();return;
+ }
+ const next=allowed.find(v=>v>currentPct);
+ syncPct(next!=null?next:Math.max(...allowed));
+}
 function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);const vals=allowedDownPercents(null,selMonth);const slider=document.getElementById('pct');if(slider&&vals.length)slider.min=Math.min(...vals);box.innerHTML=(vals.length?vals:[0,10,20,30,50]).map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${fmtPct(v)}%</button>`).join('')}
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPctQuick();renderPkgs()}
 function downInput(el){const d=fmtEl(el);const pct=cur.price?Math.round(d/cur.price*100):0;document.getElementById('pct').value=Math.min(pct,90);document.getElementById('pctv').textContent=fmtPct(cur.price?d/cur.price*100:0)+'%';document.getElementById('downPct').textContent='≈ '+fmtPct(cur.price?d/cur.price*100:0)+'% giá máy';renderPctQuick();renderPkgs()} function roundDown(step){const el=document.getElementById('down');el.value=Math.round((+el.value||0)/step)*step;downInput(el.value)} let selMonth=12;
