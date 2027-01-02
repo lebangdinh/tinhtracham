@@ -72,6 +72,7 @@ input[type=range]{flex:1;accent-color:var(--green);height:32px;cursor:pointer}
 .pkg{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 22px rgba(20,60,120,.10);transition:.15s}
 .pkg:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(20,60,120,.16)}
 .pkg.best{border:2px solid #20b26b;box-shadow:0 12px 28px rgba(0,140,80,.16)}
+.pkg.unavailable{opacity:.78;background:#f8fafc}.pkg .unavailable-note{line-height:1.65;color:var(--muted);font-weight:650}.pkg .allowed-downs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pkg .allowed-downs button{border:2px solid #b9d7ff;background:#eef6ff;color:#0057b8;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
 .best-tag{display:inline-block;margin-bottom:10px;background:#e7f9ee;color:#007a43;border:1px solid #a9dfc0;border-radius:999px;padding:4px 10px;font-size:13.5px;line-height:1.4;font-weight:850}
 .pkg .head{color:#fff;padding:15px 16px;font-weight:850;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pkg .partner{font-size:18px;letter-spacing:0}
@@ -882,7 +883,14 @@ function detail(resetFolds){
   if(infoFold.open)infoFold.querySelectorAll('details:not(#allPackages)').forEach(el=>{el.open=true});
  });
 }
-function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);box.innerHTML=[0,10,20,30,50].map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${v}%</button>`).join('')}
+function allowedDownPercents(partner,months){
+ const vals=zeroInterestPackages(cur.packages)
+  .filter(x=>(!partner||x.partner===partner)&&Number(x.months)===Number(months))
+  .map(x=>pkgDownPercent(x,packageBasePrice(x,cur._installmentPrice||cur._basePrice)))
+  .filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number);
+ return [...new Set(vals)].sort((a,b)=>a-b);
+}
+function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);const vals=allowedDownPercents(null,selMonth);box.innerHTML=(vals.length?vals:[0,10,20,30,50]).map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${fmtPct(v)}%</button>`).join('')}
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPctQuick();renderPkgs()}
 function downInput(el){const d=fmtEl(el);const pct=cur.price?Math.round(d/cur.price*100):0;document.getElementById('pct').value=Math.min(pct,90);document.getElementById('pctv').textContent=fmtPct(cur.price?d/cur.price*100:0)+'%';document.getElementById('downPct').textContent='≈ '+fmtPct(cur.price?d/cur.price*100:0)+'% giá máy';renderPctQuick();renderPkgs()} function roundDown(step){const el=document.getElementById('down');el.value=Math.round((+el.value||0)/step)*step;downInput(el.value)} let selMonth=12;
 function renderMonths(){const all=uniq(zeroInterestPackages(cur.packages).map(x=>Number(x.months))).filter(Boolean).sort((a,b)=>a-b);if(all.length&&!all.includes(selMonth))selMonth=all.includes(12)?12:all[0];
@@ -900,21 +908,26 @@ function renderPkgs(){
  // Học ý "nhìn là chốt được" từ ảnh tham khảo nhưng tự làm theo tool:
  // gói tiền tháng thấp nhất lên trước, có dải tóm tắt ngay trên lưới
  // thẻ; số tiền mỗi tháng nằm trong khung riêng nổi nhất trên thẻ.
- const rows=partners.map(p=>({p,r:partnerCalc(p)})).filter(x=>x.r)
+ const allRows=partners.map(p=>({p,r:partnerCalc(p),allowed:allowedDownPercents(p,selMonth)}));
+ const rows=allRows.filter(x=>x.r)
   .sort((a,b)=>a.r.monthly-b.r.monthly||a.r.diffAmount-b.r.diffAmount||String(a.p).localeCompare(String(b.p)));
+ const unavailable=allRows.filter(x=>!x.r);
  const best=rows[0];
+ const downRaw=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0;
+ const currentPct=cur.price?downRaw/cur.price*100:0;
  const summary=document.getElementById('pkgSummary');
  if(summary){
   summary.innerHTML=best
    ?`<span class="summary-label">⭐ Dễ chốt nhất</span><span class="summary-monthly">${Number(best.r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></span><span class="summary-meta">${esc(best.p)} • trả trước ${Number(best.r.downAmount).toLocaleString('vi-VN')}đ (${fmtPct(best.r.downPercent)}%) • ${best.r.months} tháng • lãi 0%</span>`
-   :'<span class="summary-meta">Kỳ hạn này chưa có gói 0% lãi suất</span>';
+   :`<span class="summary-meta">⚠️ Chưa có gói 0% ở mức trả trước ${fmtPct(currentPct)}% cho kỳ hạn ${selMonth} tháng. Mức web hỗ trợ: ${allowedDownPercents(null,selMonth).map(v=>fmtPct(v)+'%').join(', ')||'chưa có dữ liệu'}.</span>`;
  }
+ renderPctQuick();
  document.getElementById('pkgs').innerHTML=rows.map(({p,r})=>{
   const interest=0;
   const badge='Trả chậm 0%';
   const isBest=!!best&&r.monthly===best.r.monthly;
   return `<div class="pkg${isBest?' best':''}"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body">${isBest?'<span class="best-tag">⭐ Tiền mỗi tháng thấp nhất</span>':''}<div class="per-box"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div></div><div class="chips"><div class="chip">Trả trước<br><b>${compactMoney(r.downAmount)}</b></div><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Trả trước chính xác</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div><div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" aria-haspopup="dialog" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
- }).join('');
+ }).join('')+unavailable.map(({p,allowed})=>`<div class="pkg unavailable"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">Chưa có gói mức này</span></div><div class="body"><p class="unavailable-note">⚠️ ${esc(p)} không có gói 0% ${selMonth} tháng ở mức trả trước ${fmtPct(currentPct)}%.<br>Mức trả trước web hỗ trợ: <b>${allowed.map(v=>fmtPct(v)+'%').join(', ')||'chưa có dữ liệu'}</b>.</p><div class="allowed-downs">${allowed.map(v=>`<button type="button" onclick="syncPct(${v})">Chọn ${fmtPct(v)}%</button>`).join('')}</div></div></div>`).join('');
  renderCompare();renderQuote();
 }
 // Render lần đầu để ở cuối script, sau khi mọi hàm/biến đã định nghĩa.
@@ -1171,16 +1184,20 @@ function partnerCalc(partner){
  const fee=document.getElementById('fee').checked?12000:0;
  const actualPct=cur.price?down/cur.price*100:0;
  const pkgBase=x=>packageBasePrice(x,cur._installmentPrice||cur._basePrice);
+ // Chỉ tính khi mức trả trước đang nhập khớp một gói thật của đối tác
+ // ở kỳ hạn này. Trước đây tool tự tính cả mức 0% dù web không có gói
+ // 0% trả trước (iPhone 18 Pro Max 12 tháng: FE tối thiểu 30%, Home
+ // Credit/MCredit tối thiểu 20%) — đó là gói bịa, phải chặn.
  const cands=zeroInterestPackages(cur.packages)
   .filter(x=>x.partner===partner&&Number(x.months)===selMonth)
-  .sort((a,b)=>Math.abs((pkgDownPercent(a,pkgBase(a))??actualPct)-actualPct)-Math.abs((pkgDownPercent(b,pkgBase(b))??actualPct)-actualPct)||pkgCalc(a,cur.price,pkgBase(a),down).monthly-pkgCalc(b,cur.price,pkgBase(b),down).monthly);
+  .filter(x=>{const pct=pkgDownPercent(x,pkgBase(x));return pct!=null&&Math.abs(pct-actualPct)<=0.2});
  if(!cands.length)return null;
  const calc=pkgCalc(cands[0],cur.price,pkgBase(cands[0]),down);
  const monthlyNoFee=calc.monthly;
  const monthly=monthlyNoFee+fee;
  const totalInstallment=monthlyNoFee*selMonth;
  const total=down+monthly*selMonth;
- return{partner,months:selMonth,downPercent:actualPct,downAmount:down,interest:0,fee,
+ return{partner,months:selMonth,downPercent:pkgDownPercent(cands[0],pkgBase(cands[0])),downAmount:down,interest:0,fee,
   monthlyNoFee,monthly,totalInstallment,total,diffAmount:total-(cur.price||0),real:true};
 }
 function compareRows(){
@@ -1276,7 +1293,7 @@ function quoteText(){const rows=compareRows(),best=rows[0],fee=document.getEleme
  const sn=getStoreNote(cur);
  const promoAll=cleanPromos(cur.promo);
  if(!best)return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
-  +`💳 Kỳ hạn ${selMonth} tháng hiện chưa có gói 0% lãi suất cho sản phẩm này.\n`
+  +`💳 Kỳ hạn ${selMonth} tháng ở mức trả trước đang chọn hiện chưa có gói 0% đúng điều khoản web cho sản phẩm này. Mức trả trước web hỗ trợ: ${allowedDownPercents(null,selMonth).map(v=>fmtPct(v)+'%').join(', ')||'chưa có dữ liệu'}.\n`
   +(promoAll.length?'🎁 Khuyến mại đầy đủ ('+promoAll.length+' ưu đãi):\n'+promoAll.map(t=>'• '+t).join('\n')+'\n':'')
   +`🏪 Thế Giới Di Động Topzone\n📍 351 Nguyễn Hữu Thọ\n📞 ${getShopPhone()}\n* Giá/gói theo dữ liệu đồng bộ, anh/chị xác nhận lại tại cửa hàng nhé.`;
  return `🧮 BÁO GIÁ TRẢ GÓP\n📱 ${cur.name}\n${quotePriceLines(sn)}`
