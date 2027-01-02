@@ -856,7 +856,7 @@ function detail(resetFolds){
  +(priceDiffers?`<p class="muted">Giá trên là <b>giá trả chậm 0%</b> web dùng để tính gói. Giá hiển thị/khuyến mại trên web: <b>${cur._basePrice.toLocaleString('vi-VN')}đ</b> — hai giá khác nhau, anh/chị xác nhận lại tại cửa hàng trước khi chốt nhé.</p>`:'')
  +'<details class="fold" id="infoFold"><summary>ℹ️ Thông tin thêm'
  +(infoHint?' ('+esc(infoHint)+')':'')
- +' <span class="fold-hint">— bấm để hiện tất cả</span></summary>'
+ +' <span class="fold-hint">— bấm để hiện khuyến mại</span></summary>'
  +`<div class="muted" style="margin-top:10px">Nguồn: ${esc(cur.source)}</div>`
  +`${cur._variantCount>1?`<p class="muted">Đã gộp ${cur._variantCount} màu/biến thể cùng cấu hình và giá thành 1 dòng đại diện${codes?' (mã biến thể: '+esc(codes)+')':''}.</p>`:''}`
  +`${cur._otherPrices&&cur._otherPrices.length?`<p>Cấu hình này còn mức giá ${cur._otherPrices.map(x=>x.toLocaleString('vi-VN')+'đ').join(', ')} ở màu/biến thể khác; tool giữ dòng riêng theo từng giá.</p>`:''}`
@@ -873,12 +873,13 @@ function detail(resetFolds){
  reopen('promoFold',promoWasOpen);reopen('promoMore',promoMoreWasOpen);
  reopen('packagesFold',packagesWasOpen);reopen('allPackages',allPackagesWasOpen);
  reopen('storeFold',storeWasOpen);
- // Anh chốt 01/01/2027 11:29: bấm "Thông tin thêm" là hiện tất cả
- // trong mục đó luôn (khuyến mại đầy đủ, gói đại diện + tất cả gói,
- // giá/ghi chú shop), không phải bấm mở thêm từng mục con nữa.
+ // Anh sửa 02/01/2027: bấm "Thông tin thêm" hiện đầy đủ khuyến mại
+ // và gói đại diện, nhưng KHÔNG tự mở danh sách tất cả gói 0% (có thể
+ // tới vài chục gói, nhìn hoa mắt). Chỉ khi bấm "Xem tất cả ... gói"
+ // mới hiện danh sách đầy đủ đó.
  const infoFold=document.getElementById('infoFold');
  if(infoFold)infoFold.addEventListener('toggle',()=>{
-  if(infoFold.open)infoFold.querySelectorAll('details').forEach(el=>{el.open=true});
+  if(infoFold.open)infoFold.querySelectorAll('details:not(#allPackages)').forEach(el=>{el.open=true});
  });
 }
 function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);box.innerHTML=[0,10,20,30,50].map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${v}%</button>`).join('')}
