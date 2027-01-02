@@ -623,7 +623,14 @@ function fmtInterest(v){if(v==null||!Number.isFinite(Number(v)))return '';return
 // phải là số 0; thiếu lãi suất không phải 0% (không suy đoán), gói
 // lãi >0 bị bỏ khỏi hiển thị/so sánh/báo giá/ảnh gửi khách.
 function isZeroInterestPackage(x){return !!x&&x.interest!=null&&x.interest!==''&&Number.isFinite(Number(x.interest))&&Math.abs(Number(x.interest))<=1e-9}
-function zeroInterestPackages(list){return (list||[]).filter(isZeroInterestPackage)}
+function zeroInterestPackages(list){
+ const seen=new Set(),out=[];
+ for(const x of (list||[]).filter(isZeroInterestPackage)){
+  const k=[x.partner,x.months,x.downPercent,x.interest,x.installmentPrice].join('|');
+  if(!seen.has(k)){seen.add(k);out.push(x)}
+ }
+ return out;
+}
 function groupProducts(list){return finalizeGroups(collectGroups(list))}
 function collectGroups(list,map){
  map=map||new Map();

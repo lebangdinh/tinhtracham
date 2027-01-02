@@ -1582,11 +1582,15 @@ def _fetch_program_state(site, product_code, model_code=None,
     raw_months = _options(months_payload,
                           {"month", "months", "paymentmonth", "value"},
                           3, 36)
+    # Không đoán 20%/12 tháng khi prepaid/months lỗi/rỗng: chỉ dùng
+    # lựa chọn web trả tươi, hoặc suy ra từ gói feature thật. Thiếu
+    # cả hai mà chưa xác nhận no-program thì fetch_packages báo lỗi
+    # để thử lại, tránh lấy/hiển thị gói không chắc điều khoản.
     percents = raw_percents or sorted(
         {int(x["downPercent"]) for x in feature_pkgs
-         if x.get("downPercent")}) or [20]
+         if x.get("downPercent") is not None})
     months = raw_months or sorted(
-        {x["months"] for x in feature_pkgs if x.get("months")}) or [12]
+        {x["months"] for x in feature_pkgs if x.get("months")})
     # Xác nhận không có chương trình: cả 3 lượt gọi tươi đều thành
     # công (200) và đều rỗng (không gói nổi bật, không % trả trước,
     # không kỳ hạn) thì lưới không thể có gói. Chỉ cần 1 lượt lỗi
@@ -1678,6 +1682,10 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
         steps["months"] = {"status": state["monthsStatus"],
                            "months": months,
                            "rawHead": str(state["monthsPayload"])[:1500]}
+    if not no_program and (not percents or not months):
+        raise RuntimeError(
+            "prepaid/months rỗng hoặc lỗi và feature không đủ điều "
+            "khoản để suy ra lưới; không đoán %/kỳ hạn")
     combos = [(m, pc) for m in months for pc in percents]
     # Khóa dùng chung lưới: cùng web + cùng chương trình bán + cùng
     # điều khoản feature tươi + cùng GIÁ TRẢ CHẬM + cùng %/kỳ hạn.
@@ -1906,11 +1914,14 @@ def fetch_packages(site, product_code, model_code=None, sale_program_id=None,
             if not event.wait(timeout=600):
                 grid, mode, calls = compute_grid()
                 break
+    # Khử trùng theo điều khoản hiển thị, không theo packageId nội bộ:
+    # web có thể trả cùng một gói với nhiều packageId, làm danh sách
+    # "tất cả gói" phình và đếm trùng dù giá/đối tác không sai.
     seen = {(x["partner"], x["months"], x["downPercent"],
-             x["monthly"], x["packageId"]) for x in pkgs}
+             x["interest"], x.get("installmentPrice")) for x in pkgs}
     for x in grid:
         k = (x["partner"], x["months"], x["downPercent"],
-             x["monthly"], x["packageId"])
+             x["interest"], x.get("installmentPrice"))
         if k not in seen:
             seen.add(k); pkgs.append(x)
     pkgs.sort(key=lambda x: (x["partner"], x["months"],
@@ -1984,8 +1995,14 @@ def _valid_package(x, price, list_price=None):
     return True
 
 def _apply_packages(p, pkgs):
-    pkgs = [x for x in (pkgs or [])
-            if _valid_package(x, p.get("price"), p.get("listPrice"))]
+    valid = [x for x in (pkgs or [])
+             if _valid_package(x, p.get("price"), p.get("listPrice"))]
+    pkgs, seen_terms = [], set()
+    for x in valid:
+        k = (x.get("partner"), x.get("months"), x.get("downPercent"),
+             x.get("interest"), x.get("installmentPrice"))
+        if k not in seen_terms:
+            seen_terms.add(k); pkgs.append(x)
     if not pkgs:
         return
     p["packages"] = [dict(x) for x in pkgs]
