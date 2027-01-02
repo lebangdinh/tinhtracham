@@ -290,6 +290,7 @@ button:active,.sugg .row:active{transform:scale(.985)}
 .pkg-sheet-cancel{display:block;width:100%;border:0;background:transparent;color:var(--muted);border-radius:16px;padding:13px;margin-top:8px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;min-height:52px}
 @media(min-width:761px){.pkg-sheet-backdrop{align-items:center}}
 @media print{#mobileBar,#toast,.pkg-sheet-backdrop{display:none!important}}
+.cur-link{margin:6px 0 2px;font-size:.95rem;overflow-wrap:anywhere}.cur-link a{color:#0057b8;font-weight:700;text-decoration:none}.cur-link a:hover{text-decoration:underline}
 </style></head>
 <body>
 <header><div class="wrap">
@@ -317,6 +318,7 @@ button:active,.sugg .row:active{transform:scale(.985)}
 <div class="card" id="optionsCard">
 <h3>Tùy chọn trả góp</h3>
 <div id="curLine" class="muted"></div>
+<div id="curLink" class="cur-link"></div>
 <div id="versionBox"></div>
 <div class="controls">
 <div class="field"><label for="pct">Trả trước (%)</label><div class="range-row"><input type="range" id="pct" min="0" max="90" step="1" value="20" oninput="syncPct(this.value)"><b id="pctv">20%</b></div><div class="pct-quick" id="pctQuick"></div></div>
@@ -839,6 +841,8 @@ function detail(resetFolds){
  const curLine=document.getElementById('curLine');
  const priceDiffers=cur._installmentPrice&&cur._basePrice&&cur._installmentPrice!==cur._basePrice;
  if(curLine){curLine.innerHTML='📌 '+esc(cur.name)+' — <span class="cur-price">'+cur.price.toLocaleString('vi-VN')+'đ</span>'+(priceDiffers?' <span class="muted">(giá trả chậm 0%; giá hiển thị '+cur._basePrice.toLocaleString('vi-VN')+'đ)</span>':'');curLine.title=cur.name}
+ const curLink=document.getElementById('curLink');
+ if(curLink)curLink.innerHTML=cur.url?'🔗 <a href="'+esc(cur.url)+'" target="_blank" rel="noopener">'+esc(cur.url)+'</a>':'';
  renderVersions();
  const zeroPkgs=zeroInterestPackages(cur.packages);
  const best=bestPackages(zeroPkgs,cur.price,cur._installmentPrice||cur._basePrice);
