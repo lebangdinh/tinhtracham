@@ -900,25 +900,16 @@ function allowedDownPercents(partner,months){
 function minDownPctForTerm(){const vals=allowedDownPercents(null,selMonth);return vals.length?Math.min(...vals):0}
 function setMinDownPct(){syncPct(minDownPctForTerm())}
 function selectMonth(m){
- // Đổi kỳ hạn thì giữ nguyên số tiền/% anh đã nhập nếu kỳ hạn mới
- // có gói đúng mức đó. Chỉ khi kỳ hạn mới không hỗ trợ mức đang
- // nhập mới chuyển sang mức hỗ trợ gần nhất phía trên (hoặc mức cao
- // nhất nếu đã vượt), không tự nhảy về mức tối thiểu làm mất số
- // tiền khách vừa chốt.
- const downRaw=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0;
- const currentPct=cur.price?downRaw/cur.price*100:0;
+ // Đổi kỳ hạn tuyệt đối không sửa số tiền trả trước anh đã nhập.
+ // Nếu số tiền không trùng đúng một mức % gói web hỗ trợ, thẻ gói
+ // sẽ hiện gói thật gần nhất (không vượt số tiền đã nhập nếu có)
+ // và ghi rõ số trả trước thật của gói đó, không bịa gói đúng số
+ // tiền lẻ và không tự nhảy số tiền khi bấm kỳ hạn.
  selMonth=m;renderMonths();
  const allowed=allowedDownPercents(null,selMonth);
- if(!allowed.length){renderPkgs();return}
- if(allowed.some(v=>Math.abs(v-currentPct)<=0.2)){
-  const slider=document.getElementById('pct');
-  slider.min=Math.min(...allowed);slider.value=Math.round(currentPct);
-  document.getElementById('pctv').textContent=fmtPct(currentPct)+'%';
-  document.getElementById('downPct').textContent='≈ '+fmtPct(currentPct)+'% giá máy';
-  renderPctQuick();renderPkgs();return;
- }
- const next=allowed.find(v=>v>currentPct);
- syncPct(next!=null?next:Math.max(...allowed));
+ const slider=document.getElementById('pct');
+ if(slider&&allowed.length)slider.min=Math.min(...allowed);
+ renderPctQuick();renderPkgs();
 }
 function renderPctQuick(){const box=document.getElementById('pctQuick');if(!box)return;const curPct=Number(document.getElementById('pct').value);const vals=allowedDownPercents(null,selMonth);const slider=document.getElementById('pct');if(slider&&vals.length)slider.min=Math.min(...vals);box.innerHTML=(vals.length?vals:[0,10,20,30,50]).map(v=>`<button type="button" class="pct-btn${v===curPct?' active':''}" onclick="syncPct(${v})">${fmtPct(v)}%</button>`).join('')}
 function syncPct(v){v=Math.max(0,Math.min(90,Number(v)||0));document.getElementById('pct').value=v;document.getElementById('pctv').textContent=fmtPct(v)+'%';document.getElementById('down').value=(Math.round(cur.price*v/100/1000)*1000).toLocaleString('vi-VN');document.getElementById('downPct').textContent='≈ '+fmtPct(v)+'% giá máy';renderPctQuick();renderPkgs()}
@@ -948,7 +939,7 @@ function renderPkgs(){
  const summary=document.getElementById('pkgSummary');
  if(summary){
   summary.innerHTML=best
-   ?`<span class="summary-label">⭐ Dễ chốt nhất</span><span class="summary-monthly">${Number(best.r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></span><span class="summary-meta">${esc(best.p)} • trả trước ${Number(best.r.downAmount).toLocaleString('vi-VN')}đ (${fmtPct(best.r.downPercent)}%) • ${best.r.months} tháng • lãi 0%</span>`
+   ?`<span class="summary-label">⭐ Dễ chốt nhất</span><span class="summary-monthly">${Number(best.r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></span><span class="summary-meta">${esc(best.p)} • trả trước ${Number(best.r.downAmount).toLocaleString('vi-VN')}đ (${fmtPct(best.r.downPercent)}%) • ${best.r.months} tháng • lãi 0%${best.r.exactDown?'':'<br>⚠️ Số tiền đã nhập '+Number(best.r.requestedDown).toLocaleString('vi-VN')+'đ không trùng mức gói web hỗ trợ; đang hiện gói thật gần nhất, số trả trước thật ghi trên thẻ.'}</span>`
    :`<span class="summary-meta">⚠️ Chưa có gói 0% ở mức trả trước ${fmtPct(currentPct)}% cho kỳ hạn ${selMonth} tháng. Mức web hỗ trợ: ${allowedDownPercents(null,selMonth).map(v=>fmtPct(v)+'%').join(', ')||'chưa có dữ liệu'}.</span>`;
  }
  renderPctQuick();
@@ -956,7 +947,7 @@ function renderPkgs(){
   const interest=0;
   const badge='Trả chậm 0%';
   const isBest=!!best&&r.monthly===best.r.monthly;
-  return `<div class="pkg${isBest?' best':''}"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body">${isBest?'<span class="best-tag">⭐ Tiền mỗi tháng thấp nhất</span>':''}<div class="per-box"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div></div><div class="chips"><div class="chip">Trả trước<br><b>${compactMoney(r.downAmount)}</b></div><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Trả trước chính xác</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div><div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" aria-haspopup="dialog" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
+  return `<div class="pkg${isBest?' best':''}"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">${esc(badge)}</span></div><div class="body">${isBest?'<span class="best-tag">⭐ Tiền mỗi tháng thấp nhất</span>':''}${r.exactDown?'':'<p class="unavailable-note">Gói thật gần nhất với số tiền đã nhập '+Number(r.requestedDown).toLocaleString('vi-VN')+'đ — trả trước thật của gói này là '+Number(r.downAmount).toLocaleString('vi-VN')+'đ ('+fmtPct(r.downPercent)+'%).</p>'}<div class="per-box"><div class="per-label">Mỗi tháng trả</div><div class="per">${Number(r.monthly).toLocaleString('vi-VN')}đ <small>/tháng</small></div></div><div class="chips"><div class="chip">Trả trước<br><b>${compactMoney(r.downAmount)}</b></div><div class="chip">Kỳ hạn<br><b>${r.months} tháng</b></div><div class="chip green">Lãi suất<br><b>${fmtInterest(interest)}%</b></div></div><div class="rows"><div class="row-line"><span>Trả trước chính xác</span><b>${Number(r.downAmount).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng trả chậm</span><b>${Number(r.totalInstallment).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Tổng tiền</span><b>${Number(r.total).toLocaleString('vi-VN')}đ</b></div><div class="row-line"><span>Phí thu hộ</span><b>${r.fee?r.fee.toLocaleString('vi-VN')+'đ/tháng':'Chưa có'}</b></div><div class="row-line"><span>Chênh lệch</span><b class="diff">${Number(r.diffAmount).toLocaleString('vi-VN')}đ</b></div></div><div class="pkg-actions"><button type="button" class="pkg-download" data-partner="${esc(p)}" aria-label="Tải ảnh gói ${esc(p)}" aria-haspopup="dialog" onclick="downloadPackageImage(this)">⬇️ Tải ảnh</button></div></div></div>`;
  }).join('')+unavailable.map(({p,allowed})=>`<div class="pkg unavailable"><div class="head ${cls[p]||'other'}"><span class="partner">${esc(p.toUpperCase())}</span><span class="badge">Chưa có gói mức này</span></div><div class="body"><p class="unavailable-note">⚠️ ${esc(p)} không có gói 0% ${selMonth} tháng ở mức trả trước ${fmtPct(currentPct)}%.<br>Mức trả trước web hỗ trợ: <b>${allowed.map(v=>fmtPct(v)+'%').join(', ')||'chưa có dữ liệu'}</b>.</p><div class="allowed-downs">${allowed.map(v=>`<button type="button" onclick="syncPct(${v})">Chọn ${fmtPct(v)}%</button>`).join('')}</div></div></div>`).join('');
  renderCompare();renderQuote();
 }
@@ -1210,25 +1201,36 @@ function clearStoreNote(){const all=store.get('tool_store_notes',{});delete all[
 // 01/01/2027 11:13 chỉ lấy gói 0% lãi suất).
 function partnerCalc(partner){
  const downRaw=+(document.getElementById('down').value.replace(/[^0-9]/g,''))||0;
- const down=Math.min(downRaw,cur.price||downRaw);
+ const requestedDown=Math.min(downRaw,cur.price||downRaw);
  const fee=document.getElementById('fee').checked?12000:0;
- const actualPct=cur.price?down/cur.price*100:0;
+ const actualPct=cur.price?requestedDown/cur.price*100:0;
  const pkgBase=x=>packageBasePrice(x,cur._installmentPrice||cur._basePrice);
- // Chỉ tính khi mức trả trước đang nhập khớp một gói thật của đối tác
- // ở kỳ hạn này. Trước đây tool tự tính cả mức 0% dù web không có gói
- // 0% trả trước (iPhone 18 Pro Max 12 tháng: FE tối thiểu 30%, Home
- // Credit/MCredit tối thiểu 20%) — đó là gói bịa, phải chặn.
+ // Chỉ dùng gói thật của đối tác ở kỳ hạn này. Nếu số tiền anh nhập
+ // (vd 10.000.000đ cho máy 39.090.000đ = 25,6%) không trùng mức %
+ // nào web hỗ trợ, không bịa gói đúng 10 triệu và cũng không để
+ // trống thẻ: chọn gói thật có mức trả trước cao nhất nhưng không
+ // vượt số tiền đã nhập; nếu mọi gói đều cao hơn số tiền đã nhập
+ // thì chọn gói thấp nhất. Thẻ/báo giá ghi số trả trước THẬT của
+ // gói được chọn và đánh dấu exactDown=false để giao diện cảnh báo
+ // rõ đây là gói gần nhất, không phải đúng số tiền đã nhập.
  const cands=zeroInterestPackages(cur.packages)
   .filter(x=>x.partner===partner&&Number(x.months)===selMonth)
-  .filter(x=>{const pct=pkgDownPercent(x,pkgBase(x));return pct!=null&&Math.abs(pct-actualPct)<=0.2});
+  .map(x=>({x,pct:pkgDownPercent(x,pkgBase(x))}))
+  .filter(o=>o.pct!=null&&Number.isFinite(Number(o.pct)))
+  .sort((a,b)=>a.pct-b.pct);
  if(!cands.length)return null;
- const calc=pkgCalc(cands[0],cur.price,pkgBase(cands[0]),down);
+ const exact=cands.find(o=>Math.abs(o.pct-actualPct)<=0.2);
+ const within=[...cands].reverse().find(o=>o.pct<=actualPct+0.2);
+ const chosen=exact||within||cands[0];
+ const down=exact?requestedDown:Math.round((cur.price||0)*chosen.pct/100/1000)*1000;
+ const calc=pkgCalc(chosen.x,cur.price,pkgBase(chosen.x),down);
  const monthlyNoFee=calc.monthly;
  const monthly=monthlyNoFee+fee;
  const totalInstallment=monthlyNoFee*selMonth;
  const total=down+monthly*selMonth;
- return{partner,months:selMonth,downPercent:pkgDownPercent(cands[0],pkgBase(cands[0])),downAmount:down,interest:0,fee,
-  monthlyNoFee,monthly,totalInstallment,total,diffAmount:total-(cur.price||0),real:true};
+ return{partner,months:selMonth,downPercent:chosen.pct,downAmount:down,interest:0,fee,
+  monthlyNoFee,monthly,totalInstallment,total,diffAmount:total-(cur.price||0),real:true,
+  exactDown:!!exact,requestedDown,requestedPct:actualPct};
 }
 function compareRows(){
  const partners=uniq(zeroInterestPackages(cur.packages)
